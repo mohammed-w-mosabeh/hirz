@@ -1,0 +1,39 @@
+import { QueryClient, useQuery } from '@tanstack/react-query';
+import type { MeResponse, SetupStatus } from '@hirz/shared';
+import { api, ApiError, setCsrfToken } from './api.ts';
+
+export const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: (count, err) => !(err instanceof ApiError && err.status > 0 && err.status < 500) && count < 2,
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+export const keys = { status: ['setup-status'] as const, me: ['me'] as const, audit: ['audit'] as const };
+
+export async function fetchStatus(): Promise<SetupStatus> {
+  return api.get<SetupStatus>('/setup/status');
+}
+
+/** Current session, or null when signed out. */
+export async function fetchMe(): Promise<MeResponse | null> {
+  try {
+    const me = await api.get<MeResponse>('/me');
+    setCsrfToken(me.csrfToken);
+    return me;
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401) {
+      setCsrfToken(undefined);
+      return null;
+    }
+    throw e;
+  }
+}
+
+export const statusQuery = { queryKey: keys.status, queryFn: fetchStatus };
+export const meQuery = { queryKey: keys.me, queryFn: fetchMe };
+export const useStatus = () => useQuery(statusQuery);
+export const useMe = () => useQuery(meQuery);

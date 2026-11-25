@@ -1,0 +1,73 @@
+import { createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
+import { AppShell } from './components/AppShell.tsx';
+import { AuditPage } from './features/admin/AuditPage.tsx';
+import { LoginPage } from './features/auth/LoginPage.tsx';
+import { DashboardPage } from './features/dashboard/DashboardPage.tsx';
+import { SettingsPage } from './features/settings/SettingsPage.tsx';
+import { SetupWizard } from './features/setup/SetupWizard.tsx';
+import { meQuery, queryClient, statusQuery } from './lib/queries.ts';
+
+const rootRoute = createRootRoute({ component: Outlet });
+
+const setupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/setup',
+  beforeLoad: async () => {
+    const status = await queryClient.ensureQueryData(statusQuery);
+    if (status.setupComplete) throw redirect({ to: '/' });
+  },
+  component: SetupWizard,
+});
+
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  beforeLoad: async () => {
+    const status = await queryClient.ensureQueryData(statusQuery);
+    if (!status.setupComplete) throw redirect({ to: '/setup' });
+    if (await queryClient.fetchQuery(meQuery)) throw redirect({ to: '/' });
+  },
+  component: LoginPage,
+});
+
+const appRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app',
+  beforeLoad: async () => {
+    const status = await queryClient.ensureQueryData(statusQuery);
+    if (!status.setupComplete) throw redirect({ to: '/setup' });
+    const me = await queryClient.ensureQueryData(meQuery);
+    if (!me) throw redirect({ to: '/login' });
+    return { me };
+  },
+  component: AppShell,
+});
+
+const dashboardRoute = createRoute({ getParentRoute: () => appRoute, path: '/', component: DashboardPage });
+const settingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/settings',
+  component: SettingsPage,
+});
+const auditRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/audit',
+  beforeLoad: ({ context }) => {
+    if ((context as { me: { user: { role: string } } }).me.user.role !== 'admin') throw redirect({ to: '/' });
+  },
+  component: AuditPage,
+});
+
+const routeTree = rootRoute.addChildren([
+  setupRoute,
+  loginRoute,
+  appRoute.addChildren([dashboardRoute, settingsRoute, auditRoute]),
+]);
+
+export const router = createRouter({ routeTree, defaultPreload: 'intent' });
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}

@@ -1,0 +1,83 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/noto-sans-arabic';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter Variable', 'Noto Sans Arabic Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-brand-50: #f0fdfa;
+  --color-brand-100: #ccfbf1;
+  --color-brand-500: #14b8a6;
+  --color-brand-600: #0d9488;
+  --color-brand-700: #0f766e;
+  --color-brand-800: #115e59;
+  --color-bg: var(--hirz-bg);
+  --color-surface: var(--hirz-surface);
+  --color-surface-muted: var(--hirz-surface-muted);
+  --color-fg: var(--hirz-fg);
+  --color-fg-muted: var(--hirz-fg-muted);
+  --color-border: var(--hirz-border);
+  --color-ring: var(--hirz-ring);
+  --color-danger: var(--hirz-danger);
+  --color-danger-bg: var(--hirz-danger-bg);
+  --color-warn: var(--hirz-warn);
+  --color-warn-bg: var(--hirz-warn-bg);
+  --color-ok: var(--hirz-ok);
+  --color-ok-bg: var(--hirz-ok-bg);
+}
+
+:root {
+  --hirz-bg: #f6f8fa;
+  --hirz-surface: #ffffff;
+  --hirz-surface-muted: #f1f5f9;
+  --hirz-fg: #0f172a;
+  --hirz-fg-muted: #475569;
+  --hirz-border: #e2e8f0;
+  --hirz-ring: #0d9488;
+  --hirz-danger: #b91c1c;
+  --hirz-danger-bg: #fef2f2;
+  --hirz-warn: #92400e;
+  --hirz-warn-bg: #fffbeb;
+  --hirz-ok: #166534;
+  --hirz-ok-bg: #f0fdf4;
+  color-scheme: light;
+}
+
+.dark {
+  --hirz-bg: #0b1220;
+  --hirz-surface: #111a2b;
+  --hirz-surface-muted: #17223a;
+  --hirz-fg: #e2e8f0;
+  --hirz-fg-muted: #94a3b8;
+  --hirz-border: #24324d;
+  --hirz-ring: #2dd4bf;
+  --hirz-danger: #fca5a5;
+  --hirz-danger-bg: #2a1215;
+  --hirz-warn: #fcd34d;
+  --hirz-warn-bg: #2a2110;
+  --hirz-ok: #86efac;
+  --hirz-ok-bg: #0f2418;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--hirz-bg);
+  color: var(--hirz-fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:lang(ar) {
+  line-height: 1.7;
+}
+
+:focus-visible {
+  outline: 2px solid var(--hirz-ring);
+  outline-offset: 2px;
+}
+
+/* Directional icons flip in RTL (PLAN §12). */
+[dir='rtl'] .rtl-flip {
+  transform: scaleX(-1);
+}

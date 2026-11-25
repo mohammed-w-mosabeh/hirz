@@ -99,6 +99,8 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
         res.header('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
       },
     });
+    // The root is a directory to @fastify/static (403); serve the SPA shell instead.
+    app.get('/', (_req, reply) => reply.header('Cache-Control', 'no-cache').sendFile('index.html'));
   }
 
   app.setNotFoundHandler((req, reply) => {

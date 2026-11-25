@@ -127,6 +127,9 @@ describe('HTTP platform', () => {
     const ctx = await createContext(config);
     const app = await buildApp(ctx);
     try {
+      const root = await app.inject({ url: '/' });
+      expect(root.statusCode).toBe(200);
+      expect(root.body).toContain('<title>Hirz</title>');
       const page = await app.inject({ url: '/settings/security' });
       expect(page.statusCode).toBe(200);
       expect(page.body).toContain('<title>Hirz</title>');
