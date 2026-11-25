@@ -1,0 +1,55 @@
+# Hirz threat model (STRIDE) — v0 (Phase 0)
+
+Living document; extended every phase as features add assets and boundaries.
+
+## Assets
+
+| Asset                                                               | Where                                 | Protection                                                                             |
+| ------------------------------------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------------------- |
+| Master key                                                          | `/data/master.key` or operator secret | Never in DB/logs/API (except one-time setup display); key-check value detects mismatch |
+| Per-user DEKs                                                       | `users.dek_wrapped`                   | Wrapped under HKDF(master, "hirz-kek-v1"), AAD-bound to user id                        |
+| Encrypted columns (TOTP secret; later identifiers, notes, API keys) | DB                                    | XChaCha20-Poly1305, AAD = table/column/row                                             |
+| Login password hash                                                 | `password_credentials`                | Argon2id 64 MiB/t=3                                                                    |
+| Session IDs                                                         | cookie                                | Only SHA-256 stored; HttpOnly, SameSite=Lax, Secure on HTTPS                           |
+| Passkey public keys                                                 | DB                                    | Public data; counters tracked                                                          |
+| Client Secret (Phase 1)                                             | browser / CLI only                    | Never sent to the server (ADR 0004)                                                    |
+| Audit log                                                           | DB                                    | Hash chain + DB triggers rejecting UPDATE/DELETE                                       |
+
+## Trust boundaries
+
+1. Browser ↔ server (HTTPS via reverse proxy, or localhost).
+2. Server ↔ database file / Postgres.
+3. Server ↔ external providers (Phase 1; single egress module, allowlist).
+4. Server ↔ agent / CLI (Phase 2).
+5. Household admin ↔ member data (Phase 2).
+
+## STRIDE
+
+| Threat                     | Example                                        | Mitigation (status)                                                                                                |
+| -------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **S**poofing               | Credential stuffing on password login          | TOTP mandatory with password; progressive backoff; rate limits (P0)                                                |
+|                            | Phishing of sign-in                            | Passkeys (origin-bound) default (P0)                                                                               |
+|                            | Hijack of a fresh, exposed instance            | One-time setup code from server logs (ADR 0007, P0)                                                                |
+| **T**ampering              | Edit audit log in stolen/modified DB           | Hash chain verification surfaced in UI; triggers (P0)                                                              |
+|                            | Ciphertext row swap                            | AAD binds ciphertext to table/column/row (P0)                                                                      |
+|                            | CSRF                                           | Origin check + synchronizer token + JSON-only (ADR 0002, P0)                                                       |
+| **R**epudiation            | "I didn't change that"                         | Append-only audit for setup, auth, credential changes (P0)                                                         |
+| **I**nformation disclosure | **Stolen DB file**                             | Without the master key: sensitive columns, TOTP secrets unreadable; password hashes Argon2id; sessions hashed (P0) |
+|                            | Secrets in logs                                | Pino redaction + leak tests over logs and DB rows (P0)                                                             |
+|                            | XSS → data theft                               | Strict CSP, Trusted Types, no HTML sinks, no third-party scripts (P0)                                              |
+|                            | Server learns vault passwords                  | Client-side parsing, derived facts only, payload-leak tests (P1)                                                   |
+| **D**enial of service      | Auth endpoint flooding                         | Rate limiting, Argon2 cost bounded for Pi 4 (P0)                                                                   |
+| **E**levation of privilege | Non-admin reaches admin routes                 | Policy per route, enforced before validation, authz matrix test (P0)                                               |
+|                            | Malicious household admin reads member secrets | Admin sees summaries only; HRK wrapped per member (P2)                                                             |
+
+## Abuse cases to revisit
+
+- Malicious household admin (P2), compromised agent (P2), malicious dataset update (P1),
+  SSRF via user-supplied domains (P1/P2), legacy contact abuse (P3).
+
+## Known limitations (P0)
+
+- Backoff state is in-memory (resets on restart).
+- Master key at rest next to the DB when auto-generated; operators are told to back it up and may
+  supply it via secret file instead.
+- Postgres deployments must handle their own backups.
