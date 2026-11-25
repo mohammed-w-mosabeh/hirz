@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+**/migrations/**
+**/dist/**
+**/dev-dist/**
+coverage
+PLAN.md
+**/routeTree.gen.ts
+playwright-report
+test-results

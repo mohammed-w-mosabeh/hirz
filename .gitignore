@@ -1,0 +1,15 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+.turbo/
+*.log
+.env
+.env.*
+!.env.example
+/data-dev/
+*.sqlite
+*.sqlite-*
+master.key
+playwright-report/
+test-results/
