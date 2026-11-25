@@ -1,0 +1,17 @@
+# Throwaway Postgres for HIRZ_TEST_PG_URL (ADR 0005):
+#   docker compose -f docker/compose.test.yml up -d
+#   HIRZ_TEST_PG_URL=postgres://hirz:hirz@127.0.0.1:55432/hirz_test pnpm test
+name: hirz-test
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: hirz
+      POSTGRES_PASSWORD: hirz
+      POSTGRES_DB: hirz_test
+    ports: ['127.0.0.1:55432:5432']
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U hirz -d hirz_test']
+      interval: 2s
+      retries: 20

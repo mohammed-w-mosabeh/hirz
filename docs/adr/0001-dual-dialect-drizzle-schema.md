@@ -19,6 +19,11 @@ definitions are dialect-specific (`sqlite-core` vs `pg-core`); one definition ca
   behind it.
 - A parity test asserts both schemas expose identical tables and column names.
 
+- Transactions differ: better-sqlite3 transactions must be synchronous, PG ones are async. Code that
+  needs a transaction (e.g. the audit-chain append: read last hash → insert) has one implementation per
+  dialect behind the same method (SQLite: `BEGIN IMMEDIATE`; PG: `pg_advisory_xact_lock`).
+- Append-only enforcement for `audit_log` is a hand-written custom migration per dialect (triggers).
+
 ## Consequences
 
 Every schema change is made twice; the parity test catches drift. Epoch-ms everywhere avoids timezone
