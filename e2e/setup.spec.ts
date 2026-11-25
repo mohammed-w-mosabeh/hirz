@@ -1,0 +1,120 @@
+import { expect, test } from '@playwright/test';
+import { generate } from 'otplib';
+import { addVirtualAuthenticator, SETUP_CODE, startServer, watchViolations, type Server } from './server.ts';
+
+let server: Server;
+test.beforeEach(async () => {
+  server = await startServer();
+});
+test.afterEach(async () => {
+  await server.stop();
+});
+
+test('Arabic setup with a passkey, survives restart, audit log records it (Phase 0 done-when)', async ({
+  page,
+}) => {
+  const violations = watchViolations(page);
+  await addVirtualAuthenticator(page);
+  await page.goto(server.url);
+  await expect(page).toHaveURL(/\/setup$/);
+
+  // Step 1: language → Arabic, RTL.
+  await page.getByRole('radio', { name: 'العربية' }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await page.getByRole('button', { name: 'متابعة' }).click();
+
+  // Step 2: admin account.
+  await page.getByLabel('رمز الإعداد').fill(SETUP_CODE);
+  await page.getByLabel('اسمك').fill('محمد');
+  await page.getByLabel('اسم المستخدم').fill('mohammed');
+  await page.getByRole('button', { name: 'متابعة' }).click();
+
+  // Step 3: passkey (virtual authenticator with PRF).
+  await page.getByRole('button', { name: 'إنشاء مفتاح مرور' }).click();
+  await expect(page.getByText('تم إنشاء مفتاح المرور.')).toBeVisible();
+  await expect(page.getByText(/يدعم مفتاح المرور لديك مفاتيح التحليل الخاصة/)).toBeVisible();
+  await page.getByRole('button', { name: 'متابعة' }).click();
+
+  // Step 4: master key backup.
+  const key = (await page.getByTestId('master-key').textContent())!.trim();
+  expect(key.length).toBeGreaterThan(40);
+  await page.getByLabel('اكتب آخر 6 أحرف من المفتاح لتأكيد أنك حفظته').fill(key.slice(-6));
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'إنهاء الإعداد' }).click();
+
+  await expect(page.getByRole('heading', { name: 'أهلًا، محمد' })).toBeVisible();
+
+  // Restart the server: data and the session survive; then sign out and back in with the passkey.
+  await server.restart();
+  await page.goto(`${server.url}/settings`);
+  await expect(page.getByRole('heading', { name: 'الإعدادات' })).toBeVisible();
+  await expect(page.getByText('مدعومة')).toBeVisible(); // PRF recorded on the passkey
+  await page.getByRole('button', { name: 'تسجيل الخروج' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole('button', { name: 'الدخول بمفتاح مرور' }).click();
+  await expect(page.getByRole('heading', { name: 'أهلًا، محمد' })).toBeVisible();
+
+  // Audit log shows the setup + sign-in, chain verified.
+  await page.getByRole('link', { name: 'سجل التدقيق' }).click();
+  await expect(page.getByTestId('chain-status')).toContainText('تم التحقق من السلسلة');
+  for (const action of [
+    'setup.admin_created',
+    'auth.passkey_added',
+    'setup.master_key_backup_confirmed',
+    'setup.complete',
+    'auth.logout',
+    'auth.login',
+  ]) {
+    await expect(page.locator(`tr[data-action="${action}"]`).first()).toBeVisible();
+  }
+  expect(violations).toEqual([]);
+});
+
+test('English setup with password + TOTP fallback, then sign in', async ({ page }) => {
+  const violations = watchViolations(page);
+  await page.goto(`${server.url}/setup`);
+  await page.getByRole('radio', { name: 'English' }).click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Setup code').fill(SETUP_CODE);
+  await page.getByLabel('Your name').fill('Sam');
+  await page.getByLabel('Username').fill('sam');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  await page.getByRole('radio', { name: /Password \+ authenticator app/ }).click();
+  await page.getByLabel('Password').fill('correct horse battery staple');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('img', { name: /Scan this QR code/ })).toBeVisible();
+  const secret = (await page.locator('code').first().textContent())!.trim();
+  await page.getByRole('textbox', { name: '6-digit code' }).fill(await generate({ secret }));
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  const key = (await page.getByTestId('master-key').textContent())!.trim();
+  await page.getByLabel(/Type the last 6 characters/).fill(key.slice(-6));
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Finish setup' }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome, Sam' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole('button', { name: 'Use password + authenticator app' }).click();
+  await page.getByLabel('Username').fill('sam');
+  await page.getByLabel('Password').fill('correct horse battery staple');
+  await page
+    .getByLabel('Authenticator code')
+    .fill(await generate({ secret, epoch: Math.floor(Date.now() / 1000) + 30 }));
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome, Sam' })).toBeVisible();
+  expect(violations).toEqual([]);
+});
+
+test('production pages carry strict security headers', async ({ request }) => {
+  const res = await request.get(server.url);
+  const csp = res.headers()['content-security-policy']!;
+  expect(csp).toContain("script-src 'self'");
+  expect(csp).not.toContain('unsafe-inline');
+  expect(res.headers()['cross-origin-opener-policy']).toBe('same-origin');
+  const manifest = await request.get(`${server.url}/manifest.webmanifest`);
+  expect(manifest.ok()).toBe(true);
+});
