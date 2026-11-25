@@ -1,0 +1,52 @@
+import type { FastifyInstance } from 'fastify';
+import { HirzError, type HirzConfig } from '@hirz/shared';
+
+/**
+ * Strict browser security headers (PLAN §5.3). No inline scripts/styles anywhere; Trusted Types enforced
+ * (the web app installs a same-origin-only default policy for its service worker URL).
+ */
+export function buildCsp(): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "manifest-src 'self'",
+    "worker-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    "require-trusted-types-for 'script'",
+    'trusted-types default',
+  ].join('; ');
+}
+
+const UNSAFE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+export function registerSecurity(app: FastifyInstance, config: HirzConfig): void {
+  const csp = buildCsp();
+  app.addHook('onSend', async (req, reply, payload) => {
+    reply.header('Content-Security-Policy', csp);
+    reply.header('Cross-Origin-Opener-Policy', 'same-origin');
+    reply.header('Cross-Origin-Embedder-Policy', 'require-corp');
+    reply.header('Cross-Origin-Resource-Policy', 'same-origin');
+    reply.header('Referrer-Policy', 'no-referrer');
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+    if (config.secureCookies)
+      reply.header('Strict-Transport-Security', 'max-age=63072000; includeSubDomains');
+    if (req.url.startsWith('/api/')) reply.header('Cache-Control', 'no-store');
+    return payload;
+  });
+
+  // CSRF layer 1 (ADR 0002): every state-changing API request must come from our own origin.
+  app.addHook('onRequest', async (req) => {
+    if (!UNSAFE.has(req.method) || !req.url.startsWith('/api/')) return;
+    const origin = req.headers.origin;
+    if (origin !== config.origin) throw new HirzError('origin_invalid');
+  });
+}

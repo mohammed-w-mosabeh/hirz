@@ -1,7 +1,7 @@
 import { CryptoError, sodium } from './sodium.ts';
 import { toHex, utf8 } from './encoding.ts';
 
-const subtle = (): SubtleCrypto => {
+const subtle = () => {
   const s = globalThis.crypto?.subtle;
   if (!s) throw new CryptoError('WebCrypto unavailable (insecure context?)');
   return s;

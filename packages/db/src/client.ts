@@ -20,6 +20,8 @@ export interface HirzDb {
   t: Tables;
   sqlite?: { client: Database.Database; db: BetterSQLite3Database<Tables>; path: string };
   pg?: { pool: pg.Pool; db: NodePgDatabase<typeof pgSchema> };
+  /** Cheap liveness query. */
+  ping(): Promise<void>;
   close(): Promise<void>;
 }
 
@@ -39,6 +41,7 @@ export function openDatabase(target: DbTarget): HirzDb {
       db,
       t: sqliteSchema,
       sqlite: { client, db, path: target.path },
+      ping: async () => void client.prepare('SELECT 1').get(),
       close: async () => void client.close(),
     };
   }
@@ -49,6 +52,7 @@ export function openDatabase(target: DbTarget): HirzDb {
     db: db as unknown as BetterSQLite3Database<Tables>,
     t: pgSchema as unknown as Tables,
     pg: { pool, db },
+    ping: async () => void (await pool.query('SELECT 1')),
     close: () => pool.end(),
   };
 }

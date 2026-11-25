@@ -1,0 +1,113 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import cookie from '@fastify/cookie';
+import rateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
+import swagger from '@fastify/swagger';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import { jsonSchemaTransform, serializerCompiler, validatorCompiler } from 'fastify-type-provider-zod';
+import { HirzError, PROBLEM_CONTENT_TYPE } from '@hirz/shared';
+import type { AppContext } from './context.ts';
+import { registerAuth } from './plugins/auth.ts';
+import { Backoff } from './plugins/backoff.ts';
+import { registerErrorHandling } from './plugins/errors.ts';
+import { registerSecurity } from './plugins/security.ts';
+import { adminRoutes } from './routes/admin.ts';
+import { healthRoutes } from './routes/health.ts';
+import { passkeyRoutes } from './routes/passkey.ts';
+import { passwordRoutes } from './routes/password.ts';
+import { sessionRoutes } from './routes/session.ts';
+import { setupRoutes } from './routes/setup.ts';
+
+/** Never log secrets (PLAN §18.4). Paths cover request headers and any structured log objects. */
+const SECRET_KEYS = [
+  'password',
+  'totp',
+  'code',
+  'secret',
+  'masterKey',
+  'setupCode',
+  'token',
+  'csrfToken',
+  'cookie',
+];
+export const REDACT_PATHS = [
+  'req.headers.cookie',
+  'req.headers.authorization',
+  'req.headers["x-csrf-token"]',
+  'res.headers["set-cookie"]',
+  // Top-level and one level nested (pino wildcards match exactly one level).
+  ...SECRET_KEYS,
+  ...SECRET_KEYS.map((k) => `*.${k}`),
+];
+
+export interface BuildOptions {
+  logger?: FastifyServerOptions['logger'];
+  backoff?: Backoff;
+}
+
+export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: opts.logger ?? {
+      level: ctx.config.logLevel,
+      redact: { paths: REDACT_PATHS, censor: '[redacted]' },
+    },
+    trustProxy: ctx.config.trustProxy,
+    bodyLimit: 256 * 1024,
+  });
+  app.setValidatorCompiler(validatorCompiler);
+  app.setSerializerCompiler(serializerCompiler);
+
+  await app.register(cookie);
+  await app.register(rateLimit, {
+    max: 300,
+    timeWindow: '1 minute',
+    errorResponseBuilder: () => new HirzError('rate_limited'),
+  });
+  await app.register(swagger, {
+    openapi: {
+      info: { title: 'Hirz API', version: '0.0.1', license: { name: 'AGPL-3.0' } },
+      servers: [{ url: ctx.config.publicUrl }],
+    },
+    transform: jsonSchemaTransform,
+  });
+
+  registerErrorHandling(app);
+  registerSecurity(app, ctx.config);
+  registerAuth(app, ctx);
+
+  const backoff = opts.backoff ?? new Backoff();
+  healthRoutes(app, ctx);
+  setupRoutes(app, ctx);
+  passkeyRoutes(app, ctx, backoff);
+  passwordRoutes(app, ctx, backoff);
+  sessionRoutes(app, ctx, backoff);
+  adminRoutes(app, ctx);
+  app.get('/api/v1/openapi.json', { config: { policy: 'public' }, schema: { hide: true } }, async () =>
+    app.swagger(),
+  );
+
+  const webDir = ctx.config.webDir;
+  const hasWeb = !!webDir && existsSync(join(webDir, 'index.html'));
+  if (hasWeb) {
+    await app.register(fastifyStatic, {
+      root: webDir,
+      wildcard: true,
+      index: false,
+      setHeaders(res, path) {
+        const immutable = path.includes(`${join(webDir, 'assets')}`);
+        res.header('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');
+      },
+    });
+  }
+
+  app.setNotFoundHandler((req, reply) => {
+    if (req.url.startsWith('/api/') || !hasWeb || req.method !== 'GET') {
+      return reply.status(404).type(PROBLEM_CONTENT_TYPE).send(new HirzError('not_found').toProblem(req.url));
+    }
+    // SPA fallback: client-side routes resolve to index.html.
+    return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
+  });
+
+  return app;
+}

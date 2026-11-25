@@ -30,6 +30,7 @@ export const configSchema = z
     HIRZ_SESSION_ABSOLUTE_SECONDS: durationSeconds.default(30 * 24 * 3600),
     HIRZ_WEB_DIR: z.string().min(1).optional(),
     HIRZ_REPORTS_URL: z.url().optional(),
+    HIRZ_SETUP_TOKEN: z.string().min(8).max(128).optional(),
   })
   .refine((c) => !(c.HIRZ_MASTER_KEY && c.HIRZ_MASTER_KEY_FILE), {
     error: 'set only one of HIRZ_MASTER_KEY and HIRZ_MASTER_KEY_FILE',
@@ -57,6 +58,7 @@ export interface HirzConfig {
   sessionAbsoluteSeconds: number;
   webDir?: string;
   reportsUrl?: string;
+  setupToken?: string;
 }
 
 export class ConfigError extends Error {
@@ -112,5 +114,6 @@ export function loadConfig(env: Record<string, string | undefined>): HirzConfig 
     sessionAbsoluteSeconds: c.HIRZ_SESSION_ABSOLUTE_SECONDS,
     webDir: c.HIRZ_WEB_DIR,
     reportsUrl: c.HIRZ_REPORTS_URL,
+    setupToken: c.HIRZ_SETUP_TOKEN,
   };
 }

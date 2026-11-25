@@ -19,13 +19,23 @@ export const setupStatusSchema = z.object({
 });
 export type SetupStatus = z.infer<typeof setupStatusSchema>;
 
+export const handleSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .regex(/^[a-z0-9][a-z0-9._-]{2,31}$/, { error: 'handle_format' });
+
 export const setupRequestSchema = z.object({
+  setupCode: z.string().trim().min(1).max(128),
   displayName: displayNameSchema,
+  handle: handleSchema,
   locale: localeSchema,
+  timezone: z.string().min(1).max(64).optional(),
 });
 
 export const userSchema = z.object({
   id: z.string(),
+  handle: z.string(),
   displayName: z.string(),
   role: z.enum(USER_ROLES),
   locale: localeSchema,
@@ -65,8 +75,7 @@ export const patchMeSchema = z
   .strict();
 
 export const passwordLoginSchema = z.object({
-  /** Display name is the login handle in single-admin P0; multi-user handles arrive with households. */
-  username: z.string().min(1).max(80),
+  handle: z.string().trim().toLowerCase().min(1).max(32),
   password: z.string().min(1).max(256),
   totp: totpCodeSchema.optional(),
 });
@@ -81,7 +90,11 @@ export const reauthPasswordSchema = z.object({
   totp: totpCodeSchema.optional(),
 });
 
-export const confirmKeyBackupSchema = z.object({ lastSix: z.string().length(6) });
+/** `lastSix` is required when Hirz generated the key; operator-provided keys only need the acknowledgement. */
+export const confirmKeyBackupSchema = z.object({
+  acknowledged: z.literal(true),
+  lastSix: z.string().length(6).optional(),
+});
 
 export const auditEntrySchema = z.object({
   id: z.number(),
