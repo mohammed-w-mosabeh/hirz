@@ -5,7 +5,7 @@ export default defineConfig({
     projects: ['packages/*', 'apps/server', 'apps/web'],
     coverage: {
       provider: 'v8',
-      include: ['packages/*/src/**', 'apps/*/src/**'],
+      include: ['**/src/**/*.{ts,tsx}'],
       exclude: ['**/*.test.ts', '**/*.test.tsx', '**/migrations/**'],
     },
   },
