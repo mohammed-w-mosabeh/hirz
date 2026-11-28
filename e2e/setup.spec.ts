@@ -68,6 +68,11 @@ test('Arabic setup with a passkey, survives restart, audit log records it (Phase
   ]) {
     await expect(page.locator(`tr[data-action="${action}"]`).first()).toBeVisible();
   }
+
+  // Privacy page (Phase 1.1) renders in Arabic with everything off by default.
+  await page.getByRole('link', { name: 'الخصوصية والخدمات الخارجية' }).click();
+  await expect(page.getByRole('heading', { name: 'الخصوصية والخدمات الخارجية' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'XposedOrNot' })).not.toBeChecked();
   expect(violations).toEqual([]);
 });
 
@@ -106,6 +111,18 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
     .fill(await generate({ secret, epoch: Math.floor(Date.now() / 1000) + 30 }));
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Welcome, Sam' })).toBeVisible();
+
+  // Privacy page: providers start off; the admin turns one on and completes the review step.
+  await page.getByRole('link', { name: 'Privacy & providers' }).click();
+  const xon = page.getByRole('switch', { name: 'XposedOrNot' });
+  await expect(xon).not.toBeChecked();
+  await expect(page.getByRole('switch', { name: /email search/ })).toBeDisabled(); // needs an API key
+  await xon.click(); // controlled switch: state updates after the server confirms
+  await expect(xon).toBeChecked();
+  await page.getByRole('button', { name: "I've reviewed the providers" }).click();
+  await expect(page.getByText('Choose your providers')).toBeHidden();
+  await page.reload();
+  await expect(page.getByRole('switch', { name: 'XposedOrNot' })).toBeChecked();
   expect(violations).toEqual([]);
 });
 

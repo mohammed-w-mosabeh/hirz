@@ -1,6 +1,7 @@
 import { Link, Outlet, useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  EyeOff,
   Fingerprint,
   Gauge,
   Globe,
@@ -46,6 +47,7 @@ const NAV: NavItem[] = [
   { label: 'nav.family', icon: Users },
   { label: 'nav.reports', icon: FileText },
   { to: '/settings', label: 'nav.settings', icon: Settings },
+  { to: '/settings/privacy', label: 'nav.privacy', icon: EyeOff },
   { to: '/admin/audit', label: 'nav.audit', icon: ScrollText, admin: true },
 ];
 
@@ -100,7 +102,7 @@ export function AppShell() {
                 {n.to ? (
                   <Link
                     to={n.to}
-                    activeOptions={{ exact: n.to === '/' }}
+                    activeOptions={{ exact: n.to === '/' || n.to === '/settings' }}
                     className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-fg-muted hover:bg-surface-muted data-[status=active]:bg-brand-50 data-[status=active]:font-medium data-[status=active]:text-brand-800 dark:data-[status=active]:bg-brand-800/30 dark:data-[status=active]:text-brand-100"
                   >
                     <n.icon aria-hidden className="size-4" />

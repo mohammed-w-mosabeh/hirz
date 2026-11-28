@@ -39,7 +39,8 @@
     "settings": "Settings",
     "admin": "Administration",
     "audit": "Audit log",
-    "comingSoon": "Soon"
+    "comingSoon": "Soon",
+    "privacy": "Privacy & providers"
   },
   "errors": {
     "title": "Something went wrong",
@@ -62,7 +63,10 @@
     "internal": "Unexpected server error. Please try again.",
     "network": "Can't reach the Hirz server.",
     "passkey_cancelled": "The passkey prompt was cancelled.",
-    "passkey_unsupported": "This browser or connection doesn't support passkeys. Use HTTPS (or localhost), or choose password + authenticator app."
+    "passkey_unsupported": "This browser or connection doesn't support passkeys. Use HTTPS (or localhost), or choose password + authenticator app.",
+    "provider_key_required": "This provider needs an API key before it can be turned on.",
+    "provider_disabled": "This provider is turned off. An administrator can enable it under Privacy & providers.",
+    "upstream_failed": "The external service did not respond correctly. Please try again later."
   },
   "setup": {
     "title": "Set up Hirz",
@@ -123,7 +127,8 @@
     "nextTitle": "This week",
     "nextEmpty": "Your weekly plan will appear here.",
     "foundationTitle": "Server foundation",
-    "foundationBody": "Encryption, sign-in and the audit log are active. Password health, breach monitoring and the weekly plan arrive in the next release."
+    "foundationBody": "Encryption, sign-in and the audit log are active. Password health, breach monitoring and the weekly plan arrive in the next release.",
+    "reviewProviders": "Open Privacy & providers"
   },
   "settings": {
     "title": "Settings",
@@ -175,7 +180,81 @@
       "auth.password_set": "Password set",
       "auth.totp_enrolled": "Authenticator app enrolled",
       "auth.reauth": "Identity confirmed",
-      "auth.reauth_failed": "Failed identity confirmation"
+      "auth.reauth_failed": "Failed identity confirmation",
+      "provider.update": "Provider settings changed",
+      "provider.reviewed": "Providers reviewed"
+    }
+  },
+  "privacy": {
+    "title": "Privacy & providers",
+    "intro": "Hirz only contacts the external services listed here, and only after they are turned on. Each entry says exactly what it receives.",
+    "egressDisabled": "Demo mode: all outbound connections are disabled on this server.",
+    "adminOnly": "Only an administrator can change these settings.",
+    "reviewTitle": "Choose your providers",
+    "reviewBody": "Everything is off by default. Turn on the services you want, then confirm. You can change this at any time.",
+    "reviewDone": "I've reviewed the providers",
+    "category": {
+      "passwords": "Password checks",
+      "breaches": "Breach monitoring",
+      "datasets": "Public datasets",
+      "notifications": "Notifications"
+    },
+    "sends": "Sends:",
+    "userHost": "Server you configure",
+    "lastUsed": "Last used {when}",
+    "neverUsed": "Never used",
+    "lastError": "Last error: {code}",
+    "terms": "Terms & documentation",
+    "keySet": "API key saved — enter a new one to replace it",
+    "keyMissing": "API key (required)",
+    "saveKey": "Save key",
+    "removeKey": "Remove key"
+  },
+  "providers": {
+    "pwned_passwords": {
+      "name": "Pwned Passwords",
+      "purpose": "Checks whether a password appears in known breaches, using k-anonymity.",
+      "sends": "The first 5 characters of the password’s SHA-1 hash. Never the password or the full hash."
+    },
+    "hibp_catalog": {
+      "name": "Have I Been Pwned — breach catalog",
+      "purpose": "Downloads the public list of known breaches to match against your accounts’ websites.",
+      "sends": "Nothing about you; a plain download of the public list."
+    },
+    "hibp_account": {
+      "name": "Have I Been Pwned — email search",
+      "purpose": "Finds breaches that include your email addresses. Needs a paid HIBP API key.",
+      "sends": "Your full email address and the server’s API key."
+    },
+    "xposedornot": {
+      "name": "XposedOrNot",
+      "purpose": "Free breach search for email addresses.",
+      "sends": "Your full email address."
+    },
+    "twofa_directory": {
+      "name": "2FA Directory",
+      "purpose": "Public list of which websites support two-factor authentication.",
+      "sends": "Nothing about you; a plain download of the public list."
+    },
+    "passkeys_directory": {
+      "name": "Passkeys Directory",
+      "purpose": "Public list of which websites support passkeys.",
+      "sends": "Nothing about you; a plain download of the public list."
+    },
+    "ntfy": {
+      "name": "ntfy",
+      "purpose": "Push notifications through an ntfy server you choose.",
+      "sends": "Alert titles and short summaries to the topic you configure."
+    },
+    "webhook": {
+      "name": "Webhook",
+      "purpose": "Sends alerts to a URL you choose (for example Home Assistant or a chat bridge).",
+      "sends": "Alert titles and short summaries as JSON."
+    },
+    "telegram": {
+      "name": "Telegram",
+      "purpose": "Alerts through your own Telegram bot.",
+      "sends": "Alert titles and short summaries to Telegram, using your bot token."
     }
   }
 }

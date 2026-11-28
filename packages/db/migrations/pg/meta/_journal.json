@@ -15,6 +15,13 @@
       "when": 1795603991733,
       "tag": "0001_audit_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795863656880,
+      "tag": "0002_demonic_the_santerians",
+      "breakpoints": true
     }
   ]
 }

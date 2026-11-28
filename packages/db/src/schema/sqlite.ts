@@ -116,3 +116,15 @@ export const auditLog = sqliteTable(
   },
   (t) => [index('audit_log_at_idx').on(t.at)],
 );
+
+/** Instance-wide external provider settings (ADR 0009). Absent row = disabled. */
+export const providerSettings = sqliteTable('provider_settings', {
+  provider: text('provider').primaryKey(),
+  enabled: bool('enabled').notNull(),
+  apiKeyEnc: bytes('api_key_enc'),
+  rateLimit: json<Record<string, unknown>>('rate_limit'),
+  lastUsedAt: ts('last_used_at'),
+  lastError: text('last_error'),
+  updatedAt: ts('updated_at').notNull(),
+  updatedBy: text('updated_by'),
+});

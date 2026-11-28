@@ -1,5 +1,5 @@
 import { QueryClient, useQuery } from '@tanstack/react-query';
-import type { MeResponse, SetupStatus } from '@hirz/shared';
+import type { MeResponse, ProviderList, SetupStatus } from '@hirz/shared';
 import { api, ApiError, setCsrfToken } from './api.ts';
 
 export const queryClient = new QueryClient({
@@ -12,7 +12,12 @@ export const queryClient = new QueryClient({
   },
 });
 
-export const keys = { status: ['setup-status'] as const, me: ['me'] as const, audit: ['audit'] as const };
+export const keys = {
+  status: ['setup-status'] as const,
+  me: ['me'] as const,
+  audit: ['audit'] as const,
+  providers: ['providers'] as const,
+};
 
 export async function fetchStatus(): Promise<SetupStatus> {
   return api.get<SetupStatus>('/setup/status');
@@ -37,3 +42,7 @@ export const statusQuery = { queryKey: keys.status, queryFn: fetchStatus };
 export const meQuery = { queryKey: keys.me, queryFn: fetchMe };
 export const useStatus = () => useQuery(statusQuery);
 export const useMe = () => useQuery(meQuery);
+export const providersQuery = {
+  queryKey: keys.providers,
+  queryFn: () => api.get<ProviderList>('/providers'),
+};

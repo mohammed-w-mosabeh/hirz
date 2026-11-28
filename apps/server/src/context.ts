@@ -15,9 +15,12 @@ import {
 import { AuditLog, migrateDatabase, openDatabase, type HirzDb, type MigrateResult } from '@hirz/db';
 import type { HirzConfig } from '@hirz/shared';
 import { resolveMasterKey, type MasterKey } from './keys.ts';
+import { Egress } from './egress/egress.ts';
+import type { Transport } from './egress/transport.ts';
 import { ChallengesRepo } from './repos/challenges.ts';
 import { CredentialsRepo } from './repos/credentials.ts';
 import { META, MetaRepo } from './repos/meta.ts';
+import { ProvidersRepo } from './repos/providers.ts';
 import { SessionsRepo } from './repos/sessions.ts';
 import { UsersRepo, type UserRow } from './repos/users.ts';
 
@@ -34,6 +37,8 @@ export interface AppContext {
   sessions: SessionsRepo;
   challenges: ChallengesRepo;
   credentials: CredentialsRepo;
+  providers: ProvidersRepo;
+  egress: Egress;
   migration: MigrateResult;
   /** One-time first-run code (ADR 0007); undefined once setup is complete. */
   setupCode: string | undefined;
@@ -59,7 +64,12 @@ export class MasterKeyMismatchError extends Error {
   }
 }
 
-export async function createContext(config: HirzConfig): Promise<AppContext> {
+export interface ContextOptions {
+  /** Outbound transport override (tests). */
+  transport?: Transport;
+}
+
+export async function createContext(config: HirzConfig, opts: ContextOptions = {}): Promise<AppContext> {
   const h = openDatabase(config.db);
   try {
     const migration = await migrateDatabase(h);
@@ -77,6 +87,7 @@ export async function createContext(config: HirzConfig): Promise<AppContext> {
 
     const users = new UsersRepo(h);
     const credentials = new CredentialsRepo(h);
+    const providers = new ProvidersRepo(h, keys.settings);
     let setupCompleteCache = (await meta.get(META.setupComplete)) === 'true';
 
     const ctx: AppContext = {
@@ -93,6 +104,8 @@ export async function createContext(config: HirzConfig): Promise<AppContext> {
       }),
       challenges: new ChallengesRepo(h),
       credentials,
+      providers,
+      egress: new Egress({ providers, enabled: !config.demoMode, transport: opts.transport }),
       migration,
       setupCode: setupCompleteCache ? undefined : (config.setupToken ?? generateSetupCode()),
       ipHash: (ip) => blindIndex(keys.bidx, 'audit.ip', ip),

@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell.tsx';
 import { AuditPage } from './features/admin/AuditPage.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.tsx';
+import { PrivacyPage } from './features/settings/PrivacyPage.tsx';
 import { SettingsPage } from './features/settings/SettingsPage.tsx';
 import { SetupWizard } from './features/setup/SetupWizard.tsx';
 import { meQuery, queryClient, statusQuery } from './lib/queries.ts';
@@ -49,6 +50,11 @@ const settingsRoute = createRoute({
   path: '/settings',
   component: SettingsPage,
 });
+const privacyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/settings/privacy',
+  component: PrivacyPage,
+});
 const auditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/audit',
@@ -61,7 +67,7 @@ const auditRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
-  appRoute.addChildren([dashboardRoute, settingsRoute, auditRoute]),
+  appRoute.addChildren([dashboardRoute, settingsRoute, privacyRoute, auditRoute]),
 ]);
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });

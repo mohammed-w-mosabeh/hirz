@@ -9,6 +9,8 @@ export interface ServerKeys {
   kek: Uint8Array;
   /** Blind-index key: HMAC for lookups/dedup. Separate from the KEK. */
   bidx: Uint8Array;
+  /** Instance settings key: encrypts admin-managed secrets such as provider API keys (ADR 0009). */
+  settings: Uint8Array;
 }
 
 export const MASTER_KEY_BYTES = 32;
@@ -18,6 +20,7 @@ export async function deriveServerKeys(masterKey: Uint8Array): Promise<ServerKey
   return {
     kek: await hkdf(masterKey, 'hirz-kek-v1'),
     bidx: await hkdf(masterKey, 'hirz-bidx-v1'),
+    settings: await hkdf(masterKey, 'hirz-settings-v1'),
   };
 }
 

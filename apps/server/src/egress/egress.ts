@@ -1,0 +1,133 @@
+import { isIP } from 'node:net';
+import { providerDef, type ProviderId } from '@hirz/shared';
+import type { ProvidersRepo } from '../repos/providers.ts';
+import { EgressError, nodeTransport, type Transport, type TransportResponse } from './transport.ts';
+
+export { EgressError } from './transport.ts';
+export const HIRZ_USER_AGENT = 'Hirz/0.0.1 (+https://github.com/mohammed-w-mosabeh/hirz)';
+
+export interface EgressRequest {
+  method?: 'GET' | 'POST';
+  headers?: Record<string, string>;
+  body?: string | Uint8Array;
+  timeoutMs?: number;
+  maxBytes?: number;
+}
+
+export interface EgressLogger {
+  debug(obj: object, msg: string): void;
+  warn(obj: object, msg: string): void;
+}
+
+export interface EgressOptions {
+  providers: ProvidersRepo;
+  /** False disables all outbound traffic (demo mode). */
+  enabled: boolean;
+  transport?: Transport;
+  log?: EgressLogger;
+}
+
+const DEFAULT_TIMEOUT_MS = 10_000;
+const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES_LIMIT = 32 * 1024 * 1024;
+
+/**
+ * The only way the server talks to the outside world (ADR 0009). Checks the provider registry and the
+ * admin's settings, then hands off to a transport that enforces SSRF rules at connect time.
+ */
+export class Egress {
+  readonly enabled: boolean;
+  private readonly providers: ProvidersRepo;
+  private readonly transport: Transport;
+  /** Set by buildApp to the Fastify logger (which redacts secrets). */
+  log: EgressLogger | undefined;
+
+  constructor(opts: EgressOptions) {
+    this.enabled = opts.enabled;
+    this.providers = opts.providers;
+    this.transport = opts.transport ?? nodeTransport();
+    this.log = opts.log;
+  }
+
+  /** Throws EgressError if the request may not be made; resolves with the parsed URL otherwise. */
+  async authorize(provider: ProviderId, target: string | URL): Promise<URL> {
+    let url: URL;
+    try {
+      url = new URL(target);
+    } catch {
+      throw new EgressError('host_not_allowed', provider, '(invalid)');
+    }
+    const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+    if (!this.enabled) throw new EgressError('egress_disabled', provider, host);
+    const def = providerDef(provider);
+    if (!def) throw new EgressError('provider_unknown', provider, host);
+    const setting = await this.providers.get(provider);
+    if (!setting?.enabled) throw new EgressError('provider_disabled', provider, host);
+
+    const schemes = def.userHost ? ['https:', 'http:'] : ['https:'];
+    if (!schemes.includes(url.protocol)) throw new EgressError('scheme_not_allowed', provider, host);
+    if (url.username || url.password) throw new EgressError('credentials_in_url', provider, host);
+    if (!def.userHost) {
+      if (!def.hosts.includes(host) || (url.port !== '' && url.port !== '443')) {
+        throw new EgressError('host_not_allowed', provider, host);
+      }
+    } else if (!isIP(host) && !host.includes('.')) {
+      // Single-label names (e.g. "router", "localhost") resolve via local search domains only.
+      throw new EgressError('host_not_allowed', provider, host);
+    }
+    return url;
+  }
+
+  async request(
+    provider: ProviderId,
+    target: string | URL,
+    req: EgressRequest = {},
+  ): Promise<TransportResponse> {
+    const url = await this.authorize(provider, target);
+    const host = url.hostname;
+    try {
+      const res = await this.transport({
+        provider,
+        url,
+        method: req.method ?? 'GET',
+        headers: { ...req.headers, 'user-agent': HIRZ_USER_AGENT },
+        body: req.body,
+        timeoutMs: req.timeoutMs ?? DEFAULT_TIMEOUT_MS,
+        maxBytes: Math.min(req.maxBytes ?? DEFAULT_MAX_BYTES, MAX_BYTES_LIMIT),
+      });
+      await this.providers.recordUse(provider, res.status >= 400 ? `http_${res.status}` : null);
+      this.log?.debug({ provider, host, status: res.status }, 'egress');
+      return res;
+    } catch (e) {
+      const code = e instanceof EgressError ? e.code : 'network';
+      await this.providers.recordUse(provider, code);
+      this.log?.warn({ provider, host, code }, 'egress failed');
+      throw e instanceof EgressError ? e : new EgressError('network', provider, host);
+    }
+  }
+
+  /** Convenience: request + JSON parse. Non-2xx statuses are returned, not thrown. */
+  async json<T = unknown>(
+    provider: ProviderId,
+    target: string | URL,
+    req: EgressRequest = {},
+  ): Promise<{ status: number; headers: Record<string, string>; data: T | undefined }> {
+    const res = await this.request(provider, target, {
+      ...req,
+      headers: { accept: 'application/json', ...req.headers },
+    });
+    let data: T | undefined;
+    if (res.status >= 200 && res.status < 300 && res.body.length) {
+      try {
+        data = JSON.parse(res.body.toString('utf8')) as T;
+      } catch {
+        data = undefined;
+      }
+    }
+    return { status: res.status, headers: res.headers, data };
+  }
+
+  apiKey(provider: ProviderId): Promise<string | undefined> {
+    return this.providers.apiKey(provider);
+  }
+}

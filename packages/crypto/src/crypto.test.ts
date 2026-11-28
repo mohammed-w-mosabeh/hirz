@@ -112,6 +112,8 @@ describe('envelope encryption', () => {
     const k2 = await deriveServerKeys(mk);
     expect(k1.kek).toEqual(k2.kek);
     expect(toHex(k1.kek)).not.toBe(toHex(k1.bidx));
+    expect(new Set([k1.kek, k1.bidx, k1.settings].map(toHex)).size).toBe(3);
+    expect(k1.settings).toEqual(k2.settings);
     await expect(deriveServerKeys(new Uint8Array(31))).rejects.toThrow();
   });
 

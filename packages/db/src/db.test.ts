@@ -57,13 +57,15 @@ describe('ids', () => {
 describe('sqlite migrations', () => {
   it('migrates a fresh database and is idempotent', async () => {
     const h = sqliteDb();
-    expect((await migrateDatabase(h)).applied).toBe(2);
+    expect((await migrateDatabase(h)).applied).toBe(3);
     expect((await migrateDatabase(h)).applied).toBe(0);
     const tables = h
       .sqlite!.client.prepare("SELECT name FROM sqlite_master WHERE type='table'")
       .all()
       .map((r) => (r as { name: string }).name);
-    expect(tables).toEqual(expect.arrayContaining(['users', 'sessions', 'audit_log', 'app_meta']));
+    expect(tables).toEqual(
+      expect.arrayContaining(['users', 'sessions', 'audit_log', 'app_meta', 'provider_settings']),
+    );
     expect(h.sqlite!.client.pragma('foreign_keys', { simple: true })).toBe(1);
   });
 
@@ -74,7 +76,7 @@ describe('sqlite migrations', () => {
     expect(h.sqlite!.client.pragma('journal_mode', { simple: true })).toBe('wal');
     // Simulate an older install: roll back the last migration's bookkeeping and effects.
     h.sqlite!.client.exec(
-      'DROP TRIGGER audit_log_no_update; DROP TRIGGER audit_log_no_delete; ' +
+      'DROP TABLE provider_settings; ' +
         'DELETE FROM __drizzle_migrations WHERE created_at = (SELECT max(created_at) FROM __drizzle_migrations);',
     );
     const r = await migrateDatabase(h, { backupDir: join(dir, 'backups') });

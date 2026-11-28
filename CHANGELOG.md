@@ -5,6 +5,16 @@ versioning: SemVer.
 
 ## [Unreleased]
 
+### Added
+
+- Egress module (ADR 0009): the only path for outbound HTTP, with a provider registry, per-provider host
+  allowlist, https-only, connect-time SSRF checks (private, loopback, link-local, CGNAT, ULA, multicast,
+  IPv4-mapped/NAT64/6to4), no redirects, timeouts and size caps. ESLint forbids `fetch`/`http` elsewhere.
+- Provider settings: instance-wide, off by default; API keys encrypted under a new HKDF settings key with
+  per-provider AAD, write-only over the API, re-auth required to change.
+- Settings → Privacy & providers page (en + ar): what each provider receives, toggles for admins, last
+  use / last error, onboarding review step with a dashboard reminder. Demo mode disables all egress.
+
 ## [0.0.1] — 2026-11-25 — Phase 0: foundation
 
 ### Added

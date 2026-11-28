@@ -18,6 +18,9 @@ export const ERROR_CODES = {
   conflict: 409,
   webauthn_failed: 400,
   challenge_expired: 400,
+  provider_key_required: 400,
+  provider_disabled: 409,
+  upstream_failed: 502,
   rate_limited: 429,
   internal: 500,
 } as const;

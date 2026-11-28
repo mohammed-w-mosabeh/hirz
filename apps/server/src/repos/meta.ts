@@ -6,6 +6,7 @@ export const META = {
   setupComplete: 'setup.complete',
   keyBackupConfirmedAt: 'master_key.backup_confirmed_at',
   keyGenerated: 'master_key.generated',
+  providersReviewed: 'providers.reviewed_at',
 } as const;
 
 export class MetaRepo {

@@ -15,6 +15,13 @@
       "when": 1795603990717,
       "tag": "0001_audit_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795863656168,
+      "tag": "0002_orange_wraith",
+      "breakpoints": true
     }
   ]
 }
