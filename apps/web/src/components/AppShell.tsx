@@ -8,6 +8,7 @@ import {
   KeyRound,
   LaptopMinimal,
   ListChecks,
+  ListTodo,
   LogOut,
   Network,
   ScrollText,
@@ -38,7 +39,7 @@ interface NavItem {
 const NAV: NavItem[] = [
   { to: '/', label: 'nav.dashboard', icon: Gauge },
   { label: 'nav.passwords', icon: KeyRound },
-  { label: 'nav.identities', icon: Fingerprint },
+  { to: '/identities', label: 'nav.identities', icon: Fingerprint },
   { label: 'nav.accounts', icon: UserRound },
   { label: 'nav.checklist', icon: ListChecks },
   { label: 'nav.network', icon: Network },
@@ -49,6 +50,7 @@ const NAV: NavItem[] = [
   { to: '/settings', label: 'nav.settings', icon: Settings },
   { to: '/settings/privacy', label: 'nav.privacy', icon: EyeOff },
   { to: '/admin/audit', label: 'nav.audit', icon: ScrollText, admin: true },
+  { to: '/admin/jobs', label: 'nav.jobs', icon: ListTodo, admin: true },
 ];
 
 export function AppShell() {

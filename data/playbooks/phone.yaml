@@ -1,0 +1,5 @@
+key: phone
+priority: 50
+effortMinutes: 15
+dataClasses: [Phone numbers]
+steps: [carrier_lock, avoid_sms_2fa, expect_smishing]

@@ -15,10 +15,16 @@ import {
 import { AuditLog, migrateDatabase, openDatabase, type HirzDb, type MigrateResult } from '@hirz/db';
 import type { HirzConfig } from '@hirz/shared';
 import { resolveMasterKey, type MasterKey } from './keys.ts';
+import { BreachService } from './breaches/service.ts';
+import { loadPlaybooks, type Playbook } from './breaches/playbooks.ts';
 import { Egress } from './egress/egress.ts';
+import { JobQueue } from './jobs/queue.ts';
+import { Worker } from './jobs/worker.ts';
 import type { Transport } from './egress/transport.ts';
+import { BreachesRepo } from './repos/breaches.ts';
 import { ChallengesRepo } from './repos/challenges.ts';
 import { CredentialsRepo } from './repos/credentials.ts';
+import { IdentitiesRepo } from './repos/identities.ts';
 import { META, MetaRepo } from './repos/meta.ts';
 import { ProvidersRepo } from './repos/providers.ts';
 import { SessionsRepo } from './repos/sessions.ts';
@@ -39,6 +45,13 @@ export interface AppContext {
   credentials: CredentialsRepo;
   providers: ProvidersRepo;
   egress: Egress;
+  identities: IdentitiesRepo;
+  breaches: BreachesRepo;
+  jobs: JobQueue;
+  /** Created stopped; main.ts starts it. Tests call `worker.runDue()`. */
+  worker: Worker;
+  breachService: BreachService;
+  playbooks: Playbook[];
   migration: MigrateResult;
   /** One-time first-run code (ADR 0007); undefined once setup is complete. */
   setupCode: string | undefined;
@@ -67,6 +80,8 @@ export class MasterKeyMismatchError extends Error {
 export interface ContextOptions {
   /** Outbound transport override (tests). */
   transport?: Transport;
+  /** Provider call spacing override (tests). */
+  rateGateMs?: { hibp?: number; xposedornot?: number };
 }
 
 export async function createContext(config: HirzConfig, opts: ContextOptions = {}): Promise<AppContext> {
@@ -88,6 +103,11 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
     const users = new UsersRepo(h);
     const credentials = new CredentialsRepo(h);
     const providers = new ProvidersRepo(h, keys.settings);
+    const egress = new Egress({ providers, enabled: !config.demoMode, transport: opts.transport });
+    const identities = new IdentitiesRepo(h);
+    const breaches = new BreachesRepo(h);
+    const jobs = new JobQueue(h);
+    const playbooks = loadPlaybooks();
     let setupCompleteCache = (await meta.get(META.setupComplete)) === 'true';
 
     const ctx: AppContext = {
@@ -105,7 +125,14 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       challenges: new ChallengesRepo(h),
       credentials,
       providers,
-      egress: new Egress({ providers, enabled: !config.demoMode, transport: opts.transport }),
+      egress,
+      identities,
+      breaches,
+      jobs,
+      playbooks,
+      // Assigned below: both need `ctx` for decryption.
+      breachService: undefined as unknown as BreachService,
+      worker: undefined as unknown as Worker,
       migration,
       setupCode: setupCompleteCache ? undefined : (config.setupToken ?? generateSetupCode()),
       ipHash: (ip) => blindIndex(keys.bidx, 'audit.ip', ip),
@@ -129,8 +156,27 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         }
         return false;
       },
-      close: () => h.close(),
+      async close() {
+        await ctx.worker.stop();
+        await h.close();
+      },
     };
+    ctx.breachService = new BreachService({
+      identities,
+      breaches,
+      users,
+      providers,
+      meta,
+      queue: jobs,
+      egress,
+      decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
+      rateGateMs: opts.rateGateMs,
+    });
+    ctx.worker = new Worker({
+      queue: jobs,
+      handlers: { ...ctx.breachService.handlers },
+      schedules: [...ctx.breachService.schedules],
+    });
     return ctx;
   } catch (e) {
     await h.close();

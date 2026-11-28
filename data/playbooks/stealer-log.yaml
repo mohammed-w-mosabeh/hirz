@@ -1,0 +1,6 @@
+key: stealer_log
+priority: 110
+effortMinutes: 60
+flags: [stealerLog]
+dataClasses: [Auth tokens, Session tokens, Browser user agent details]
+steps: [clean_device, sign_out_everywhere, rotate_passwords, revoke_tokens]

@@ -70,9 +70,17 @@ test('Arabic setup with a passkey, survives restart, audit log records it (Phase
   }
 
   // Privacy page (Phase 1.1) renders in Arabic with everything off by default.
-  await page.getByRole('link', { name: 'الخصوصية والخدمات الخارجية' }).click();
+  await page.getByRole('link', { name: 'الخصوصية والخدمات الخارجية', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'الخصوصية والخدمات الخارجية' })).toBeVisible();
   await expect(page.getByRole('switch', { name: 'XposedOrNot' })).not.toBeChecked();
+
+  // Identities (Phase 1.2): add an email; with every provider off nothing leaves the server.
+  await page.getByRole('link', { name: 'الهويات والتسريبات' }).click();
+  await expect(page.getByText(/لم تُفعَّل أي خدمة لفحص التسريبات/)).toBeVisible();
+  await page.getByLabel('عنوان البريد الإلكتروني').fill('person@example.test');
+  await page.getByRole('button', { name: 'إضافة' }).click();
+  await expect(page.getByText('person@example.test')).toBeVisible();
+  await expect(page.getByText('لم يُعثر على تسريبات لعناوين بريدك.')).toBeVisible();
   expect(violations).toEqual([]);
 });
 
@@ -113,7 +121,7 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await expect(page.getByRole('heading', { name: 'Welcome, Sam' })).toBeVisible();
 
   // Privacy page: providers start off; the admin turns one on and completes the review step.
-  await page.getByRole('link', { name: 'Privacy & providers' }).click();
+  await page.getByRole('link', { name: 'Privacy & providers', exact: true }).click();
   const xon = page.getByRole('switch', { name: 'XposedOrNot' });
   await expect(xon).not.toBeChecked();
   await expect(page.getByRole('switch', { name: /email search/ })).toBeDisabled(); // needs an API key

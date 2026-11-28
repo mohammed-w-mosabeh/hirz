@@ -41,6 +41,9 @@ Living document; extended every phase as features add assets and boundaries.
 |                            | SSRF to LAN / cloud metadata                   | One egress module; IP checked at connect time (no DNS rebinding); no redirects; SSRF tests (P1)                    |
 |                            | Provider API key / bot token leaks             | Encrypted (settings key, AAD per provider), write-only API; errors/logs name host only (P1)                        |
 |                            | Data sent without consent                      | Every provider off by default; Privacy page shows what each receives; demo mode blocks all (P1)                    |
+|                            | Monitored emails leak from DB/logs/jobs        | Encrypted with user DEK, per-user blind index; jobs carry ids only; leak test over DB+logs (P1)                    |
+|                            | Cross-user access to identities/breaches       | Every query scoped to the session user; non-owner gets not_found; isolation test (P1)                              |
+|                            | Hostile provider response                      | Zod-validated, size-capped; HTML stripped server-side, UI renders text only (P1)                                   |
 | **D**enial of service      | Auth endpoint flooding                         | Rate limiting, Argon2 cost bounded for Pi 4 (P0)                                                                   |
 | **E**levation of privilege | Non-admin reaches admin routes                 | Policy per route, enforced before validation, authz matrix test (P0)                                               |
 |                            | Malicious household admin reads member secrets | Admin sees summaries only; HRK wrapped per member (P2)                                                             |

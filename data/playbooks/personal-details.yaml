@@ -1,0 +1,5 @@
+key: personal_details
+priority: 30
+effortMinutes: 5
+dataClasses: [Physical addresses, Dates of birth, Names, Genders, Geographic locations]
+steps: [expect_impersonation]

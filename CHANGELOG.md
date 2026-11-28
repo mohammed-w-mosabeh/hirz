@@ -12,6 +12,13 @@ versioning: SemVer.
   IPv4-mapped/NAT64/6to4), no redirects, timeouts and size caps. ESLint forbids `fetch`/`http` elsewhere.
 - Provider settings: instance-wide, off by default; API keys encrypted under a new HKDF settings key with
   per-provider AAD, write-only over the API, re-auth required to change.
+- Identities & breaches (ADR 0011): monitored email identities (encrypted, per-user blind index), HIBP
+  `breachedaccount` (admin key) with XposedOrNot fallback, daily HIBP breach catalog sync (first sync is
+  a baseline), breach details with data classes and flags, acknowledge/resolve with history, and
+  remediation playbooks from `data/playbooks/*.yaml` (en + ar).
+- Service-breached matcher for newly catalogued breaches. It is wired to account inventory in step 1.4.
+- Table-backed job queue and scheduler for SQLite and Postgres (ADR 0010): dedupe keys, compare-and-set
+  claims, exponential backoff, `Retry-After`, dead letters, Admin → Jobs page with retry.
 - Settings → Privacy & providers page (en + ar): what each provider receives, toggles for admins, last
   use / last error, onboarding review step with a dashboard reminder. Demo mode disables all egress.
 

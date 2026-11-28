@@ -1,0 +1,13 @@
+key: government_id
+priority: 85
+effortMinutes: 30
+dataClasses:
+  [
+    Government issued IDs,
+    Passport numbers,
+    Social security numbers,
+    National identification numbers,
+    Driver's licenses,
+    Tax file numbers,
+  ]
+steps: [credit_freeze, watch_identity_theft, report_if_misused]

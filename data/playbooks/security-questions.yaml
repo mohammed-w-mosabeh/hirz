@@ -1,0 +1,5 @@
+key: security_questions
+priority: 80
+effortMinutes: 15
+dataClasses: [Security questions and answers]
+steps: [change_answers, random_answers]

@@ -6,7 +6,7 @@ import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { generate } from 'otplib';
 import { loadConfig } from '@hirz/shared';
 import { buildApp, REDACT_PATHS } from '../src/app.ts';
-import { createContext, type AppContext } from '../src/context.ts';
+import { createContext, type AppContext, type ContextOptions } from '../src/context.ts';
 import { Backoff } from '../src/plugins/backoff.ts';
 import { SoftAuthenticator } from './authenticator.ts';
 
@@ -23,7 +23,10 @@ export interface Harness {
   close(): Promise<void>;
 }
 
-export async function makeHarness(env: Record<string, string> = {}): Promise<Harness> {
+export async function makeHarness(
+  env: Record<string, string> = {},
+  opts: ContextOptions = {},
+): Promise<Harness> {
   const dataDir = mkdtempSync(join(tmpdir(), 'hirz-test-'));
   const config = loadConfig({
     HIRZ_PUBLIC_URL: ORIGIN,
@@ -32,7 +35,7 @@ export async function makeHarness(env: Record<string, string> = {}): Promise<Har
     HIRZ_LOG_LEVEL: 'trace',
     ...env,
   });
-  const ctx = await createContext(config);
+  const ctx = await createContext(config, opts);
   const logs: string[] = [];
   const stream = new Writable({
     write(chunk, _enc, cb) {

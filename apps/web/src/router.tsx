@@ -1,6 +1,8 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
 import { AppShell } from './components/AppShell.tsx';
 import { AuditPage } from './features/admin/AuditPage.tsx';
+import { JobsPage } from './features/admin/JobsPage.tsx';
+import { IdentitiesPage } from './features/identities/IdentitiesPage.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.tsx';
 import { PrivacyPage } from './features/settings/PrivacyPage.tsx';
@@ -55,19 +57,31 @@ const privacyRoute = createRoute({
   path: '/settings/privacy',
   component: PrivacyPage,
 });
+const adminOnly = ({ context }: { context: unknown }) => {
+  if ((context as { me: { user: { role: string } } }).me.user.role !== 'admin') throw redirect({ to: '/' });
+};
 const auditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/audit',
-  beforeLoad: ({ context }) => {
-    if ((context as { me: { user: { role: string } } }).me.user.role !== 'admin') throw redirect({ to: '/' });
-  },
+  beforeLoad: adminOnly,
   component: AuditPage,
+});
+const jobsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/jobs',
+  beforeLoad: adminOnly,
+  component: JobsPage,
+});
+const identitiesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/identities',
+  component: IdentitiesPage,
 });
 
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
-  appRoute.addChildren([dashboardRoute, settingsRoute, privacyRoute, auditRoute]),
+  appRoute.addChildren([dashboardRoute, identitiesRoute, settingsRoute, privacyRoute, auditRoute, jobsRoute]),
 ]);
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });

@@ -1,0 +1,5 @@
+key: general
+priority: 10
+effortMinutes: 5
+always: true
+steps: [expect_phishing, check_official_notice]

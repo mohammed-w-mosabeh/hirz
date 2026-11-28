@@ -17,6 +17,9 @@ export const keys = {
   me: ['me'] as const,
   audit: ['audit'] as const,
   providers: ['providers'] as const,
+  identities: ['identities'] as const,
+  breaches: ['breaches'] as const,
+  jobs: ['jobs'] as const,
 };
 
 export async function fetchStatus(): Promise<SetupStatus> {

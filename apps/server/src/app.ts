@@ -14,6 +14,7 @@ import { registerErrorHandling } from './plugins/errors.ts';
 import { registerSecurity } from './plugins/security.ts';
 import { adminRoutes } from './routes/admin.ts';
 import { healthRoutes } from './routes/health.ts';
+import { identityRoutes } from './routes/identities.ts';
 import { passkeyRoutes } from './routes/passkey.ts';
 import { passwordRoutes } from './routes/password.ts';
 import { providerRoutes } from './routes/providers.ts';
@@ -87,6 +88,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   sessionRoutes(app, ctx, backoff);
   adminRoutes(app, ctx);
   providerRoutes(app, ctx);
+  identityRoutes(app, ctx);
   app.get('/api/v1/openapi.json', { config: { policy: 'public' }, schema: { hide: true } }, async () =>
     app.swagger(),
   );

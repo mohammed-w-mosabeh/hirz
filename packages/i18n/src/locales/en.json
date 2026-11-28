@@ -40,7 +40,8 @@
     "admin": "Administration",
     "audit": "Audit log",
     "comingSoon": "Soon",
-    "privacy": "Privacy & providers"
+    "privacy": "Privacy & providers",
+    "jobs": "Jobs"
   },
   "errors": {
     "title": "Something went wrong",
@@ -182,7 +183,12 @@
       "auth.reauth": "Identity confirmed",
       "auth.reauth_failed": "Failed identity confirmation",
       "provider.update": "Provider settings changed",
-      "provider.reviewed": "Providers reviewed"
+      "provider.reviewed": "Providers reviewed",
+      "identity.add": "Identity added",
+      "identity.remove": "Identity removed",
+      "breach.status": "Breach status changed",
+      "job.retry": "Job retried",
+      "breach_catalog.sync_requested": "Breach catalog sync requested"
     }
   },
   "privacy": {
@@ -255,6 +261,152 @@
       "name": "Telegram",
       "purpose": "Alerts through your own Telegram bot.",
       "sends": "Alert titles and short summaries to Telegram, using your bot token."
+    }
+  },
+  "identities": {
+    "title": "Identities & breaches",
+    "intro": "Add the email addresses you use. Hirz checks them against known breaches every day and tells you what to do.",
+    "noProvider": "No breach provider is turned on yet, so nothing is checked. An administrator can enable one under",
+    "providerNotice": "Checks use {provider}. The full email address is sent to it.",
+    "emails": "Email addresses",
+    "none": "No email addresses yet.",
+    "email": "Email address",
+    "emailHelp": "Stored encrypted. Only sent to the breach provider shown above.",
+    "add": "Add",
+    "lastChecked": "Checked {when}",
+    "neverChecked": "Not checked yet",
+    "openBreaches": "{count, plural, =0 {no open breaches} one {# open breach} other {# open breaches}}",
+    "paused": "monitoring paused",
+    "monitor": "Monitor",
+    "checkNow": "Check now",
+    "remove": "Remove {value}",
+    "checkError": {
+      "no_provider": "Not checked: no breach provider is turned on.",
+      "rate_limited": "The provider asked us to slow down. Hirz will retry automatically.",
+      "auth": "The provider rejected the API key. An administrator needs to update it.",
+      "provider_key_required": "The provider needs an API key.",
+      "provider_disabled": "The provider was turned off.",
+      "egress_disabled": "Outbound connections are disabled on this server.",
+      "network": "Couldn't reach the provider. Hirz will retry automatically.",
+      "timeout": "The provider took too long to answer. Hirz will retry automatically.",
+      "dns_failed": "Couldn't resolve the provider's address. Hirz will retry automatically.",
+      "bad_response": "The provider sent an unexpected answer. Hirz will retry automatically.",
+      "other": "Last check failed ({code}). Hirz will retry automatically."
+    }
+  },
+  "breaches": {
+    "title": "Breaches",
+    "none": "No breaches found for your email addresses.",
+    "allResolved": "All breaches are resolved.",
+    "showResolved": "Show resolved ({count, number})",
+    "hideResolved": "Hide resolved ({count, number})",
+    "breachDate": "Breached {date}",
+    "pwnCount": "{count, plural, one {# account} other {# accounts}}",
+    "status": {
+      "open": "Open",
+      "acknowledged": "Acknowledged",
+      "resolved": "Resolved"
+    },
+    "flag": {
+      "unverified": "Unverified",
+      "sensitive": "Sensitive",
+      "fabricated": "Likely fabricated",
+      "stealerLog": "Infostealer logs"
+    },
+    "dataClasses": "Exposed data",
+    "notDetailed": "Details for this breach are not available yet. They appear after the next breach catalog sync, if the catalog lists it.",
+    "whatToDo": "What to do",
+    "effort": "(about {minutes, number} min)",
+    "acknowledge": "I've seen this",
+    "resolve": "Mark as resolved",
+    "reopen": "Reopen",
+    "history": "History",
+    "foundVia": "Found via {provider}"
+  },
+  "playbooks": {
+    "stealer_log": {
+      "title": "Your sign-in data was stolen by malware",
+      "steps": {
+        "clean_device": "Scan the device you use for this account with a trusted antivirus, or reinstall it if you can.",
+        "sign_out_everywhere": "Sign out of all sessions on the affected accounts.",
+        "rotate_passwords": "Change passwords from a clean device, starting with your email and password manager.",
+        "revoke_tokens": "Revoke app passwords, API tokens and connected apps you don't recognise."
+      }
+    },
+    "password": {
+      "title": "Your password for this site was exposed",
+      "steps": {
+        "change_password": "Change your password on this site to a new, unique one from your password manager.",
+        "change_reused": "Change it everywhere else you used the same or a similar password.",
+        "enable_2fa": "Turn on two-factor authentication, ideally a passkey or authenticator app.",
+        "review_sessions": "Review active sessions and sign out the ones you don't recognise."
+      }
+    },
+    "financial": {
+      "title": "Payment details were exposed",
+      "steps": {
+        "contact_bank": "Contact your bank or card issuer and ask whether the card should be replaced.",
+        "watch_statements": "Check your statements for charges you don't recognise for the next few months.",
+        "enable_alerts": "Turn on transaction alerts in your banking app."
+      }
+    },
+    "government_id": {
+      "title": "Identity documents were exposed",
+      "steps": {
+        "credit_freeze": "Where available, freeze your credit file or add a fraud alert.",
+        "watch_identity_theft": "Watch for accounts or loans opened in your name.",
+        "report_if_misused": "If the document is misused, report it to the issuing authority and the police."
+      }
+    },
+    "security_questions": {
+      "title": "Security questions and answers were exposed",
+      "steps": {
+        "change_answers": "Change security answers on accounts that use the same questions.",
+        "random_answers": "Use random answers stored in your password manager instead of real facts."
+      }
+    },
+    "phone": {
+      "title": "Your phone number was exposed",
+      "steps": {
+        "carrier_lock": "Ask your mobile carrier for a port-out PIN or SIM lock to prevent SIM-swap attacks.",
+        "avoid_sms_2fa": "Prefer a passkey or authenticator app over SMS codes, especially on important accounts.",
+        "expect_smishing": "Expect scam texts and calls that mention this service."
+      }
+    },
+    "personal_details": {
+      "title": "Personal details were exposed",
+      "steps": {
+        "expect_impersonation": "Be careful with messages that use your name, address or birth date to seem legitimate."
+      }
+    },
+    "general": {
+      "title": "Stay alert",
+      "steps": {
+        "expect_phishing": "Expect phishing emails that mention this service. Don't click links in them; go to the site directly.",
+        "check_official_notice": "Check the service's official breach notice for anything else you should do."
+      }
+    }
+  },
+  "jobs": {
+    "title": "Jobs",
+    "intro": "Background work such as breach checks and catalog sync. Failed jobs retry automatically; dead jobs need a look.",
+    "syncCatalog": "Sync breach catalog now",
+    "syncQueued": "Catalog sync queued.",
+    "kindLabel": "Job",
+    "statusLabel": "Status",
+    "when": "When",
+    "lastError": "Last error",
+    "none": "No jobs yet.",
+    "retry": "Retry",
+    "status": {
+      "queued": "Queued",
+      "running": "Running",
+      "done": "Done",
+      "dead": "Failed"
+    },
+    "kind": {
+      "breach-catalog-sync": "Breach catalog sync",
+      "breach-check": "Breach check"
     }
   }
 }

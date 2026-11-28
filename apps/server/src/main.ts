@@ -42,8 +42,14 @@ async function main(): Promise<void> {
     app.log.info(`First-run setup code: ${ctx.setupCode}  — open ${config.publicUrl} to finish setup`);
   }
 
-  const cleanup = setInterval(() => void ctx.sessions.purgeExpired().catch(() => {}), 60 * 60_000);
+  const cleanup = setInterval(() => {
+    void ctx.sessions.purgeExpired().catch(() => {});
+    void ctx.jobs.purgeDone().catch(() => {});
+  }, 60 * 60_000);
   cleanup.unref();
+
+  ctx.worker.setLogger(app.log.child({ module: 'jobs' }));
+  ctx.worker.start();
 
   const shutdown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');

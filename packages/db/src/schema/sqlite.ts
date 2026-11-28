@@ -1,9 +1,10 @@
-import { blob, index, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import { blob, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 // Keep in lockstep with ./pg.ts (ADR 0001). Timestamps are epoch milliseconds.
 const ts = (name: string) => integer(name, { mode: 'number' });
 const bool = (name: string) => integer(name, { mode: 'boolean' });
 const bytes = (name: string) => blob(name, { mode: 'buffer' });
+const int = (name: string) => integer(name, { mode: 'number' });
 const json = <T>(name: string) => text(name, { mode: 'json' }).$type<T>();
 
 export const appMeta = sqliteTable('app_meta', {
@@ -128,3 +129,92 @@ export const providerSettings = sqliteTable('provider_settings', {
   updatedAt: ts('updated_at').notNull(),
   updatedBy: text('updated_by'),
 });
+
+/** Monitored identifiers (ADR 0011). The value is encrypted with the user's DEK; `value_bidx` dedups. */
+export const identities = sqliteTable(
+  'identities',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type', { enum: ['email', 'phone', 'username'] }).notNull(),
+    valueEnc: bytes('value_enc').notNull(),
+    valueBidx: text('value_bidx').notNull(),
+    label: text('label'),
+    storage: text('storage', { enum: ['server', 'client_only'] }).notNull(),
+    monitor: bool('monitor').notNull(),
+    lastCheckedAt: ts('last_checked_at'),
+    lastCheckProvider: text('last_check_provider'),
+    lastCheckError: text('last_check_error'),
+    verifiedAt: ts('verified_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('identities_user_bidx_uq').on(t.userId, t.valueBidx)],
+);
+
+/** Breach catalog (public data; ADR 0011). */
+export const breaches = sqliteTable(
+  'breaches',
+  {
+    id: text('id').primaryKey(),
+    provider: text('provider').notNull(),
+    providerKey: text('provider_key').notNull(),
+    name: text('name').notNull(),
+    title: text('title').notNull(),
+    domain: text('domain'),
+    breachDate: text('breach_date'),
+    addedDate: ts('added_date'),
+    modifiedDate: ts('modified_date'),
+    pwnCount: int('pwn_count'),
+    dataClasses: json<string[]>('data_classes').notNull(),
+    flags: json<Record<string, boolean>>('flags').notNull(),
+    description: text('description'),
+    syncedAt: ts('synced_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('breaches_provider_key_uq').on(t.provider, t.providerKey),
+    index('breaches_name_idx').on(t.name),
+    index('breaches_domain_idx').on(t.domain),
+  ],
+);
+
+export const identityBreaches = sqliteTable(
+  'identity_breaches',
+  {
+    id: text('id').primaryKey(),
+    identityId: text('identity_id')
+      .notNull()
+      .references(() => identities.id, { onDelete: 'cascade' }),
+    breachId: text('breach_id')
+      .notNull()
+      .references(() => breaches.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    firstSeen: ts('first_seen').notNull(),
+    status: text('status', { enum: ['open', 'acknowledged', 'resolved'] }).notNull(),
+    resolvedAt: ts('resolved_at'),
+    history: json<{ status: string; at: number }[]>('history').notNull(),
+  },
+  (t) => [uniqueIndex('identity_breaches_uq').on(t.identityId, t.breachId)],
+);
+
+/** Background jobs (ADR 0010). Payloads carry row ids only, never secrets or plaintext identifiers. */
+export const jobs = sqliteTable(
+  'jobs',
+  {
+    id: text('id').primaryKey(),
+    kind: text('kind').notNull(),
+    dedupeKey: text('dedupe_key').unique(),
+    payload: json<Record<string, unknown>>('payload').notNull(),
+    status: text('status', { enum: ['queued', 'running', 'done', 'dead'] }).notNull(),
+    runAt: ts('run_at').notNull(),
+    attempts: int('attempts').notNull(),
+    maxAttempts: int('max_attempts').notNull(),
+    lastError: text('last_error'),
+    lockedAt: ts('locked_at'),
+    lockedBy: text('locked_by'),
+    createdAt: ts('created_at').notNull(),
+    finishedAt: ts('finished_at'),
+  },
+  (t) => [index('jobs_due_idx').on(t.status, t.runAt)],
+);

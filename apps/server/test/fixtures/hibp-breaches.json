@@ -1,0 +1,46 @@
+[
+  {
+    "Name": "ExampleShop",
+    "Title": "Example Shop",
+    "Domain": "exampleshop.test",
+    "BreachDate": "2024-03-01",
+    "AddedDate": "2024-04-02T10:00:00Z",
+    "ModifiedDate": "2024-04-02T10:00:00Z",
+    "PwnCount": 120000,
+    "Description": "In March 2024, <a href=\"https://exampleshop.test\" target=\"_blank\">Example Shop</a> suffered a breach &amp; leaked <strong>passwords</strong>.<script>alert(1)</script>",
+    "LogoPath": "https://example.invalid/logo.png",
+    "DataClasses": ["Email addresses", "Passwords", "Phone numbers"],
+    "IsVerified": true,
+    "IsFabricated": false,
+    "IsSensitive": false,
+    "IsRetired": false,
+    "IsSpamList": false,
+    "IsMalware": false,
+    "IsSubscriptionFree": false,
+    "IsStealerLog": false
+  },
+  {
+    "Name": "SyntheticForum",
+    "Title": "Synthetic Forum",
+    "Domain": "forum.synthetic.test",
+    "BreachDate": "2019-07-15",
+    "AddedDate": "2019-08-01T00:00:00Z",
+    "PwnCount": 5000,
+    "Description": "A synthetic forum breach.",
+    "DataClasses": ["Email addresses", "Security questions and answers"],
+    "IsVerified": false,
+    "IsFabricated": false,
+    "IsSpamList": false
+  },
+  {
+    "Name": "FakeList",
+    "Title": "Fake List",
+    "Domain": "fakelist.test",
+    "BreachDate": "2020-01-01",
+    "AddedDate": "2020-01-02T00:00:00Z",
+    "PwnCount": 1,
+    "DataClasses": ["Email addresses"],
+    "IsFabricated": true
+  },
+  { "Title": "missing name: skipped" }
+]

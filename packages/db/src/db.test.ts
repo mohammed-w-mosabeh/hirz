@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { getTableColumns, getTableName, sql } from 'drizzle-orm';
@@ -11,6 +11,17 @@ import * as pgSchema from './schema/pg.ts';
 import * as sqliteSchema from './schema/sqlite.ts';
 
 const open: HirzDb[] = [];
+
+const SQLITE_MIGRATIONS = new URL('../migrations/sqlite/', import.meta.url);
+const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', SQLITE_MIGRATIONS), 'utf8')) as {
+  entries: { tag: string }[];
+};
+const lastMigrationTables = () =>
+  [
+    ...readFileSync(new URL(`${journal.entries.at(-1)!.tag}.sql`, SQLITE_MIGRATIONS), 'utf8').matchAll(
+      /CREATE TABLE `(\w+)`/g,
+    ),
+  ].map((m) => m[1]!);
 afterEach(async () => {
   while (open.length) await open.pop()!.close();
 });
@@ -57,14 +68,14 @@ describe('ids', () => {
 describe('sqlite migrations', () => {
   it('migrates a fresh database and is idempotent', async () => {
     const h = sqliteDb();
-    expect((await migrateDatabase(h)).applied).toBe(3);
+    expect((await migrateDatabase(h)).applied).toBe(journal.entries.length);
     expect((await migrateDatabase(h)).applied).toBe(0);
     const tables = h
       .sqlite!.client.prepare("SELECT name FROM sqlite_master WHERE type='table'")
       .all()
       .map((r) => (r as { name: string }).name);
     expect(tables).toEqual(
-      expect.arrayContaining(['users', 'sessions', 'audit_log', 'app_meta', 'provider_settings']),
+      expect.arrayContaining(['users', 'sessions', 'audit_log', 'app_meta', 'provider_settings', 'jobs']),
     );
     expect(h.sqlite!.client.pragma('foreign_keys', { simple: true })).toBe(1);
   });
@@ -76,7 +87,10 @@ describe('sqlite migrations', () => {
     expect(h.sqlite!.client.pragma('journal_mode', { simple: true })).toBe('wal');
     // Simulate an older install: roll back the last migration's bookkeeping and effects.
     h.sqlite!.client.exec(
-      'DROP TABLE provider_settings; ' +
+      lastMigrationTables()
+        .reverse()
+        .map((t) => `DROP TABLE ${t}; `)
+        .join('') +
         'DELETE FROM __drizzle_migrations WHERE created_at = (SELECT max(created_at) FROM __drizzle_migrations);',
     );
     const r = await migrateDatabase(h, { backupDir: join(dir, 'backups') });

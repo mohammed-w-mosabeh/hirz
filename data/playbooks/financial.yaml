@@ -1,0 +1,5 @@
+key: financial
+priority: 90
+effortMinutes: 20
+dataClasses: [Credit cards, Partial credit card data, Credit card CVV, Bank account numbers]
+steps: [contact_bank, watch_statements, enable_alerts]
