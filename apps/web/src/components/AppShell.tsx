@@ -38,7 +38,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: '/', label: 'nav.dashboard', icon: Gauge },
-  { label: 'nav.passwords', icon: KeyRound },
+  { to: '/passwords', label: 'nav.passwords', icon: KeyRound },
   { to: '/identities', label: 'nav.identities', icon: Fingerprint },
   { label: 'nav.accounts', icon: UserRound },
   { label: 'nav.checklist', icon: ListChecks },

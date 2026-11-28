@@ -101,6 +101,9 @@ describe('HTTP platform', () => {
     const res = await h.app.inject({ url: '/api/v1/health' });
     expect(res.json()).toEqual({ status: 'ok' });
     expect(res.headers['content-security-policy']).toContain("script-src 'self'");
+    // WASM compilation only (libsodium Argon2id, ADR 0012); never JS eval or inline script.
+    expect(res.headers['content-security-policy']).toContain("script-src 'self' 'wasm-unsafe-eval';");
+    expect(res.headers['content-security-policy']).not.toMatch(/\s'unsafe-(eval|inline)'/);
     expect(res.headers['content-security-policy']).toContain("require-trusted-types-for 'script'");
     expect(res.headers['cross-origin-opener-policy']).toBe('same-origin');
     expect(res.headers['referrer-policy']).toBe('no-referrer');

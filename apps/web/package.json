@@ -12,7 +12,10 @@
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",
     "@fontsource-variable/noto-sans-arabic": "5.3.0",
+    "@hirz/analysis": "workspace:*",
+    "@hirz/crypto": "workspace:*",
     "@hirz/i18n": "workspace:*",
+    "@hirz/importers": "workspace:*",
     "@hirz/shared": "workspace:*",
     "@simplewebauthn/browser": "14.0.0",
     "@tanstack/react-query": "5.108.4",

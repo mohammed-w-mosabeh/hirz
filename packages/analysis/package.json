@@ -1,0 +1,24 @@
+{
+  "name": "@hirz/analysis",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@hirz/crypto": "workspace:*",
+    "@hirz/importers": "workspace:*",
+    "@hirz/shared": "workspace:*",
+    "@zxcvbn-ts/core": "4.3.0",
+    "@zxcvbn-ts/language-common": "4.2.0",
+    "@zxcvbn-ts/language-en": "4.1.2",
+    "tldts": "7.5.4"
+  },
+  "devDependencies": {
+    "fast-check": "4.10.2"
+  }
+}

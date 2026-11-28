@@ -1,0 +1,3 @@
+"Group","Title","Username","Password","URL","Notes","TOTP","Icon","Last Modified","Created"
+"Root","Example","alice@example.test","Fixture-Reused-Pw1!","https://login.example.com","","otpauth://totp/x?secret=ABC","0","2024-02-03T04:05:06Z","2020-01-01T00:00:00Z"
+"Root/Wi-Fi","Router","router-owner","Fx-Kp-Router-4","","","","0","2022-01-01T00:00:00Z","2022-01-01T00:00:00Z"

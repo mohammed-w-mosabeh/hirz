@@ -1,0 +1,3 @@
+Title,URL,Username,Password,Notes,OTPAuth
+login.example.com (alice@example.test),https://login.example.com/,alice@example.test,Fixture-Reused-Pw1!,,
+mail.example.org,https://mail.example.org/,frank-fixture-user,Fx-Apple-6,,otpauth://totp/m?secret=ABC

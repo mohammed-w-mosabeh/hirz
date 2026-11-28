@@ -1,0 +1,5 @@
+name,url,username,password,note
+example.com,https://login.example.com/signin,alice@example.test,Fixture-Reused-Pw1!,
+bank,https://www.bank.example.co.uk/,alice-bank-user,"Fx,with""quote",multi
+line note
+insecure,http://old.example.org/login,bob-fixture-user,password123,

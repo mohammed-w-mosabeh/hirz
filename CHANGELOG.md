@@ -12,6 +12,16 @@ versioning: SemVer.
   IPv4-mapped/NAT64/6to4), no redirects, timeouts and size caps. ESLint forbids `fetch`/`http` elsewhere.
 - Provider settings: instance-wide, off by default; API keys encrypted under a new HKDF settings key with
   per-provider AAD, write-only over the API, re-auth required to change.
+- Zero-knowledge vault import (ADR 0012): Bitwarden (JSON/CSV), 1Password (1PUX/CSV), Chrome/Edge/Brave,
+  Firefox, KeePassXC, Apple Passwords and Proton Pass parsed in a Web Worker (`packages/importers`, with
+  synthetic fixtures and property tests). `packages/analysis` derives strength (zxcvbn-ts + Arabic
+  transliterations), eTLD+1, length/crack buckets, Pwned Passwords counts (k-anonymity via a padded,
+  cached server proxy) and keyed reuse/username tags. Only these facts are uploaded.
+- Client Secret is now random and wrapped per unlock method (passkey PRF evaluated locally, or an
+  Argon2id passphrase). Several passkeys share one secret. The server stores only the wraps.
+- Imports merged across managers (latest import per source, deduped by domain + username tag). Passwords
+  page with preview of what will be sent, import history and unlock-method management (en + ar).
+- CSP `script-src` gains `'wasm-unsafe-eval'` for libsodium's WASM in the import worker.
 - Identities & breaches (ADR 0011): monitored email identities (encrypted, per-user blind index), HIBP
   `breachedaccount` (admin key) with XposedOrNot fallback, daily HIBP breach catalog sync (first sync is
   a baseline), breach details with data classes and flags, acknowledge/resolve with history, and

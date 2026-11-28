@@ -188,7 +188,12 @@
       "identity.remove": "Identity removed",
       "breach.status": "Breach status changed",
       "job.retry": "Job retried",
-      "breach_catalog.sync_requested": "Breach catalog sync requested"
+      "breach_catalog.sync_requested": "Breach catalog sync requested",
+      "client_secret.wrap_added": "Analysis key unlock method added",
+      "client_secret.wrap_removed": "Analysis key unlock method removed",
+      "client_secret.reset": "Analysis key reset",
+      "vault.import": "Vault imported (derived facts only)",
+      "vault.import_deleted": "Vault import deleted"
     }
   },
   "privacy": {
@@ -408,5 +413,86 @@
       "breach-catalog-sync": "Breach catalog sync",
       "breach-check": "Breach check"
     }
+  },
+  "passwords": {
+    "title": "Passwords",
+    "intro": "Import exports from your password managers and browsers to find weak, reused and breached passwords.",
+    "zkTitle": "Your passwords never leave this browser",
+    "zkBody": "The file is read here, in a background worker. Hirz only sends facts such as \"weak\", \"reused with 2 other sites\" or \"seen in breaches\". It never sends your passwords, your usernames or the file itself.",
+    "errors": {
+      "wrong_secret": "That passkey or passphrase doesn't unlock your analysis key.",
+      "passphrase_mismatch": "The passphrases don't match.",
+      "prf_unavailable": "This passkey can't create an analysis key here. Use a passphrase instead.",
+      "locked": "The analysis key is locked. Unlock it again.",
+      "unknown_format": "This file isn't a supported export. Choose the format manually, or check that you exported a CSV/JSON file.",
+      "encrypted_export": "This export is encrypted. Export it again without a password (and delete the file afterwards).",
+      "invalid_file": "The file is damaged or not in the expected format.",
+      "too_large": "The file is too large.",
+      "too_many_items": "The file has too many entries (limit 20,000).",
+      "failed": "Something went wrong while reading the file."
+    },
+    "history": "Imports",
+    "setupTitle": "Create your analysis key",
+    "unlockTitle": "Unlock your analysis key",
+    "setupBody": "Hirz creates a secret key in your browser to compare passwords without seeing them. The server only stores it locked with your passkey or a passphrase, and it cannot unlock it.",
+    "unlockBody": "Unlock your analysis key to import. It stays in this tab only until you lock it or close the tab.",
+    "usePasskey": "Create with my passkey",
+    "unlockPasskey": "Unlock with passkey",
+    "orPassphrase": "Or use an analysis passphrase:",
+    "passphrase": "Analysis passphrase",
+    "passphraseHelp": "At least 12 characters. Not your sign-in password. If you forget it and lose your passkeys, re-import to start over.",
+    "passphraseRepeat": "Repeat passphrase",
+    "working": "Working…",
+    "createPassphrase": "Create with passphrase",
+    "unlockPassphrase": "Unlock",
+    "importTitle": "Import an export",
+    "lock": "Lock",
+    "uploaded": "{count, plural, one {# entry analysed and saved.} other {# entries analysed and saved.}}",
+    "source": "Password manager",
+    "sourceAuto": "Detect automatically",
+    "sources": {
+      "bitwarden": "Bitwarden",
+      "1password": "1Password",
+      "chromium": "Chrome / Edge / Brave",
+      "firefox": "Firefox",
+      "keepassxc": "KeePassXC",
+      "apple": "Apple Passwords",
+      "protonpass": "Proton Pass"
+    },
+    "file": "Export file",
+    "fileHelp": "CSV, JSON or 1PUX. Delete the export from your device after importing.",
+    "checkPwned": "Check passwords against known breaches (only a 5-character hash prefix is sent)",
+    "pwnedOff": "Breach check is off (Pwned Passwords is disabled on the Privacy page)",
+    "analysing": "Analysing… {done, number}/{total, number}",
+    "analyse": "Analyse in this browser",
+    "previewTitle": "Results from {source} — nothing has been sent yet",
+    "stat": {
+      "entries": "{count, plural, one {# entry} other {# entries}}",
+      "weak": "{count, plural, one {# weak password} other {# weak passwords}}",
+      "pwned": "{count, plural, one {# seen in breaches} other {# seen in breaches}}",
+      "pwnedSkipped": "Breach check skipped",
+      "reused": "{count, plural, one {# reused entry} other {# reused entries}}"
+    },
+    "whatLeaves": "Sent so far: {prefixes, plural, =0 {nothing} one {# hash prefix (5 characters) to check breaches} other {# hash prefixes (5 characters each) to check breaches}}. Uploading sends only the facts above.",
+    "upload": "Save results",
+    "overviewTitle": "Password health (all imports, merged)",
+    "overview": {
+      "entries": "Logins",
+      "weak": "Weak",
+      "pwned": "Seen in breaches",
+      "reused": "Reused"
+    },
+    "merged": "{count, plural, one {# duplicate from another manager was merged.} other {# duplicates from other managers were merged.}}",
+    "reusedTitle": "Same password used on several sites",
+    "reusedGroup": "Group {n}:",
+    "noDomain": "(no website)",
+    "findingsSoon": "Detailed findings, fixes and your score arrive in the next release.",
+    "deleteImport": "Delete this import",
+    "methodsTitle": "Ways to unlock",
+    "methodsBody": "Add a second passkey or a passphrase so you can still unlock if you lose one.",
+    "methodPassphrase": "Analysis passphrase",
+    "methodPasskey": "Passkey: {name}",
+    "addPasskey": "Add passkey \"{name}\"",
+    "addPassphrase": "Add a backup passphrase"
   }
 }

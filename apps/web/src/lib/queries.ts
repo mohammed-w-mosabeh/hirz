@@ -20,6 +20,9 @@ export const keys = {
   identities: ['identities'] as const,
   breaches: ['breaches'] as const,
   jobs: ['jobs'] as const,
+  csWraps: ['cs-wraps'] as const,
+  vault: ['vault'] as const,
+  imports: ['imports'] as const,
 };
 
 export async function fetchStatus(): Promise<SetupStatus> {

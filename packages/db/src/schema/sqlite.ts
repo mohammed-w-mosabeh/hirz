@@ -218,3 +218,67 @@ export const jobs = sqliteTable(
   },
   (t) => [index('jobs_due_idx').on(t.status, t.runAt)],
 );
+
+/** Client Secret wrapped per unlock method (ADR 0012). The server can't unwrap these. */
+export const clientSecretWraps = sqliteTable(
+  'client_secret_wraps',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['prf', 'passphrase'] }).notNull(),
+    credentialId: text('credential_id'),
+    salt: text('salt'),
+    wrapped: text('wrapped').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('cs_wraps_user_cred_uq').on(t.userId, t.credentialId)],
+);
+
+export const vaultImports = sqliteTable(
+  'vault_imports',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    sourceType: text('source_type').notNull(),
+    via: text('via', { enum: ['web', 'cli'] }).notNull(),
+    importedAt: ts('imported_at').notNull(),
+    entryCount: int('entry_count').notNull(),
+    summaryJson: json<Record<string, unknown>>('summary_json').notNull(),
+  },
+  (t) => [index('vault_imports_user_idx').on(t.userId, t.importedAt)],
+);
+
+/** Derived facts only (PLAN §5.1). No plaintext ever reaches this table. */
+export const vaultEntries = sqliteTable(
+  'vault_entries',
+  {
+    id: text('id').primaryKey(),
+    importId: text('import_id')
+      .notNull()
+      .references(() => vaultImports.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    accountId: text('account_id'),
+    domain: text('domain'),
+    usernameBidx: text('username_bidx'),
+    strength: int('strength'),
+    crackBucket: text('crack_bucket'),
+    lengthBucket: text('length_bucket'),
+    pwnedCount: int('pwned_count'),
+    reuseGroup: text('reuse_group'),
+    householdReuseTag: text('household_reuse_tag'),
+    urlInsecure: bool('url_insecure').notNull(),
+    hasTotp: bool('has_totp').notNull(),
+    hasPasskey: bool('has_passkey').notNull(),
+    pwModifiedAt: ts('pw_modified_at'),
+  },
+  (t) => [
+    index('vault_entries_import_idx').on(t.importId),
+    index('vault_entries_user_reuse_idx').on(t.userId, t.reuseGroup),
+  ],
+);

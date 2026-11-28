@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell.tsx';
 import { AuditPage } from './features/admin/AuditPage.tsx';
 import { JobsPage } from './features/admin/JobsPage.tsx';
 import { IdentitiesPage } from './features/identities/IdentitiesPage.tsx';
+import { PasswordsPage } from './features/passwords/PasswordsPage.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
 import { DashboardPage } from './features/dashboard/DashboardPage.tsx';
 import { PrivacyPage } from './features/settings/PrivacyPage.tsx';
@@ -72,6 +73,11 @@ const jobsRoute = createRoute({
   beforeLoad: adminOnly,
   component: JobsPage,
 });
+const passwordsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/passwords',
+  component: PasswordsPage,
+});
 const identitiesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/identities',
@@ -81,7 +87,15 @@ const identitiesRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
-  appRoute.addChildren([dashboardRoute, identitiesRoute, settingsRoute, privacyRoute, auditRoute, jobsRoute]),
+  appRoute.addChildren([
+    dashboardRoute,
+    passwordsRoute,
+    identitiesRoute,
+    settingsRoute,
+    privacyRoute,
+    auditRoute,
+    jobsRoute,
+  ]),
 ]);
 
 export const router = createRouter({ routeTree, defaultPreload: 'intent' });

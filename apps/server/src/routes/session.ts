@@ -22,6 +22,7 @@ async function meResponse(ctx: AppContext, auth: AuthState): Promise<MeResponse>
     security: {
       passkeys: passkeys.map((p) => ({
         id: p.id,
+        credentialId: p.credentialId,
         name: p.name,
         prfSupported: p.prfSupported,
         createdAt: p.createdAt,

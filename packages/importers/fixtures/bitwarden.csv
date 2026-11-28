@@ -1,0 +1,4 @@
+folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp
+,,login,Example,,,0,https://login.example.com,alice@example.test,Fixture-Reused-Pw1!,otpauth://totp/x?secret=JBSWY3DPEHPK3PXP
+Personal,1,note,Secret note,just text,,0,,,,
+,,login,Two urls,,,0,"https://a.example.com,https://b.example.com",carol-fixture-user,Fx-Two-Urls-3,

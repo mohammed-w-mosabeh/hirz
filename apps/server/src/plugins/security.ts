@@ -8,7 +8,7 @@ import { HirzError, type HirzConfig } from '@hirz/shared';
 export function buildCsp(): string {
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self'",
     "img-src 'self' data:",
     "font-src 'self'",

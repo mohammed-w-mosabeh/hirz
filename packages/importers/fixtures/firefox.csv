@@ -1,0 +1,3 @@
+"url","username","password","httpRealm","formActionOrigin","guid","timeCreated","timeLastUsed","timePasswordChanged"
+"https://login.example.com","alice@example.test","Fixture-Reused-Pw1!",,"https://login.example.com","{0001}","1700000000000","1700000000000","1700000000000"
+"https://shop.example.net","alice-ff-user","Fx-Firefox-Only-2",,"","{0002}","1600000000000","1600000000000","1650000000000"

@@ -29,6 +29,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        // The import worker (zxcvbn dictionaries, libsodium, PSL) loads on demand; importing needs the server anyway.
+        globIgnores: ['**/import.worker-*.js'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         // Offline read-only: last known profile + setup state. Nothing else from the API is cached.

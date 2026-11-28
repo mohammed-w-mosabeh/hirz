@@ -1,6 +1,23 @@
-import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
 import { generate } from 'otplib';
 import { addVirtualAuthenticator, SETUP_CODE, startServer, watchViolations, type Server } from './server.ts';
+
+/** Everything the page sends (URLs + bodies), to prove no vault plaintext leaves the browser. */
+function recordRequests(page: Page): string[] {
+  const out: string[] = [];
+  page.on('request', (r) => out.push(`${r.method()} ${r.url()}\n${r.postData() ?? ''}`));
+  return out;
+}
+const FIXTURES = 'packages/importers/fixtures';
+/** Passwords and usernames from a fixture CSV (columns given by name). */
+function fixtureSecrets(file: string, cols: string[]): string[] {
+  const [head, ...rows] = readFileSync(`${FIXTURES}/${file}`, 'utf8').trim().split('\n');
+  const idx = cols.map((c) => head!.replace(/"/g, '').split(',').indexOf(c));
+  return rows
+    .flatMap((r) => idx.map((i) => r.replace(/"/g, '').split(',')[i]!))
+    .filter((v) => v && v.length >= 6);
+}
 
 let server: Server;
 test.beforeEach(async () => {
@@ -81,6 +98,21 @@ test('Arabic setup with a passkey, survives restart, audit log records it (Phase
   await page.getByRole('button', { name: 'إضافة' }).click();
   await expect(page.getByText('person@example.test')).toBeVisible();
   await expect(page.getByText('لم يُعثر على تسريبات لعناوين بريدك.')).toBeVisible();
+
+  // Zero-knowledge import (Phase 1.3) with the passkey's PRF as the unlock method.
+  const sent = recordRequests(page);
+  await page.getByRole('link', { name: 'كلمات المرور' }).click();
+  await page.getByRole('button', { name: 'أنشئه بمفتاح المرور' }).click();
+  await page.getByLabel('ملف التصدير').setInputFiles(`${FIXTURES}/firefox.csv`);
+  await page.getByRole('button', { name: 'حلّل في هذا المتصفح' }).click();
+  await expect(page.getByTestId('import-preview')).toContainText('Firefox');
+  await page.getByRole('button', { name: 'حفظ النتائج' }).click();
+  await expect(page.getByTestId('vault-overview')).toBeVisible();
+  const leaked = fixtureSecrets('firefox.csv', ['username', 'password']).filter((v) =>
+    sent.some((r) => r.includes(v)),
+  );
+  expect(leaked).toEqual([]);
+  expect(sent.some((r) => r.includes('/api/v1/imports'))).toBe(true);
   expect(violations).toEqual([]);
 });
 
@@ -131,6 +163,34 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await expect(page.getByText('Choose your providers')).toBeHidden();
   await page.reload();
   await expect(page.getByRole('switch', { name: 'XposedOrNot' })).toBeChecked();
+
+  // Zero-knowledge import with an analysis passphrase (Argon2id in WASM under the production CSP).
+  const sent = recordRequests(page);
+  await page.getByRole('link', { name: 'Passwords' }).click();
+  await page.getByLabel('Analysis passphrase').fill('a long analysis passphrase');
+  await page.getByLabel('Repeat passphrase').fill('a long analysis passphrase');
+  await page.getByRole('button', { name: 'Create with passphrase' }).click();
+  await page.getByLabel('Export file').setInputFiles(`${FIXTURES}/chromium.csv`);
+  await page.getByRole('button', { name: 'Analyse in this browser' }).click();
+  const preview = page.getByTestId('import-preview');
+  await expect(preview).toContainText('3 entries');
+  await expect(preview).toContainText('Breach check skipped');
+  await page.getByRole('button', { name: 'Save results' }).click();
+  await expect(page.getByText('3 entries analysed and saved.')).toBeVisible();
+  await expect(page.getByTestId('vault-overview')).toContainText('Weak');
+  // Lock, then a wrong passphrase is refused and the right one unlocks.
+  await page.getByRole('button', { name: 'Lock' }).click();
+  await page.getByLabel('Analysis passphrase').fill('wrong passphrase!!');
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click();
+  await expect(page.getByText("That passkey or passphrase doesn't unlock your analysis key.")).toBeVisible();
+  await page.getByLabel('Analysis passphrase').fill('a long analysis passphrase');
+  await page.getByRole('button', { name: 'Unlock', exact: true }).click();
+  await expect(page.getByLabel('Export file')).toBeVisible();
+  const leaked = fixtureSecrets('chromium.csv', ['username', 'password']).filter((v) =>
+    sent.some((r) => r.includes(v)),
+  );
+  expect(leaked).toEqual([]);
+  expect(sent.some((r) => r.includes('a long analysis passphrase'))).toBe(false);
   expect(violations).toEqual([]);
 });
 

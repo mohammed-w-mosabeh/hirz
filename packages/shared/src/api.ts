@@ -53,7 +53,14 @@ export const meResponseSchema = z.object({
   csrfToken: z.string(),
   security: z.object({
     passkeys: z.array(
-      z.object({ id: z.string(), name: z.string(), prfSupported: z.boolean(), createdAt: z.number() }),
+      z.object({
+        id: z.string(),
+        /** WebAuthn credential ID (base64url, public). Used for local PRF unlock (ADR 0012). */
+        credentialId: z.string(),
+        name: z.string(),
+        prfSupported: z.boolean(),
+        createdAt: z.number(),
+      }),
     ),
     passwordEnabled: z.boolean(),
     totpEnabled: z.boolean(),

@@ -1,0 +1,33 @@
+{
+  "version": "1.21.0",
+  "userId": "u",
+  "encrypted": false,
+  "vaults": {
+    "v1": {
+      "name": "Personal",
+      "items": [
+        {
+          "itemId": "i1",
+          "modifyTime": 1710000000,
+          "data": {
+            "type": "login",
+            "metadata": { "name": "Example" },
+            "content": {
+              "itemEmail": "alice@example.test",
+              "itemUsername": "",
+              "password": "Fixture-Reused-Pw1!",
+              "urls": ["https://login.example.com"],
+              "totpUri": "",
+              "passkeys": [{ "keyId": "k" }]
+            }
+          }
+        },
+        {
+          "itemId": "i2",
+          "modifyTime": 1710000000,
+          "data": { "type": "note", "metadata": { "name": "N" }, "content": {} }
+        }
+      ]
+    }
+  }
+}

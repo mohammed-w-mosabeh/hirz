@@ -1,0 +1,28 @@
+{
+  "encrypted": false,
+  "folders": [],
+  "items": [
+    {
+      "type": 1,
+      "name": "Example",
+      "revisionDate": "2024-05-01T10:00:00.000Z",
+      "login": {
+        "uris": [
+          { "match": null, "uri": "https://login.example.com" },
+          { "uri": "androidapp://com.example" }
+        ],
+        "username": "alice@example.test",
+        "password": "Fixture-Reused-Pw1!",
+        "totp": "JBSWY3DPEHPK3PXP",
+        "passwordRevisionDate": "2023-01-02T00:00:00.000Z",
+        "fido2Credentials": [{ "credentialId": "x" }]
+      }
+    },
+    { "type": 2, "name": "Note", "notes": "x" },
+    {
+      "type": 1,
+      "name": "No password",
+      "login": { "uris": [{ "uri": "https://nopw.example.com" }], "username": "dave-fixture-user" }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 # 0004 — Client Secret derivation
 
-- **Status:** accepted
+- **Status:** accepted, partly superseded by [ADR 0012](0012-zero-knowledge-import.md) (the CS is now a random
+  secret wrapped per unlock method; the PRF input and Argon2id parameters below still apply)
 - **Date:** 2026-11-25
 
 ## Decision

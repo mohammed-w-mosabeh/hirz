@@ -1,0 +1,3 @@
+type,name,url,email,username,password,note,totp,createTime,modifyTime,vault
+login,Example,https://login.example.com,alice@example.test,,Fixture-Reused-Pw1!,,otpauth://totp/x?secret=ABC,1700000000,1710000000,Personal
+note,Note,,,,,text,,1700000000,1700000000,Personal

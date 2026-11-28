@@ -29,6 +29,7 @@ import { META, MetaRepo } from './repos/meta.ts';
 import { ProvidersRepo } from './repos/providers.ts';
 import { SessionsRepo } from './repos/sessions.ts';
 import { UsersRepo, type UserRow } from './repos/users.ts';
+import { VaultRepo } from './repos/vault.ts';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
@@ -46,6 +47,7 @@ export interface AppContext {
   providers: ProvidersRepo;
   egress: Egress;
   identities: IdentitiesRepo;
+  vault: VaultRepo;
   breaches: BreachesRepo;
   jobs: JobQueue;
   /** Created stopped; main.ts starts it. Tests call `worker.runDue()`. */
@@ -127,6 +129,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       providers,
       egress,
       identities,
+      vault: new VaultRepo(h),
       breaches,
       jobs,
       playbooks,
