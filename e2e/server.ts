@@ -16,7 +16,10 @@ export interface Server {
 }
 
 /** Start `node apps/server/src/main.ts` on a fresh port/data dir (localhost = secure context). */
-export async function startServer(dataDir = mkdtempSync(join(tmpdir(), 'hirz-e2e-'))): Promise<Server> {
+export async function startServer(
+  dataDir = mkdtempSync(join(tmpdir(), 'hirz-e2e-')),
+  env: Record<string, string> = {},
+): Promise<Server> {
   const port = nextPort++;
   const url = `http://localhost:${port}`;
   const logs: string[] = [];
@@ -32,6 +35,7 @@ export async function startServer(dataDir = mkdtempSync(join(tmpdir(), 'hirz-e2e
         HIRZ_SETUP_TOKEN: SETUP_CODE,
         HIRZ_WEB_DIR: join(process.cwd(), 'apps/web/dist'),
         HIRZ_LOG_LEVEL: 'warn',
+        ...env,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
