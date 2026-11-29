@@ -111,7 +111,9 @@ describe('demo mode', () => {
   it('reports egress as disabled', async () => {
     const d = await makeHarness({ HIRZ_DEMO_MODE: 'true' });
     try {
-      const { c } = await completeSetup(d);
+      // Demo mode seeds its own admin and skips setup (ADR 0018).
+      const c = d.client();
+      expect((await c.post('/api/v1/demo/login')).statusCode).toBe(200);
       expect((await c.get('/api/v1/providers')).json().egressEnabled).toBe(false);
     } finally {
       await d.close();

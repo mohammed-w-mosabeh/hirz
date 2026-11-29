@@ -7,6 +7,11 @@ versioning: SemVer.
 
 ### Added
 
+- Demo mode (ADR 0018): `HIRZ_DEMO_MODE=true` seeds a fictional user (identities, invented
+  breaches, derived vault facts, accounts, checklist, findings, ten weeks of history), skips setup,
+  offers "Explore the demo" on the login page, rejects every write with `demo_read_only`, keeps
+  language/theme on the device, shows a banner, and reseeds nightly via a `demo-reset` job.
+
 - Encrypted backups (ADR 0017): daily age-encrypted SQLite snapshots (passphrase or `age1…`
   recipient) with manifest, SHA-256 and rotation; monthly restore test that checks integrity and the
   running master key; `main.ts backup` / `main.ts restore <file>`; Admin backups list, run and test.

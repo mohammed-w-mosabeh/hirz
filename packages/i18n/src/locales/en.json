@@ -71,7 +71,8 @@
     "passkey_unsupported": "This browser or connection doesn't support passkeys. Use HTTPS (or localhost), or choose password + authenticator app.",
     "provider_key_required": "This provider needs an API key before it can be turned on.",
     "provider_disabled": "This provider is turned off. An administrator can enable it under Privacy & providers.",
-    "upstream_failed": "The external service did not respond correctly. Please try again later."
+    "upstream_failed": "The external service did not respond correctly. Please try again later.",
+    "demo_read_only": "The demo is read-only. Install Hirz yourself to make changes."
   },
   "setup": {
     "title": "Set up Hirz",
@@ -123,6 +124,11 @@
     "password": "Password",
     "totp": "Authenticator code",
     "submit": "Sign in"
+  },
+  "demo": {
+    "banner": "You're exploring the Hirz demo. Everything here is fictional, changes are disabled, and the data resets every night.",
+    "loginBody": "This is a public demo with made-up data. No sign-in needed.",
+    "enter": "Explore the demo"
   },
   "dashboard": {
     "greeting": "Welcome, {name}",

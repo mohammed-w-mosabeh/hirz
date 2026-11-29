@@ -1,10 +1,10 @@
 import { useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { Fingerprint } from 'lucide-react';
+import { Fingerprint, PlayCircle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../../lib/api.ts';
-import { keys } from '../../lib/queries.ts';
+import { keys, useStatus } from '../../lib/queries.ts';
 import { passkeysAvailable, signInWithPasskey } from '../../lib/webauthn.ts';
 import { BrandMark } from '../../components/BrandMark.tsx';
 import { ErrorMessage } from '../../components/ErrorMessage.tsx';
@@ -18,7 +18,8 @@ export function LoginPage() {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const navigate = useNavigate();
-  const canPasskey = passkeysAvailable();
+  const demoMode = useStatus().data?.demoMode ?? false;
+  const canPasskey = passkeysAvailable() && !demoMode;
   const [showPassword, setShowPassword] = useState(!canPasskey);
   const [form, setForm] = useState({ handle: '', password: '', totp: '' });
   const [error, setError] = useState<unknown>(null);
@@ -62,6 +63,20 @@ export function LoginPage() {
         </header>
         <Card className="space-y-5">
           <h1 className="text-xl font-semibold">{t('login.title')}</h1>
+          {demoMode && (
+            <div className="space-y-3">
+              <p className="text-sm text-fg-muted">{t('demo.loginBody')}</p>
+              <Button
+                size="lg"
+                className="w-full"
+                disabled={busy}
+                onClick={() => void run(async () => void (await api.post('/demo/login')))}
+              >
+                <PlayCircle aria-hidden className="size-5" />
+                {t('demo.enter')}
+              </Button>
+            </div>
+          )}
           {canPasskey && (
             <Button size="lg" className="w-full" disabled={busy} onClick={() => void run(signInWithPasskey)}>
               <Fingerprint aria-hidden className="size-5" />
@@ -73,7 +88,7 @@ export function LoginPage() {
               {t('login.usePassword')}
             </Button>
           )}
-          {showPassword && (
+          {showPassword && !demoMode && (
             <form onSubmit={submit} className="space-y-4">
               {canPasskey && <p className="text-center text-xs text-fg-muted">{t('login.or')}</p>}
               <Field label={t('login.handle')}>

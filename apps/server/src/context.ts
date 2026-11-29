@@ -24,6 +24,7 @@ import { loadChecklist, type CatalogItem } from './checklist/catalog.ts';
 import { ChecklistRepo } from './repos/checklist.ts';
 import { NotificationsRepo } from './repos/notifications.ts';
 import { BackupService } from './backup/service.ts';
+import { ensureDemo, seedDemo } from './demo/seed.ts';
 import { NotifyService, smtpMailer, type Mailer } from './notify/service.ts';
 import { WeekService } from './findings/week.ts';
 import { loadPlaybooks, type Playbook } from './breaches/playbooks.ts';
@@ -190,6 +191,12 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       },
       async isSetupComplete() {
         if (setupCompleteCache) return true;
+        // Set directly by the demo seed (no credential exists there) or by another code path.
+        if ((await meta.get(META.setupComplete)) === 'true') {
+          setupCompleteCache = true;
+          ctx.setupCode = undefined;
+          return true;
+        }
         const admin = await users.firstAdmin();
         if (!admin) return false;
         const confirmed = (await meta.get(META.keyBackupConfirmedAt)) !== undefined;
@@ -288,14 +295,29 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.findingsService.handlers,
         ...ctx.notify.handlers,
         ...ctx.backups.handlers,
+        ...(config.demoMode ? { 'demo-reset': async () => void (await seedDemo(ctx)) } : {}),
       },
       schedules: [
         ...ctx.breachService.schedules,
         ...ctx.datasetSync.schedules,
         ...ctx.findingsService.schedules,
         ...ctx.backups.schedules,
+        // Demo data resets nightly (ADR 0018).
+        ...(config.demoMode
+          ? [
+              async (now: number) => [
+                {
+                  kind: 'demo-reset',
+                  payload: {},
+                  dedupeKey: `demo-reset:${new Date(now).toISOString().slice(0, 10)}`,
+                  runAt: Math.floor(now / 86_400_000) * 86_400_000 + 3_600_000,
+                },
+              ],
+            ]
+          : []),
       ],
     });
+    if (config.demoMode) await ensureDemo(ctx);
     return ctx;
   } catch (e) {
     await h.close();

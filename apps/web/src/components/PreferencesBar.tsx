@@ -5,20 +5,21 @@ import type { Locale, Theme } from '@hirz/shared';
 import { changeLocale } from '../lib/i18n.ts';
 import { applyTheme, storedTheme } from '../lib/theme.ts';
 import { api } from '../lib/api.ts';
-import { queryClient, keys } from '../lib/queries.ts';
+import { queryClient, keys, useStatus } from '../lib/queries.ts';
 import { Button } from './ui/button.tsx';
 
 const nextTheme: Record<Theme, Theme> = { system: 'light', light: 'dark', dark: 'system' };
 const themeIcon = { system: SunMoon, light: Sun, dark: Moon };
 
-/** Language + theme toggles; persisted locally and, when signed in, on the profile. */
+/** Language + theme toggles; persisted locally and, when signed in (and not in read-only demo mode), on the profile. */
 export function PreferencesBar({ signedIn }: { signedIn: boolean }) {
   const { t, i18n } = useTranslation();
   const [theme, setTheme] = useState<Theme>(storedTheme());
   const other: Locale = i18n.language === 'ar' ? 'en' : 'ar';
   const ThemeIcon = themeIcon[theme];
+  const demoMode = useStatus().data?.demoMode ?? false;
   const persist = async (patch: Record<string, string>) => {
-    if (!signedIn) return;
+    if (!signedIn || demoMode) return;
     await api.patch('/me', patch).catch(() => {});
     await queryClient.invalidateQueries({ queryKey: keys.me });
   };

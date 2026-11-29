@@ -12,6 +12,7 @@ export const ERROR_CODES = {
   forbidden: 403,
   csrf_invalid: 403,
   origin_invalid: 403,
+  demo_read_only: 403,
   not_found: 404,
   setup_already_complete: 409,
   setup_required: 409,

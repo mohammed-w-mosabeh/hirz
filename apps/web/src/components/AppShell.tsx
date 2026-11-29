@@ -27,7 +27,7 @@ import { useTranslation } from 'react-i18next';
 import { api, setCsrfToken } from '../lib/api.ts';
 import { changeLocale } from '../lib/i18n.ts';
 import { applyTheme } from '../lib/theme.ts';
-import { keys, useMe } from '../lib/queries.ts';
+import { keys, useMe, useStatus } from '../lib/queries.ts';
 import { BrandMark } from './BrandMark.tsx';
 import { PreferencesBar } from './PreferencesBar.tsx';
 import { Alert } from './ui/alert.tsx';
@@ -66,11 +66,13 @@ export function AppShell() {
   const me = useMe();
   // The signed-in profile's preferences win over the device's pre-login choices.
   const user = me.data?.user;
+  const demoMode = useStatus().data?.demoMode ?? false;
   useEffect(() => {
-    if (!user) return;
+    // Demo profiles are read-only, so the device's own choices win there.
+    if (!user || demoMode) return;
     if (user.locale !== i18n.language) void changeLocale(user.locale);
     applyTheme(user.theme);
-  }, [user, i18n]);
+  }, [user, i18n, demoMode]);
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [online, setOnline] = useState(navigator.onLine);
@@ -144,6 +146,11 @@ export function AppShell() {
             {t('common.signOut')}
           </Button>
         </header>
+        {demoMode && (
+          <div className="p-4 pb-0">
+            <Alert tone="info">{t('demo.banner')}</Alert>
+          </div>
+        )}
         {!online && (
           <div className="p-4 pb-0">
             <Alert tone="warn">{t('common.offline')}</Alert>

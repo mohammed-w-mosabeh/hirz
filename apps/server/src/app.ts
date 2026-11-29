@@ -26,6 +26,7 @@ import { findingRoutes } from './routes/findings.ts';
 import { checklistRoutes } from './routes/checklist.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { dataRoutes } from './routes/data.ts';
+import { demoRoutes } from './routes/demo.ts';
 
 /** Never log secrets (PLAN §18.4). Paths cover request headers and any structured log objects. */
 const SECRET_KEYS = [
@@ -87,6 +88,8 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   registerAuth(app, ctx);
 
   const backoff = opts.backoff ?? new Backoff();
+  // First: its read-only hook must cover every route registered after it.
+  demoRoutes(app, ctx);
   healthRoutes(app, ctx);
   setupRoutes(app, ctx);
   passkeyRoutes(app, ctx, backoff);
