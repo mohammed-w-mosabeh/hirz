@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/dev-dist
+**/coverage
+**/.turbo
+.git
+data-dev
+e2e
+playwright-report
+test-results
+**/*.test.ts
+**/*.test.tsx
+apps/server/test
+*.md
+!README.md

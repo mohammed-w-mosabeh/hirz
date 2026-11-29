@@ -1,0 +1,30 @@
+# Hirz — one-command install:  docker compose up -d
+# Then open HIRZ_PUBLIC_URL and use the setup code from:  docker compose logs hirz
+#
+# Passkeys need a secure context: http://localhost works, anything else needs HTTPS
+# (see docker/compose.caddy.yml). Over plain-HTTP LAN, use password + authenticator app.
+name: hirz
+services:
+  hirz:
+    build: .
+    image: hirz:local
+    restart: unless-stopped
+    environment:
+      HIRZ_PUBLIC_URL: ${HIRZ_PUBLIC_URL:-http://localhost:8080}
+      HIRZ_LOG_LEVEL: ${HIRZ_LOG_LEVEL:-info}
+      # HIRZ_MASTER_KEY_FILE: /run/secrets/hirz_master_key   # optional; otherwise generated in /data
+    ports:
+      # Bound to localhost by default. To expose on your LAN, use "8080:8080" (and HTTPS for passkeys).
+      - '127.0.0.1:8080:8080'
+    volumes:
+      - hirz-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+volumes:
+  hirz-data:

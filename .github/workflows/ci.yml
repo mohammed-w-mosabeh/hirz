@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, typecheck, unit tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: hirz
+          POSTGRES_PASSWORD: hirz
+          POSTGRES_DB: hirz_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U hirz -d hirz_test" --health-interval 2s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc }
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:coverage
+        env:
+          HIRZ_TEST_PG_URL: postgres://hirz:hirz@localhost:5432/hirz_test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: coverage, path: coverage, retention-days: 7 }
+
+  e2e:
+    name: Playwright e2e
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc }
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --filter @hirz/web build
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }
+
+  docker:
+    name: Docker image (multi-arch), SBOM, Trivy
+    runs-on: ubuntu-latest
+    needs: check
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build amd64 + arm64
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Load amd64 image for scanning
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: hirz:ci
+          cache-from: type=gha
+      - name: Smoke test (docker compose up on a fresh volume)
+        run: |
+          docker tag hirz:ci hirz:local
+          docker compose up -d --no-build
+          for i in $(seq 1 60); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q hirz)")" = healthy ] && break
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8080/api/v1/health
+          curl -fsS http://127.0.0.1:8080/api/v1/setup/status | grep -q '"setupComplete":false'
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<div id="root"'
+          docker compose logs hirz | grep -qi 'setup code'
+      - name: Compose logs on failure
+        if: failure()
+        run: docker compose logs hirz
+      - name: SBOM (syft)
+        uses: anchore/sbom-action@v0
+        with: { image: 'hirz:ci', format: spdx-json, output-file: sbom.spdx.json }
+      - name: Trivy scan
+        uses: aquasecurity/trivy-action@0.28.0
+        with: { image-ref: 'hirz:ci', severity: 'CRITICAL,HIGH', exit-code: '1', ignore-unfixed: true }
+      - uses: actions/upload-artifact@v4
+        with: { name: sbom, path: sbom.spdx.json }
+
+  secrets:
+    name: gitleaks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

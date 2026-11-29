@@ -1,0 +1,83 @@
+# syntax=docker/dockerfile:1.7
+# Hirz server + web in one image. Base images pinned by digest (PLAN §5.3); Renovate keeps them fresh.
+ARG BUILD_IMAGE=node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs22-debian12:nonroot@sha256:13593b7570658e8477de39e2f4a1dd25db2f836d68a0ba771251572d23bb4f8e
+
+FROM ${BUILD_IMAGE} AS base
+ENV CI=true PNPM_HOME=/pnpm COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    npm_config_fetch_timeout=600000 npm_config_fetch_retries=5 npm_config_store_dir=/pnpm/store
+RUN corepack enable
+WORKDIR /app
+
+# ---- full install + web build ----
+FROM base AS build
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/server/package.json apps/server/
+COPY apps/web/package.json apps/web/
+COPY packages/shared/package.json packages/shared/
+COPY packages/crypto/package.json packages/crypto/
+COPY packages/db/package.json packages/db/
+COPY packages/i18n/package.json packages/i18n/
+COPY packages/importers/package.json packages/importers/
+COPY packages/analysis/package.json packages/analysis/
+COPY packages/scoring/package.json packages/scoring/
+COPY packages/findings/package.json packages/findings/
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
+COPY tsconfig.base.json ./
+COPY packages packages
+COPY apps apps
+RUN pnpm --filter @hirz/web build
+
+# ---- production dependencies only (server and its workspace packages) ----
+# Derived from `build` so it runs after the single online install and reuses its store offline.
+FROM build AS prod-deps
+RUN rm -rf node_modules apps/*/node_modules packages/*/node_modules
+RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
+    pnpm install --frozen-lockfile --prod --offline --filter "@hirz/server..."
+RUN mkdir -p /data-skel
+
+# ---- runtime: distroless, non-root, no shell ----
+FROM ${RUNTIME_IMAGE}
+LABEL org.opencontainers.image.title="Hirz" \
+      org.opencontainers.image.description="Self-hosted personal & family security posture tracker" \
+      org.opencontainers.image.licenses="AGPL-3.0-only"
+WORKDIR /app
+ENV NODE_ENV=production HIRZ_DATA_DIR=/data HIRZ_WEB_DIR=/app/apps/web/dist HIRZ_PORT=8080
+# Workspace packages run as TypeScript via Node's type stripping (ADR 0006). They must stay outside
+# node_modules (pnpm symlinks them), so the monorepo layout is kept.
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=prod-deps /app/apps/server/node_modules ./apps/server/node_modules
+COPY --from=prod-deps /app/packages/crypto/node_modules ./packages/crypto/node_modules
+COPY --from=prod-deps /app/packages/db/node_modules ./packages/db/node_modules
+COPY --from=prod-deps /app/packages/shared/node_modules ./packages/shared/node_modules
+COPY --from=prod-deps /app/packages/scoring/node_modules ./packages/scoring/node_modules
+COPY --from=prod-deps /app/packages/findings/node_modules ./packages/findings/node_modules
+COPY --from=prod-deps /app/packages/i18n/node_modules ./packages/i18n/node_modules
+COPY package.json ./
+COPY packages/shared/package.json ./packages/shared/
+COPY packages/shared/src ./packages/shared/src
+COPY packages/crypto/package.json ./packages/crypto/
+COPY packages/crypto/src ./packages/crypto/src
+COPY packages/db/package.json ./packages/db/
+COPY packages/db/src ./packages/db/src
+COPY packages/db/migrations ./packages/db/migrations
+COPY packages/scoring/package.json ./packages/scoring/
+COPY packages/scoring/src ./packages/scoring/src
+COPY packages/findings/package.json ./packages/findings/
+COPY packages/findings/src ./packages/findings/src
+COPY packages/i18n/package.json ./packages/i18n/
+COPY packages/i18n/src ./packages/i18n/src
+COPY apps/server/package.json ./apps/server/
+COPY apps/server/src ./apps/server/src
+# Bundled data read at startup (breach playbooks ADR 0011, critical domains ADR 0013).
+COPY data/playbooks ./data/playbooks
+COPY data/critical-domains.yml ./data/critical-domains.yml
+COPY data/checklist ./data/checklist
+COPY --from=build /app/apps/web/dist ./apps/web/dist
+COPY --from=prod-deps --chown=65532:65532 /data-skel /data
+USER 65532:65532
+VOLUME ["/data"]
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD ["/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:'+(process.env.HIRZ_PORT||8080)+'/api/v1/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+CMD ["apps/server/src/main.ts"]
