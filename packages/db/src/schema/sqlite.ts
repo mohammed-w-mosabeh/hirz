@@ -453,3 +453,17 @@ export const notificationsLog = sqliteTable(
   },
   (t) => [index('notifications_log_channel_idx').on(t.channelId, t.createdAt)],
 );
+
+/** Encrypted backup runs (ADR 0017). */
+export const backups = sqliteTable('backups', {
+  id: text('id').primaryKey(),
+  startedAt: ts('started_at').notNull(),
+  finishedAt: ts('finished_at'),
+  target: text('target').notNull(),
+  size: int('size'),
+  status: text('status', { enum: ['running', 'ok', 'failed'] }).notNull(),
+  checksum: text('checksum'),
+  error: text('error'),
+  restoreTestedAt: ts('restore_tested_at'),
+  restoreResult: text('restore_result'),
+});

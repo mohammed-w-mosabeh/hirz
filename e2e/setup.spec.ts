@@ -133,6 +133,10 @@ test('Arabic setup with a passkey, survives restart, audit log records it (Phase
   await expect(page.getByRole('heading', { name: 'الإشعارات', exact: true })).toBeVisible();
   if (process.env.HIRZ_E2E_SCREENSHOTS)
     await page.screenshot({ path: 'test-results/notifications-ar.png', fullPage: false });
+  await page.getByRole('link', { name: 'بياناتك', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'بياناتك', exact: true })).toBeVisible();
+  if (process.env.HIRZ_E2E_SCREENSHOTS)
+    await page.screenshot({ path: 'test-results/data-ar.png', fullPage: false });
   expect(violations).toEqual([]);
 });
 
@@ -272,6 +276,21 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await page.getByLabel('Topic').fill('hirz_e2e_topic');
   await page.getByRole('button', { name: 'Add channel' }).click();
   await expect(page.locator('[data-channel="ntfy"]')).toContainText('ntfy.sh/hirz_e2e_topic');
+
+  // Self-audit and data export (Phase 1 step 8).
+  await page.getByRole('link', { name: 'Self-audit', exact: true }).click();
+  await expect(page.locator('[data-check="tls"]')).toHaveAttribute('data-status', 'warn'); // http://localhost
+  await expect(page.locator('[data-check="master_key_backup"]')).toHaveAttribute('data-status', 'ok');
+  await expect(page.locator('[data-check="backups"]')).toHaveAttribute('data-status', 'fail');
+  await page.getByRole('link', { name: 'Your data', exact: true }).click();
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download export' }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^hirz-export-\d{4}-\d{2}-\d{2}\.json$/);
+  const exported = JSON.parse(readFileSync((await file.path())!, 'utf8'));
+  expect(exported.format).toBe('hirz-export-v1');
+  expect(exported.accounts.length).toBeGreaterThan(0);
+  expect(JSON.stringify(exported)).not.toContain('correct horse battery staple');
   expect(violations).toEqual([]);
 });
 

@@ -4,6 +4,8 @@ import { AccountsPage } from './features/accounts/AccountsPage.tsx';
 import { FindingsPage } from './features/findings/FindingsPage.tsx';
 import { ChecklistPage } from './features/checklist/ChecklistPage.tsx';
 import { NotificationsPage } from './features/settings/NotificationsPage.tsx';
+import { DataPage } from './features/settings/DataPage.tsx';
+import { SelfAuditPage } from './features/admin/SelfAuditPage.tsx';
 import { AuditPage } from './features/admin/AuditPage.tsx';
 import { JobsPage } from './features/admin/JobsPage.tsx';
 import { IdentitiesPage } from './features/identities/IdentitiesPage.tsx';
@@ -112,6 +114,18 @@ const notificationsRoute = createRoute({
   component: NotificationsPage,
 });
 
+const dataRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/settings/data',
+  component: DataPage,
+});
+const selfAuditRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/self-audit',
+  beforeLoad: adminOnly,
+  component: SelfAuditPage,
+});
+
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
@@ -123,6 +137,8 @@ const routeTree = rootRoute.addChildren([
     findingsRoute,
     checklistRoute,
     notificationsRoute,
+    dataRoute,
+    selfAuditRoute,
     settingsRoute,
     privacyRoute,
     auditRoute,

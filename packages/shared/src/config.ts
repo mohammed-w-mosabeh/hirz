@@ -38,7 +38,25 @@ export const configSchema = z
     HIRZ_SMTP_PASSWORD: z.string().min(1).max(512).optional(),
     HIRZ_SMTP_PASSWORD_FILE: z.string().min(1).optional(),
     HIRZ_SMTP_FROM: z.string().min(3).max(320).optional(),
+    HIRZ_BACKUP_DIR: z.string().min(1).optional(),
+    HIRZ_BACKUP_PASSPHRASE: z.string().min(12).max(1024).optional(),
+    HIRZ_BACKUP_PASSPHRASE_FILE: z.string().min(1).optional(),
+    HIRZ_BACKUP_RECIPIENT: z
+      .string()
+      .regex(/^age1[0-9a-z]{20,2000}$/, 'must be an age recipient (age1…)')
+      .optional(),
+    HIRZ_BACKUP_IDENTITY_FILE: z.string().min(1).optional(),
+    HIRZ_BACKUP_KEEP: z.coerce.number().int().min(1).max(365).default(14),
   })
+  .refine(
+    (c) =>
+      [c.HIRZ_BACKUP_PASSPHRASE, c.HIRZ_BACKUP_PASSPHRASE_FILE, c.HIRZ_BACKUP_RECIPIENT].filter(Boolean)
+        .length <= 1,
+    {
+      error: 'set only one of HIRZ_BACKUP_PASSPHRASE, HIRZ_BACKUP_PASSPHRASE_FILE and HIRZ_BACKUP_RECIPIENT',
+      path: ['HIRZ_BACKUP_PASSPHRASE'],
+    },
+  )
   .refine((c) => !(c.HIRZ_SMTP_PASSWORD && c.HIRZ_SMTP_PASSWORD_FILE), {
     error: 'set only one of HIRZ_SMTP_PASSWORD and HIRZ_SMTP_PASSWORD_FILE',
     path: ['HIRZ_SMTP_PASSWORD'],
@@ -74,6 +92,15 @@ export interface HirzConfig {
   webDir?: string;
   reportsUrl?: string;
   setupToken?: string;
+  /** Encrypted backups (ADR 0017); undefined = backups off. */
+  backup?: {
+    dir: string;
+    keep: number;
+    passphrase?: string;
+    passphraseFile?: string;
+    recipient?: string;
+    identityFile?: string;
+  };
   /** Operator SMTP relay for email notifications (ADR 0016); undefined = email unavailable. */
   smtp?: {
     host: string;
@@ -140,6 +167,17 @@ export function loadConfig(env: Record<string, string | undefined>): HirzConfig 
     webDir: c.HIRZ_WEB_DIR,
     reportsUrl: c.HIRZ_REPORTS_URL,
     setupToken: c.HIRZ_SETUP_TOKEN,
+    backup:
+      c.HIRZ_BACKUP_PASSPHRASE || c.HIRZ_BACKUP_PASSPHRASE_FILE || c.HIRZ_BACKUP_RECIPIENT
+        ? {
+            dir: c.HIRZ_BACKUP_DIR ?? `${c.HIRZ_DATA_DIR.replace(/\/+$/, '')}/backups`,
+            keep: c.HIRZ_BACKUP_KEEP,
+            passphrase: c.HIRZ_BACKUP_PASSPHRASE,
+            passphraseFile: c.HIRZ_BACKUP_PASSPHRASE_FILE,
+            recipient: c.HIRZ_BACKUP_RECIPIENT,
+            identityFile: c.HIRZ_BACKUP_IDENTITY_FILE,
+          }
+        : undefined,
     smtp: c.HIRZ_SMTP_HOST
       ? {
           host: c.HIRZ_SMTP_HOST,

@@ -23,6 +23,7 @@ import { FindingsService } from './findings/service.ts';
 import { loadChecklist, type CatalogItem } from './checklist/catalog.ts';
 import { ChecklistRepo } from './repos/checklist.ts';
 import { NotificationsRepo } from './repos/notifications.ts';
+import { BackupService } from './backup/service.ts';
 import { NotifyService, smtpMailer, type Mailer } from './notify/service.ts';
 import { WeekService } from './findings/week.ts';
 import { loadPlaybooks, type Playbook } from './breaches/playbooks.ts';
@@ -67,6 +68,7 @@ export interface AppContext {
   checklist: ChecklistRepo;
   notifications: NotificationsRepo;
   notify: NotifyService;
+  backups: BackupService;
   checklistCatalog: readonly CatalogItem[];
   findingsService: FindingsService;
   weekService: WeekService;
@@ -107,6 +109,8 @@ export interface ContextOptions {
   rateGateMs?: { hibp?: number; xposedornot?: number };
   /** Email transport override (tests); otherwise built from HIRZ_SMTP_*. */
   mailer?: Mailer;
+  /** age scrypt work factor for passphrase backups (tests use a low value). */
+  scryptLogN?: number;
 }
 
 export async function createContext(config: HirzConfig, opts: ContextOptions = {}): Promise<AppContext> {
@@ -165,6 +169,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       checklist: new ChecklistRepo(h),
       notifications: new NotificationsRepo(h),
       notify: undefined as unknown as NotifyService,
+      backups: new BackupService(h, config, keys.kek, { scryptLogN: opts.scryptLogN }),
       checklistCatalog: loadChecklist(),
       findingsService: undefined as unknown as FindingsService,
       weekService: undefined as unknown as WeekService,
@@ -282,11 +287,13 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.datasetSync.handlers,
         ...ctx.findingsService.handlers,
         ...ctx.notify.handlers,
+        ...ctx.backups.handlers,
       },
       schedules: [
         ...ctx.breachService.schedules,
         ...ctx.datasetSync.schedules,
         ...ctx.findingsService.schedules,
+        ...ctx.backups.schedules,
       ],
     });
     return ctx;

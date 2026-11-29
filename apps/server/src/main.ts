@@ -1,7 +1,34 @@
 import { fileURLToPath } from 'node:url';
 import { ConfigError, loadConfig } from '@hirz/shared';
 import { buildApp } from './app.ts';
+import { BackupError } from './backup/format.ts';
+import { restoreFromFile } from './backup/service.ts';
 import { createContext, MasterKeyMismatchError } from './context.ts';
+
+/** `main.ts backup` / `main.ts restore <file>` (ADR 0017). Run restore with the server stopped. */
+async function cli(command: string, args: string[], config: ReturnType<typeof loadConfig>): Promise<number> {
+  if (command === 'restore') {
+    const file = args[0];
+    if (!file) {
+      console.error('usage: restore <file.hirzbak.age>');
+      return 64;
+    }
+    const r = await restoreFromFile(config, file);
+    process.stdout.write(
+      `Restored backup from ${new Date(r.manifest.createdAt).toISOString()} into ${r.restored}.` + '\n',
+    );
+    if (r.previous) process.stdout.write(`The previous database was kept at ${r.previous}.` + '\n');
+    return 0;
+  }
+  const ctx = await createContext(config);
+  try {
+    const row = await ctx.backups.run();
+    process.stdout.write(`Backup written: ${row.target} (${row.size} bytes)` + '\n');
+    return 0;
+  } finally {
+    await ctx.close();
+  }
+}
 
 async function main(): Promise<void> {
   let config;
@@ -15,6 +42,15 @@ async function main(): Promise<void> {
     throw e;
   }
   config.webDir ??= fileURLToPath(new URL('../../web/dist', import.meta.url));
+  const [command, ...args] = process.argv.slice(2);
+  if (command === 'backup' || command === 'restore') {
+    try {
+      process.exit(await cli(command, args, config));
+    } catch (e) {
+      console.error(e instanceof BackupError ? `Backup error: ${e.code}` : e);
+      process.exit(1);
+    }
+  }
 
   let ctx;
   try {

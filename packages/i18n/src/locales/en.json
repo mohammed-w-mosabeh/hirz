@@ -43,7 +43,9 @@
     "privacy": "Privacy & providers",
     "jobs": "Jobs",
     "findings": "Findings",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "data": "Your data",
+    "selfAudit": "Self-audit"
   },
   "errors": {
     "title": "Something went wrong",
@@ -424,7 +426,9 @@
       "breach-check": "Breach check",
       "datasets-sync": "2FA and passkey data sync",
       "score-snapshot": "Daily score snapshot",
-      "notify": "Notification"
+      "notify": "Notification",
+      "backup": "Encrypted backup",
+      "restore-test": "Backup restore test"
     },
     "syncDatasets": "Sync 2FA and passkey data now"
   },
@@ -1093,5 +1097,100 @@
     "lastSent": "last sent {when}",
     "lastError": "Last error: {code}",
     "remove": "Remove {name}"
+  },
+  "data": {
+    "title": "Your data",
+    "intro": "Take everything Hirz holds about you, or delete it. These actions ask you to confirm it’s you.",
+    "exportTitle": "Export everything",
+    "exportBody": "A JSON file with your identities, accounts, imported password facts, findings, tasks, checklist and score history. It never contains passwords, sign-in credentials or notification tokens.",
+    "exportButton": "Download export",
+    "exported": "Export downloaded. Store it somewhere safe: it contains your email addresses and notes.",
+    "deleteDataTitle": "Delete all my data",
+    "deleteDataBody": "Removes everything you added or imported. Your login stays so you can start again. This can’t be undone.",
+    "deleteDataButton": "Delete my data",
+    "deletedData": "Your data was deleted.",
+    "deleteAccountTitle": "Delete my account",
+    "deleteAccountBody": "Removes your data and your login. This can’t be undone.",
+    "deleteAccountAdmin": "Removes your data and your login. The last administrator can’t delete their account: make someone else an administrator first. This can’t be undone.",
+    "deleteAccountButton": "Delete my account",
+    "typeHandle": "Type your username ({handle}) to confirm"
+  },
+  "selfAudit": {
+    "title": "Self-audit",
+    "intro": "How safely this Hirz instance is set up and run.",
+    "checks": "Checks",
+    "status": {
+      "ok": "OK",
+      "warn": "Needs attention",
+      "fail": "Problem",
+      "info": "Information"
+    },
+    "check": {
+      "tls": {
+        "title": "HTTPS",
+        "ok": "Hirz is served over HTTPS.",
+        "warn": "Hirz is reached over plain HTTP on a local address ({host}). Passkeys need HTTPS or localhost.",
+        "fail": "Hirz is reached over plain HTTP on a public name ({host}). Put it behind HTTPS (see the Caddy example)."
+      },
+      "exposure": {
+        "title": "Exposure",
+        "ok": "The public URL is a local address ({host}).",
+        "info": "The public URL is a public hostname ({host}). Make sure only the people who should can reach it."
+      },
+      "master_key_backup": {
+        "title": "Master key backup",
+        "ok": "An administrator confirmed backing up the master key.",
+        "fail": "Nobody has confirmed backing up the master key. Without it, encrypted data can’t be recovered."
+      },
+      "master_key_location": {
+        "title": "Master key location",
+        "ok": "The master key is supplied from outside the data directory ({source}).",
+        "warn": "The master key is stored next to the database. Anyone with the data directory has both. Prefer HIRZ_MASTER_KEY_FILE (for example a Docker secret)."
+      },
+      "backups": {
+        "title": "Backups",
+        "ok": "{days, plural, =0 {The last backup is from today.} one {The last backup is # day old.} other {The last backup is # days old.}}",
+        "warn": "{days, plural, =-1 {Backups are configured but none has run yet.} other {The last backup failed or is more than 2 days old ({days} days).}}",
+        "fail": "Encrypted backups are not configured. Set HIRZ_BACKUP_PASSPHRASE_FILE or HIRZ_BACKUP_RECIPIENT.",
+        "info": "This instance uses Postgres: back it up with pg_dump."
+      },
+      "restore_test": {
+        "title": "Restore test",
+        "ok": "{days, plural, =0 {The last restore test passed today.} one {The last restore test passed # day ago.} other {The last restore test passed # days ago.}}",
+        "warn": "{reason, select, never {No restore test has run yet.} not_decryptable {The server can’t decrypt backups made for a recipient key, so it can’t test them. Set HIRZ_BACKUP_IDENTITY_FILE or test restores yourself.} other {The last restore test is more than 35 days old.}}",
+        "fail": "The last restore test failed ({reason}). Your backups may not be usable."
+      },
+      "audit_chain": {
+        "title": "Audit log",
+        "ok": "The audit log’s hash chain is intact.",
+        "fail": "The audit log’s hash chain is broken: entries were changed or removed."
+      },
+      "demo_mode": {
+        "title": "Demo mode",
+        "ok": "Demo mode is off.",
+        "warn": "Demo mode is on: outbound connections are disabled."
+      },
+      "providers": {
+        "title": "External services",
+        "info": "{count, plural, =0 {No external service is turned on.} one {# external service is turned on.} other {# external services are turned on.}}"
+      },
+      "updates": {
+        "title": "Update check",
+        "info": "{enabled, plural, =1 {Update checks are requested but not available yet. Watch the releases page.} other {Update checks are off (the default). Watch the releases page for new versions.}}"
+      }
+    },
+    "backups": "Backups",
+    "backupsOff": "Encrypted backups are off. Set HIRZ_BACKUP_PASSPHRASE_FILE (or HIRZ_BACKUP_RECIPIENT) and restart.",
+    "backupsPg": "This instance uses Postgres: use pg_dump for backups.",
+    "runBackup": "Back up now",
+    "restoreTest": "Test restore now",
+    "size": "{kb} KB",
+    "backupStatus": {
+      "running": "Running",
+      "ok": "OK",
+      "failed": "Failed"
+    },
+    "restoreOk": "Restore test passed",
+    "restoreFailed": "Restore test failed ({code})"
   }
 }

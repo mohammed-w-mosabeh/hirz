@@ -7,6 +7,14 @@ versioning: SemVer.
 
 ### Added
 
+- Encrypted backups (ADR 0017): daily age-encrypted SQLite snapshots (passphrase or `age1…`
+  recipient) with manifest, SHA-256 and rotation; monthly restore test that checks integrity and the
+  running master key; `main.ts backup` / `main.ts restore <file>`; Admin backups list, run and test.
+- Self-audit page ("Hirz health"): HTTPS, exposure, master-key backup and location, backups, restore
+  test, audit chain, demo mode, providers, updates.
+- Settings → Your data: JSON export (re-auth; no secrets), delete all my data, delete my account (not
+  the last admin).
+
 - Notifications (ADR 0016): ntfy (JSON publishing, optional token), webhook (optional HMAC-SHA256
   signature), Telegram bot and email (Nodemailer over `HIRZ_SMTP_*`). Per-user channels encrypted with
   the user's key, write-only secrets, minimum severity, minimal-by-default message detail, test send,

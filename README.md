@@ -46,9 +46,31 @@ Open <http://localhost:8080>, choose your language, enter the setup code, create
 | `HIRZ_SMTP_HOST` / `_PORT` / `_SECURE`            | — / 587 / `starttls`           | SMTP relay for email notifications (`_SECURE`: `starttls`, `tls` or `none`).           |
 | `HIRZ_SMTP_USER` / `_PASSWORD` / `_PASSWORD_FILE` | —                              | Optional SMTP login. `_FILE` works with Docker secrets.                                |
 | `HIRZ_SMTP_FROM`                                  | —                              | Sender address; required when `HIRZ_SMTP_HOST` is set.                                 |
+| `HIRZ_BACKUP_PASSPHRASE_FILE` / `_PASSPHRASE`     | — (backups off)                | Encrypted daily backups with an age passphrase (≥ 12 characters).                      |
+| `HIRZ_BACKUP_RECIPIENT`                           | —                              | Or encrypt to an age public key (`age1…`); add `HIRZ_BACKUP_IDENTITY_FILE` for tests.  |
+| `HIRZ_BACKUP_DIR` / `HIRZ_BACKUP_KEEP`            | `$DATA_DIR/backups` / 14       | Where backups go and how many to keep.                                                 |
 
 The server refuses to start with invalid configuration or a master key that doesn't match the
 database.
+
+## Backups and restore
+
+Set `HIRZ_BACKUP_PASSPHRASE_FILE` (or `HIRZ_BACKUP_RECIPIENT`) and Hirz writes an
+[age](https://age-encryption.org)-encrypted SQLite snapshot every day, keeps the newest 14 and tests a
+restore every month (Admin → Self-audit shows the results). Backups do **not** contain the master key:
+keep the master key backup you confirmed at setup, you need both to restore.
+
+```sh
+# Make a backup now
+docker compose exec hirz /nodejs/bin/node apps/server/src/main.ts backup
+# Restore (stop the server first; the current database is kept as backups/pre-restore-*.sqlite)
+docker compose stop hirz
+docker compose run --rm hirz apps/server/src/main.ts restore /data/backups/hirz-20261129T030000Z.hirzbak.age
+docker compose start hirz
+```
+
+Backups can also be decrypted with the standard `age` CLI (`age -d file.hirzbak.age`). Postgres
+deployments should use `pg_dump`.
 
 ## Why trust Hirz with my vault?
 

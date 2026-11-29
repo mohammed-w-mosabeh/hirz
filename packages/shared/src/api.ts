@@ -117,3 +117,40 @@ export const auditListSchema = z.object({
   chain: z.object({ valid: z.boolean(), checked: z.number(), brokenAt: z.number().nullable() }),
 });
 export type AuditList = z.infer<typeof auditListSchema>;
+
+/** Self-audit ("Hirz health", ADR 0017). */
+export const SELF_AUDIT_STATUSES = ['ok', 'warn', 'fail', 'info'] as const;
+export const selfAuditSchema = z.object({
+  checks: z.array(
+    z.object({
+      key: z.string(),
+      status: z.enum(SELF_AUDIT_STATUSES),
+      /** Interpolation values for the check's text (no secrets). */
+      values: z.record(z.string(), z.union([z.string(), z.number()])),
+    }),
+  ),
+  version: z.string(),
+});
+export type SelfAudit = z.infer<typeof selfAuditSchema>;
+
+export const backupSchema = z.object({
+  id: z.string(),
+  startedAt: z.number(),
+  finishedAt: z.number().nullable(),
+  target: z.string(),
+  size: z.number().nullable(),
+  status: z.enum(['running', 'ok', 'failed']),
+  error: z.string().nullable(),
+  restoreTestedAt: z.number().nullable(),
+  restoreResult: z.string().nullable(),
+});
+export const backupListSchema = z.object({
+  configured: z.boolean(),
+  canTest: z.boolean(),
+  dialect: z.enum(['sqlite', 'pg']),
+  backups: z.array(backupSchema),
+});
+export type BackupList = z.infer<typeof backupListSchema>;
+
+/** Typed confirmation for destructive actions: the user's handle. */
+export const deleteConfirmSchema = z.object({ confirm: z.string().min(1).max(64) }).strict();

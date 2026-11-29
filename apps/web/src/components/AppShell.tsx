@@ -2,6 +2,8 @@ import { Link, Outlet, useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
+  Database,
+  HeartPulse,
   EyeOff,
   Fingerprint,
   Gauge,
@@ -53,8 +55,10 @@ const NAV: NavItem[] = [
   { to: '/settings', label: 'nav.settings', icon: Settings },
   { to: '/settings/notifications', label: 'nav.notifications', icon: Bell },
   { to: '/settings/privacy', label: 'nav.privacy', icon: EyeOff },
+  { to: '/settings/data', label: 'nav.data', icon: Database },
   { to: '/admin/audit', label: 'nav.audit', icon: ScrollText, admin: true },
   { to: '/admin/jobs', label: 'nav.jobs', icon: ListTodo, admin: true },
+  { to: '/admin/self-audit', label: 'nav.selfAudit', icon: HeartPulse, admin: true },
 ];
 
 export function AppShell() {

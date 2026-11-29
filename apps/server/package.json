@@ -20,6 +20,7 @@
     "@hirz/scoring": "workspace:*",
     "@hirz/shared": "workspace:*",
     "@simplewebauthn/server": "14.1.0",
+    "age-encryption": "0.3.1",
     "drizzle-orm": "0.45.4",
     "fastify": "5.12.8",
     "fastify-type-provider-zod": "7.0.0",
