@@ -293,3 +293,54 @@ export const vaultEntries = pgTable(
     index('vault_entries_user_reuse_idx').on(t.userId, t.reuseGroup),
   ],
 );
+
+/** Account inventory (PLAN §2.3, ADR 0013). `notes_enc` holds {notes, codesLocation} under the user's DEK. */
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    householdId: text('household_id'),
+    domain: text('domain').notNull(),
+    label: text('label').notNull(),
+    identityId: text('identity_id').references(() => identities.id, { onDelete: 'set null' }),
+    usernameBidx: text('username_bidx'),
+    tier: text('tier', { enum: ['critical', 'high', 'normal'] }).notNull(),
+    tierSource: text('tier_source', { enum: ['auto', 'user'] }).notNull(),
+    twofaMethods: json<string[]>('twofa_methods').notNull(),
+    twofaPhoneId: text('twofa_phone_id').references(() => identities.id, { onDelete: 'set null' }),
+    smsFallback: bool('sms_fallback').notNull(),
+    recovery: json<{
+      emailIdentityId: string | null;
+      phoneIdentityId: string | null;
+      codesStored: boolean;
+      verified: boolean;
+    }>('recovery').notNull(),
+    status: text('status', { enum: ['active', 'dormant', 'deleted'] }).notNull(),
+    lastReviewedAt: ts('last_reviewed_at'),
+    notesEnc: bytes('notes_enc'),
+    source: text('source', { enum: ['import', 'manual'] }).notNull(),
+    edited: bool('edited').notNull(),
+    createdAt: ts('created_at').notNull(),
+    updatedAt: ts('updated_at').notNull(),
+  },
+  (t) => [
+    index('accounts_user_idx').on(t.userId),
+    uniqueIndex('accounts_user_domain_bidx_uq').on(t.userId, t.domain, t.usernameBidx),
+  ],
+);
+
+/** Public site datasets (2FA Directory, Passkeys Directory; ADR 0013). Replaced on each sync. */
+export const siteDatasets = pgTable(
+  'site_datasets',
+  {
+    id: text('id').primaryKey(),
+    dataset: text('dataset', { enum: ['twofa', 'passkeys'] }).notNull(),
+    domain: text('domain').notNull(),
+    data: json<Record<string, unknown>>('data').notNull(),
+    syncedAt: ts('synced_at').notNull(),
+  },
+  (t) => [uniqueIndex('site_datasets_uq').on(t.dataset, t.domain)],
+);

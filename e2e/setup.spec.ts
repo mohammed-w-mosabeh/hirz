@@ -113,6 +113,14 @@ test('Arabic setup with a passkey, survives restart, audit log records it (Phase
   );
   expect(leaked).toEqual([]);
   expect(sent.some((r) => r.includes('/api/v1/imports'))).toBe(true);
+
+  // Accounts (Phase 1.4) render right-to-left from the imported logins.
+  await page.getByRole('link', { name: 'الحسابات', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'الحسابات', exact: true })).toBeVisible();
+  await expect(page.locator('[data-account]').first()).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  if (process.env.HIRZ_E2E_SCREENSHOTS)
+    await page.screenshot({ path: 'test-results/accounts-ar.png', fullPage: true });
   expect(violations).toEqual([]);
 });
 
@@ -191,6 +199,27 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   );
   expect(leaked).toEqual([]);
   expect(sent.some((r) => r.includes('a long analysis passphrase'))).toBe(false);
+
+  // Account inventory (Phase 1 step 4): imports become accounts; SMS on one phone shows up as a SPOF.
+  await page.getByRole('link', { name: 'Identities & breaches' }).click();
+  await page.getByLabel('Type').selectOption('phone');
+  await page.getByLabel('Phone number').fill('+44 7700 900123');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByText('+447700900123')).toBeVisible();
+  await page.getByRole('link', { name: 'Accounts' }).click();
+  await expect(page.getByRole('heading', { name: 'All accounts (3)' })).toBeVisible();
+  await page.getByRole('button', { name: 'Edit example.com' }).click();
+  const editor = page.getByRole('form', { name: 'example.com' });
+  await editor.getByLabel('Importance').selectOption('critical');
+  await editor.getByLabel('SMS code').check();
+  await editor.getByLabel('Phone number that receives the SMS').selectOption({ label: '+447700900123' });
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Critical accounts' })).toBeVisible();
+  const spof = page.getByRole('region', { name: '+447700900123' });
+  await expect(spof).toContainText('example.com');
+  await expect(spof).toContainText('Phone is the only way in');
+  await spof.getByRole('checkbox').click(); // controlled: updates after the server confirms
+  await expect(spof.getByRole('checkbox')).toBeChecked();
   expect(violations).toEqual([]);
 });
 

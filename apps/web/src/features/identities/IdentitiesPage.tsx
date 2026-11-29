@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { AtSign, RefreshCw, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
+import { AtSign, Phone, RefreshCw, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BreachList, BreachStatus, Identity, IdentityList, UserBreach } from '@hirz/shared';
@@ -13,6 +13,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { Card, CardDescription, CardTitle } from '../../components/ui/card.tsx';
 import { Field } from '../../components/ui/field.tsx';
 import { Input } from '../../components/ui/input.tsx';
+import { Select } from '../../components/ui/select.tsx';
 
 /** Identities & breaches (PLAN §2.2). */
 export function IdentitiesPage() {
@@ -125,13 +126,14 @@ export function IdentitiesPage() {
 
 function AddIdentity({ onAdded }: { onAdded: () => Promise<unknown> }) {
   const { t } = useTranslation();
+  const [type, setType] = useState<'email' | 'phone'>('email');
   const [value, setValue] = useState('');
   const [error, setError] = useState<unknown>(null);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
     try {
-      await api.post('/identities', { type: 'email', value });
+      await api.post('/identities', { type, value });
       setValue('');
       await onAdded();
     } catch (err) {
@@ -141,12 +143,23 @@ function AddIdentity({ onAdded }: { onAdded: () => Promise<unknown> }) {
   return (
     <form onSubmit={submit} className="space-y-2">
       <div className="flex flex-wrap items-end gap-2">
+        <div className="w-40">
+          <Field label={t('identities.type')}>
+            <Select value={type} onChange={(e) => setType(e.target.value as 'email' | 'phone')}>
+              <option value="email">{t('identities.typeEmail')}</option>
+              <option value="phone">{t('identities.typePhone')}</option>
+            </Select>
+          </Field>
+        </div>
         <div className="min-w-64 flex-1">
-          <Field label={t('identities.email')} help={t('identities.emailHelp')}>
+          <Field
+            label={t(type === 'email' ? 'identities.email' : 'identities.phone')}
+            help={t(type === 'email' ? 'identities.emailHelp' : 'identities.phoneHelp')}
+          >
             <Input
-              type="email"
+              type={type === 'email' ? 'email' : 'tel'}
               dir="ltr"
-              autoComplete="email"
+              autoComplete={type === 'email' ? 'email' : 'tel'}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               required
@@ -183,35 +196,47 @@ function IdentityRow({
       : t('identities.checkError.other', { code: err }));
   return (
     <li className="flex flex-wrap items-center gap-3 py-3">
-      <AtSign aria-hidden className="size-4 text-fg-muted" />
+      {i.type === 'phone' ? (
+        <Phone aria-hidden className="size-4 text-fg-muted" />
+      ) : (
+        <AtSign aria-hidden className="size-4 text-fg-muted" />
+      )}
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium" dir="ltr">
           {i.value}
         </p>
-        <p className="text-xs text-fg-muted">
-          {i.lastCheckedAt
-            ? t('identities.lastChecked', { when: fmt.dateTime(i.lastCheckedAt) })
-            : t('identities.neverChecked')}
-          {' · '}
-          {t('identities.openBreaches', { count: i.openBreaches })}
-          {!i.monitor && ` · ${t('identities.paused')}`}
-        </p>
+        {i.type === 'phone' ? (
+          <p className="text-xs text-fg-muted">{t('identities.phoneNotChecked')}</p>
+        ) : (
+          <p className="text-xs text-fg-muted">
+            {i.lastCheckedAt
+              ? t('identities.lastChecked', { when: fmt.dateTime(i.lastCheckedAt) })
+              : t('identities.neverChecked')}
+            {' · '}
+            {t('identities.openBreaches', { count: i.openBreaches })}
+            {!i.monitor && ` · ${t('identities.paused')}`}
+          </p>
+        )}
         {errText && <p className="text-xs text-danger">{errText}</p>}
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          role="switch"
-          className="size-4 accent-brand-700"
-          checked={i.monitor}
-          onChange={onToggle}
-        />
-        {t('identities.monitor')}
-      </label>
-      <Button variant="secondary" size="sm" onClick={onCheck} disabled={!canCheck}>
-        <RefreshCw aria-hidden className="size-4" />
-        {t('identities.checkNow')}
-      </Button>
+      {i.type === 'email' && (
+        <>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              role="switch"
+              className="size-4 accent-brand-700"
+              checked={i.monitor}
+              onChange={onToggle}
+            />
+            {t('identities.monitor')}
+          </label>
+          <Button variant="secondary" size="sm" onClick={onCheck} disabled={!canCheck}>
+            <RefreshCw aria-hidden className="size-4" />
+            {t('identities.checkNow')}
+          </Button>
+        </>
+      )}
       <Button
         variant="ghost"
         size="sm"

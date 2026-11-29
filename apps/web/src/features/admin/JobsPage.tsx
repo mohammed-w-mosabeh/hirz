@@ -52,6 +52,18 @@ export function JobsPage() {
           <RefreshCw aria-hidden className="size-4" />
           {t('jobs.syncCatalog')}
         </Button>
+        <Button
+          variant="secondary"
+          onClick={() =>
+            void act(async () => {
+              await api.post('/admin/datasets/sync');
+              setNotice(true);
+            })
+          }
+        >
+          <RefreshCw aria-hidden className="size-4" />
+          {t('jobs.syncDatasets')}
+        </Button>
       </div>
       {notice && <Alert tone="ok">{t('jobs.syncQueued')}</Alert>}
       <ErrorMessage error={error ?? q.error} />

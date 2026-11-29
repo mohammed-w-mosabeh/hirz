@@ -69,7 +69,11 @@ export class IdentitiesRepo {
   /** Monitored identities, ids only (for the scheduler). */
   async monitoredIds(): Promise<string[]> {
     const t = this.t.identities;
-    const rows = await this.h.db.select({ id: t.id }).from(t).where(eq(t.monitor, true));
+    // Only emails are checked against breach providers; phones never leave the server (ADR 0013).
+    const rows = await this.h.db
+      .select({ id: t.id })
+      .from(t)
+      .where(and(eq(t.monitor, true), eq(t.type, 'email')));
     return rows.map((r) => r.id);
   }
 

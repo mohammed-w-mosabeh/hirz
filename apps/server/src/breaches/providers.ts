@@ -27,7 +27,7 @@ const XON = 'https://api.xposedornot.com/v1';
 const DEFAULT_HIBP_INTERVAL_MS = 6_000;
 
 /** Map transport/HTTP failures to job errors: retryable unless retrying can't help. */
-function toJobError(e: unknown): JobError {
+export function toJobError(e: unknown): JobError {
   if (e instanceof JobError) return e;
   if (e instanceof ParseError) return new JobError('bad_response');
   if (e instanceof EgressError) {

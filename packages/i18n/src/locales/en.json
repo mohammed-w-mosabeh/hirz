@@ -273,7 +273,7 @@
     "intro": "Add the email addresses you use. Hirz checks them against known breaches every day and tells you what to do.",
     "noProvider": "No breach provider is turned on yet, so nothing is checked. An administrator can enable one under",
     "providerNotice": "Checks use {provider}. The full email address is sent to it.",
-    "emails": "Email addresses",
+    "emails": "Email addresses and phone numbers",
     "none": "No email addresses yet.",
     "email": "Email address",
     "emailHelp": "Stored encrypted. Only sent to the breach provider shown above.",
@@ -297,7 +297,13 @@
       "dns_failed": "Couldn't resolve the provider's address. Hirz will retry automatically.",
       "bad_response": "The provider sent an unexpected answer. Hirz will retry automatically.",
       "other": "Last check failed ({code}). Hirz will retry automatically."
-    }
+    },
+    "type": "Type",
+    "typeEmail": "Email",
+    "typePhone": "Phone",
+    "phone": "Phone number",
+    "phoneHelp": "Stored encrypted and used only for the SMS single-point-of-failure report. Never sent to any provider.",
+    "phoneNotChecked": "Used for SIM-swap risk; not checked against breaches"
   },
   "breaches": {
     "title": "Breaches",
@@ -396,7 +402,7 @@
     "title": "Jobs",
     "intro": "Background work such as breach checks and catalog sync. Failed jobs retry automatically; dead jobs need a look.",
     "syncCatalog": "Sync breach catalog now",
-    "syncQueued": "Catalog sync queued.",
+    "syncQueued": "Sync queued.",
     "kindLabel": "Job",
     "statusLabel": "Status",
     "when": "When",
@@ -411,8 +417,10 @@
     },
     "kind": {
       "breach-catalog-sync": "Breach catalog sync",
-      "breach-check": "Breach check"
-    }
+      "breach-check": "Breach check",
+      "datasets-sync": "2FA and passkey data sync"
+    },
+    "syncDatasets": "Sync 2FA and passkey data now"
   },
   "passwords": {
     "title": "Passwords",
@@ -494,5 +502,122 @@
     "methodPasskey": "Passkey: {name}",
     "addPasskey": "Add passkey \"{name}\"",
     "addPassphrase": "Add a backup passphrase"
+  },
+  "accounts": {
+    "title": "Accounts",
+    "intro": "Every account you have, how it is protected and how you would get back in. Imports fill this in; you can add the rest.",
+    "empty": "No accounts yet. Import a password manager export on the Passwords page, or add an account below.",
+    "tier": {
+      "critical": "Critical",
+      "high": "High",
+      "normal": "Normal"
+    },
+    "status": {
+      "active": "Active",
+      "dormant": "Dormant",
+      "deleted": "Deleted"
+    },
+    "method": {
+      "sms": "SMS code",
+      "email": "Email code",
+      "totp": "Authenticator app",
+      "push": "Push approval",
+      "hardware_key": "Security key",
+      "passkey": "Passkey"
+    },
+    "noTwofa": "No two-factor authentication recorded",
+    "smsFallbackShort": "SMS fallback on",
+    "notInVault": "not in your imports",
+    "knownBreaches": "{count, plural, one {This site had # known breach} other {This site had # known breaches}}",
+    "hint": {
+      "passkey": "This site supports passkeys.",
+      "twofa": "This site supports two-factor authentication."
+    },
+    "edit": "Edit {name}",
+    "openSecurityPage": "Open the site’s 2FA settings guide",
+    "openPasskeyPage": "Open the site’s passkey guide",
+    "showDeleted": "{count, plural, one {Show # deleted} other {Show # deleted}}",
+    "hideDeleted": "Hide deleted",
+    "attribution": "Site support data from",
+    "all": {
+      "title": "{count, plural, =0 {All accounts} one {All accounts (#)} other {All accounts (#)}}"
+    },
+    "add": {
+      "domain": "Website",
+      "help": "The site’s domain, for example example.com.",
+      "submit": "Add account"
+    },
+    "filter": {
+      "tier": "Importance",
+      "allTiers": "All",
+      "search": "Search"
+    },
+    "critical": {
+      "title": "Critical accounts",
+      "intro": "These accounts unlock the rest of your digital life. Harden them first.",
+      "progress": "{done} of {total} done"
+    },
+    "check": {
+      "phishing_resistant": "Phishing-resistant sign-in (passkey or security key)",
+      "recovery_codes": "Recovery codes saved offline",
+      "recovery_contact": "Recovery email or phone set, current and yours",
+      "no_sms": "No SMS codes or SMS fallback"
+    },
+    "checkState": {
+      "done": "done",
+      "todo": "to do",
+      "na": "not available on this site"
+    },
+    "checkNa": {
+      "phishing_resistant": "This site doesn’t offer passkeys or security keys yet. Use an authenticator app.",
+      "recovery_codes": "Not available on this site.",
+      "recovery_contact": "Not available on this site.",
+      "no_sms": "SMS is the only option this site offers. Lock your number with your carrier."
+    },
+    "editor": {
+      "label": "Name",
+      "tier": "Importance",
+      "tierHelp": "Suggested: {tier}",
+      "tierAuto": "Automatic ({tier})",
+      "identity": "Signs in with",
+      "status": "Status",
+      "none": "— None —",
+      "methods": "Two-factor methods turned on",
+      "fromVault": "Greyed-out methods were found in your password manager export.",
+      "smsFallback": "SMS is still allowed as a fallback",
+      "smsPhone": "Phone number that receives the SMS",
+      "addPhone": "Add your phone number under Identities to track SIM-swap risk.",
+      "recovery": "Account recovery",
+      "recoveryEmail": "Recovery email",
+      "recoveryPhone": "Recovery phone",
+      "verified": "I checked the recovery details are current and mine",
+      "codesStored": "Recovery codes are saved offline",
+      "codesLocation": "Where they are kept",
+      "codesLocationHelp": "A hint for you, such as “printed, in the home safe”. Stored encrypted.",
+      "notes": "Notes",
+      "notesHelp": "Stored encrypted. Never write passwords here.",
+      "markReviewed": "Save and mark reviewed",
+      "lastReviewed": "Reviewed {when}",
+      "neverReviewed": "Never reviewed",
+      "remove": "Remove account"
+    },
+    "spof": {
+      "title": "SMS and phone single point of failure",
+      "intro": "Accounts that rely on one phone number, for SMS codes or for recovery. Whoever controls that number can get into them.",
+      "simSwapTitle": "What is a SIM swap?",
+      "simSwapBody": "An attacker convinces your mobile carrier to move your number to their SIM card, or to port it to another carrier. From then on they receive your SMS codes and recovery messages. Move important accounts to an authenticator app, passkey or security key, and ask your carrier for a port-out PIN or number lock.",
+      "none": "No account depends on SMS or a recovery phone.",
+      "unassigned": "Phone number not chosen",
+      "unassignedHelp": "These accounts use SMS, but you haven’t said which number. Edit them to choose one.",
+      "count": "{count, plural, one {# account} other {# accounts}}",
+      "soleCount": "{count, plural, one {# depends on it alone} other {# depend on it alone}}",
+      "sole": "Phone is the only way in",
+      "via": {
+        "twofa": "SMS sign-in codes",
+        "recovery": "Recovery phone"
+      },
+      "carrierLock": "I set a port-out PIN or number lock with my carrier",
+      "carrierLockHelp": "Most carriers offer this free, in their app or by phone. It stops your number being moved without the PIN."
+    }
   }
 }

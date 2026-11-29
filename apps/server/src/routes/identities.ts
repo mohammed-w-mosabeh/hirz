@@ -13,6 +13,7 @@ import {
   identitySchema,
   identityUpdateSchema,
   normalizeEmail,
+  normalizePhone,
   type Identity,
   type UserBreach,
 } from '@hirz/shared';
@@ -72,18 +73,20 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
     async (req) => {
       const auth = req.auth!;
       if ((await ctx.identities.forUser(auth.user.id)).length >= 50) throw new HirzError('conflict');
-      const value = normalizeEmail(req.body.value);
+      const { type } = req.body;
+      const value = type === 'email' ? normalizeEmail(req.body.value) : normalizePhone(req.body.value);
+      const monitor = type === 'email' && req.body.monitor;
       const id = newId('idn');
       const row: IdentityRow = {
         id,
         userId: auth.user.id,
-        type: req.body.type,
+        type,
         valueEnc: await ctx.encryptFor(auth.user, value, identityAad(id)),
         // Per-user scope: the same email for two users must not be linkable across them.
-        valueBidx: await blindIndex(ctx.keys.bidx, `identity.email:${auth.user.id}`, value),
+        valueBidx: await blindIndex(ctx.keys.bidx, `identity.${type}:${auth.user.id}`, value),
         label: req.body.label || null,
         storage: 'server',
-        monitor: req.body.monitor,
+        monitor,
         lastCheckedAt: null,
         lastCheckProvider: null,
         lastCheckError: null,
@@ -121,7 +124,7 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
       const row = await owned(auth, req.params.id);
       const patch = {
         ...(req.body.label !== undefined ? { label: req.body.label || null } : {}),
-        ...(req.body.monitor !== undefined ? { monitor: req.body.monitor } : {}),
+        ...(req.body.monitor !== undefined ? { monitor: row.type === 'email' && req.body.monitor } : {}),
       };
       await ctx.identities.update(row.id, patch);
       const counts = await ctx.identities.openCounts([row.id]);
@@ -154,6 +157,7 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
     async (req, reply) => {
       const auth = req.auth!;
       const row = await owned(auth, req.params.id);
+      if (row.type !== 'email') throw new HirzError('validation');
       if (!(await ctx.breachService.checkProvider())) throw new HirzError('provider_disabled');
       const queued = await ctx.breachService.requestCheck(row.id);
       kick();

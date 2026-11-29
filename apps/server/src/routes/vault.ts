@@ -99,6 +99,7 @@ export function vaultRoutes(app: FastifyInstance, ctx: AppContext): void {
       const auth = req.auth!;
       await ctx.vault.deleteAllImports(auth.user.id);
       await ctx.vault.deleteAllWraps(auth.user.id);
+      await ctx.accountService.syncFromVault(auth.user.id);
       await ctx.users.update(auth.user.id, { csMode: 'none' });
       await ctx.audit.append({ action: 'client_secret.reset', actor: auth.user.id });
       return reply.status(204).send();
@@ -119,6 +120,7 @@ export function vaultRoutes(app: FastifyInstance, ctx: AppContext): void {
       // Tags are keyed by the Client Secret: without one there's nothing to correlate them with.
       if ((await ctx.vault.wraps(auth.user.id)).length === 0) throw new HirzError('conflict');
       const row = await ctx.vault.createImport(auth.user.id, req.body);
+      await ctx.accountService.syncFromVault(auth.user.id);
       await ctx.audit.append({
         action: 'vault.import',
         actor: auth.user.id,
@@ -143,6 +145,7 @@ export function vaultRoutes(app: FastifyInstance, ctx: AppContext): void {
       const row = await ctx.vault.importOwnedBy(auth.user.id, req.params.id);
       if (!row) throw new HirzError('not_found');
       await ctx.vault.deleteImport(row.id);
+      await ctx.accountService.syncFromVault(auth.user.id);
       await ctx.audit.append({ action: 'vault.import_deleted', actor: auth.user.id, target: row.id });
       return reply.status(204).send();
     },

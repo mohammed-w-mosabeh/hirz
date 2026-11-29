@@ -1,0 +1,165 @@
+import { z } from 'zod';
+
+/** Account inventory API (PLAN §2.3, ADR 0013). */
+
+export const TWOFA_METHODS = ['sms', 'email', 'totp', 'push', 'hardware_key', 'passkey'] as const;
+export type TwofaMethod = (typeof TWOFA_METHODS)[number];
+export const TIERS = ['critical', 'high', 'normal'] as const;
+export type Tier = (typeof TIERS)[number];
+export const ACCOUNT_STATUSES = ['active', 'dormant', 'deleted'] as const;
+export const CRITICAL_CATEGORIES = [
+  'email',
+  'password_manager',
+  'banking',
+  'cloud_storage',
+  'registrar',
+  'carrier',
+  'platform_id',
+] as const;
+export type CriticalCategory = (typeof CRITICAL_CATEGORIES)[number];
+
+/** Hostname-ish: lowercase labels, at least one dot. Bounded so free text can't slip in. */
+export const accountDomainSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(253)
+  .regex(/^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9-]{2,63}$/, 'invalid domain');
+
+const idRef = z.string().min(1).max(64).nullable();
+
+export const recoverySchema = z
+  .object({
+    emailIdentityId: idRef.default(null),
+    phoneIdentityId: idRef.default(null),
+    codesStored: z.boolean().default(false),
+    /** The user confirmed the recovery email/phone is current and theirs. */
+    verified: z.boolean().default(false),
+  })
+  .strict();
+export type Recovery = z.infer<typeof recoverySchema>;
+
+const methodsSchema = z
+  .array(z.enum(TWOFA_METHODS))
+  .max(TWOFA_METHODS.length)
+  .transform((m) => [...new Set(m)]);
+
+export const accountCreateSchema = z
+  .object({
+    domain: accountDomainSchema,
+    label: z.string().trim().min(1).max(80).optional(),
+    identityId: idRef.optional(),
+    tier: z.enum(TIERS).optional(),
+    twofaMethods: methodsSchema.default([]),
+    smsFallback: z.boolean().default(false),
+    twofaPhoneId: idRef.optional(),
+    recovery: recoverySchema.optional(),
+    notes: z.string().max(2000).optional(),
+    codesLocation: z.string().max(120).optional(),
+  })
+  .strict();
+export type AccountCreate = z.infer<typeof accountCreateSchema>;
+
+export const accountUpdateSchema = z
+  .object({
+    label: z.string().trim().min(1).max(80).optional(),
+    identityId: idRef.optional(),
+    /** null = back to the suggested tier. */
+    tier: z.enum(TIERS).nullable().optional(),
+    twofaMethods: methodsSchema.optional(),
+    smsFallback: z.boolean().optional(),
+    twofaPhoneId: idRef.optional(),
+    recovery: recoverySchema.optional(),
+    status: z.enum(ACCOUNT_STATUSES).optional(),
+    notes: z.string().max(2000).optional(),
+    codesLocation: z.string().max(120).optional(),
+    /** Stamp "last reviewed" now. */
+    reviewed: z.literal(true).optional(),
+  })
+  .strict();
+export type AccountUpdate = z.infer<typeof accountUpdateSchema>;
+
+export const CHECK_ITEMS = ['phishing_resistant', 'recovery_codes', 'recovery_contact', 'no_sms'] as const;
+export type CheckItem = (typeof CHECK_ITEMS)[number];
+export const checkStateSchema = z.enum(['done', 'todo', 'na']);
+export type CheckState = z.infer<typeof checkStateSchema>;
+
+export const siteSupportSchema = z.object({
+  /** 2FA Directory entry; null = site not listed (or dataset not synced). */
+  twofa: z
+    .object({
+      methods: z.array(z.string()),
+      documentation: z.string().nullable(),
+      recovery: z.string().nullable(),
+    })
+    .nullable(),
+  passkeys: z
+    .object({
+      passwordless: z.boolean(),
+      mfa: z.boolean(),
+      documentation: z.string().nullable(),
+    })
+    .nullable(),
+});
+export type SiteSupport = z.infer<typeof siteSupportSchema>;
+
+export const accountSchema = z.object({
+  id: z.string(),
+  domain: z.string(),
+  label: z.string(),
+  identityId: z.string().nullable(),
+  tier: z.enum(TIERS),
+  tierSource: z.enum(['auto', 'user']),
+  suggestedTier: z.enum(TIERS),
+  category: z.enum(CRITICAL_CATEGORIES).nullable(),
+  twofaMethods: z.array(z.enum(TWOFA_METHODS)),
+  /** User-declared ∪ what the vault shows (TOTP secret, passkey). */
+  effectiveMethods: z.array(z.enum(TWOFA_METHODS)),
+  smsFallback: z.boolean(),
+  twofaPhoneId: z.string().nullable(),
+  recovery: recoverySchema,
+  notes: z.string(),
+  codesLocation: z.string(),
+  status: z.enum(ACCOUNT_STATUSES),
+  source: z.enum(['import', 'manual']),
+  inVault: z.boolean(),
+  lastReviewedAt: z.number().nullable(),
+  site: siteSupportSchema,
+  knownBreaches: z.array(
+    z.object({ name: z.string(), title: z.string(), breachDate: z.string().nullable() }),
+  ),
+  /** Critical accounts only. */
+  hardening: z.array(z.object({ item: z.enum(CHECK_ITEMS), state: checkStateSchema })).nullable(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+export type Account = z.infer<typeof accountSchema>;
+
+export const accountListSchema = z.object({
+  accounts: z.array(accountSchema),
+  datasets: z.object({ twofaSyncedAt: z.number().nullable(), passkeysSyncedAt: z.number().nullable() }),
+});
+export type AccountList = z.infer<typeof accountListSchema>;
+
+export const spofGroupSchema = z.object({
+  /** null = SMS is used but no phone was chosen. */
+  phoneIdentityId: z.string().nullable(),
+  carrierLocked: z.boolean(),
+  accounts: z.array(
+    z.object({
+      id: z.string(),
+      domain: z.string(),
+      label: z.string(),
+      tier: z.enum(TIERS),
+      via: z.array(z.enum(['twofa', 'recovery'])),
+      soleFactor: z.boolean(),
+    }),
+  ),
+});
+export const spofReportSchema = z.object({ groups: z.array(spofGroupSchema) });
+export type SpofReport = z.infer<typeof spofReportSchema>;
+export type SpofGroup = z.infer<typeof spofGroupSchema>;
+
+export const carrierLockSchema = z
+  .object({ phoneIdentityId: z.string().min(1).max(64), locked: z.boolean() })
+  .strict();

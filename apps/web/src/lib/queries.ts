@@ -23,6 +23,8 @@ export const keys = {
   csWraps: ['cs-wraps'] as const,
   vault: ['vault'] as const,
   imports: ['imports'] as const,
+  accounts: ['accounts'] as const,
+  spof: ['sms-spof'] as const,
 };
 
 export async function fetchStatus(): Promise<SetupStatus> {

@@ -276,7 +276,7 @@ describe('identities & breaches API', () => {
     expect((await c.post('/api/v1/identities', { type: 'email', value: 'not-an-email' })).json().code).toBe(
       'validation',
     );
-    expect((await c.post('/api/v1/identities', { type: 'phone', value: '+15550100' })).json().code).toBe(
+    expect((await c.post('/api/v1/identities', { type: 'phone', value: 'call me' })).json().code).toBe(
       'validation',
     );
     const idn = await addIdentity();

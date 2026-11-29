@@ -7,6 +7,22 @@ versioning: SemVer.
 
 ### Added
 
+- Account inventory (ADR 0013): accounts built from vault imports (deduped per site + login, linked to
+  `vault_entries.account_id`) plus manual entry; importance tiers suggested from
+  `data/critical-domains.yml`; 2FA methods, SMS fallback, recovery email/phone/codes, encrypted notes
+  and recovery-code location, review stamps. Imported accounts removed with their import unless edited.
+- 2FA Directory (v4) and Passkeys Directory (v1) datasets: weekly `datasets-sync` job and admin
+  "sync now", off by default, parsed into known fields with https-only links, previous copy kept on a
+  broken upstream; site-support hints and attribution on the Accounts page.
+- Critical-account hardening checklist (phishing-resistant 2FA, offline recovery codes, verified
+  recovery contact, no SMS) with "not available on this site" from the datasets.
+- SMS / phone single-point-of-failure report grouped by phone, sole-factor flags, SIM-swap explainer
+  and a carrier port-out PIN checklist item per phone.
+- Phone identities (encrypted, never monitored or sent to providers).
+- Service-breached matcher now uses real account domains; matches are audited until findings and
+  notifications land. Accounts list catalog breaches for their site.
+- Accounts page (en + ar, RTL), Jobs page dataset sync button.
+
 - Egress module (ADR 0009): the only path for outbound HTTP, with a provider registry, per-provider host
   allowlist, https-only, connect-time SSRF checks (private, loopback, link-local, CGNAT, ULA, multicast,
   IPv4-mapped/NAT64/6to4), no redirects, timeouts and size caps. ESLint forbids `fetch`/`http` elsewhere.
@@ -26,7 +42,7 @@ versioning: SemVer.
   `breachedaccount` (admin key) with XposedOrNot fallback, daily HIBP breach catalog sync (first sync is
   a baseline), breach details with data classes and flags, acknowledge/resolve with history, and
   remediation playbooks from `data/playbooks/*.yaml` (en + ar).
-- Service-breached matcher for newly catalogued breaches. It is wired to account inventory in step 1.4.
+- Service-breached matcher for newly catalogued breaches.
 - Table-backed job queue and scheduler for SQLite and Postgres (ADR 0010): dedupe keys, compare-and-set
   claims, exponential backoff, `Retry-After`, dead letters, Admin → Jobs page with retry.
 - Settings → Privacy & providers page (en + ar): what each provider receives, toggles for admins, last

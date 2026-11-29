@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /** Identities & breaches API (PLAN §2.2, ADR 0011). */
 
-export const IDENTITY_TYPES = ['email'] as const;
+export const IDENTITY_TYPES = ['email', 'phone'] as const;
 export const BREACH_STATUSES = ['open', 'acknowledged', 'resolved'] as const;
 export type BreachStatus = (typeof BREACH_STATUSES)[number];
 
@@ -15,14 +15,27 @@ export const emailSchema = z
   .max(254)
   .regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'invalid email');
 
-export const identityCreateSchema = z
-  .object({
-    type: z.enum(IDENTITY_TYPES),
-    value: emailSchema,
-    label: z.string().trim().max(80).optional(),
-    monitor: z.boolean().default(true),
-  })
-  .strict();
+/** Keep a leading + and digits only; 6–15 digits (E.164 length). */
+export const normalizePhone = (v: string): string => {
+  const t = v.trim();
+  return (t.startsWith('+') ? '+' : '') + t.replace(/\D/g, '');
+};
+export const phoneSchema = z
+  .string()
+  .trim()
+  .max(32)
+  .regex(/^\+?[0-9 ()./-]{6,30}$/, 'invalid phone')
+  .refine((v) => /^\+?\d{6,15}$/.test(normalizePhone(v)), 'invalid phone');
+
+const identityBase = {
+  label: z.string().trim().max(80).optional(),
+  monitor: z.boolean().default(true),
+};
+/** Phones are used by the account inventory (SMS SPOF, ADR 0013) and never sent to providers. */
+export const identityCreateSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('email'), value: emailSchema, ...identityBase }).strict(),
+  z.object({ type: z.literal('phone'), value: phoneSchema, ...identityBase }).strict(),
+]);
 
 export const identityUpdateSchema = z
   .object({

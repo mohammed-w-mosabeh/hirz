@@ -1,0 +1,119 @@
+# Importance-tier suggestions for the account inventory (PLAN §2.3, ADR 0013).
+# Matched against an account's domain or any of its parent domains. Users can always override.
+# Hirz's own data (AGPL-3.0, like the rest of the repo). Keep entries as registrable domains, lowercase.
+critical:
+  email:
+    - gmail.com
+    - outlook.com
+    - hotmail.com
+    - live.com
+    - yahoo.com
+    - proton.me
+    - protonmail.com
+    - tuta.com
+    - tutanota.com
+    - fastmail.com
+    - zoho.com
+    - gmx.com
+    - icloud.com
+    - aol.com
+    - mail.ru
+    - yandex.com
+  password_manager:
+    - bitwarden.com
+    - 1password.com
+    - lastpass.com
+    - dashlane.com
+    - keepersecurity.com
+    - nordpass.com
+    - enpass.io
+    - roboform.com
+  banking:
+    - paypal.com
+    - wise.com
+    - revolut.com
+    - stripe.com
+    - chase.com
+    - bankofamerica.com
+    - wellsfargo.com
+    - citi.com
+    - capitalone.com
+    - americanexpress.com
+    - hsbc.com
+    - barclays.co.uk
+    - n26.com
+    - alrajhibank.com.sa
+    - alahli.com
+    - riyadbank.com
+    - emiratesnbd.com
+    - adcb.com
+    - qnb.com
+    - nbk.com
+    - cibeg.com
+    - stcpay.com.sa
+    - coinbase.com
+    - binance.com
+    - kraken.com
+  cloud_storage:
+    - dropbox.com
+    - box.com
+    - onedrive.com
+    - pcloud.com
+    - sync.com
+    - mega.nz
+    - backblaze.com
+  registrar:
+    - namecheap.com
+    - godaddy.com
+    - cloudflare.com
+    - porkbun.com
+    - gandi.net
+    - hover.com
+    - dynadot.com
+    - name.com
+    - ovhcloud.com
+    - ionos.com
+    - squarespace.com
+  carrier:
+    - verizon.com
+    - att.com
+    - t-mobile.com
+    - vodafone.com
+    - orange.com
+    - stc.com.sa
+    - mobily.com.sa
+    - sa.zain.com
+    - zain.com
+    - etisalat.ae
+    - etisalat.com
+    - du.ae
+    - ooredoo.com
+    - we.com.eg
+  platform_id:
+    - google.com
+    - apple.com
+    - microsoft.com
+    - amazon.com
+    - github.com
+high:
+  - facebook.com
+  - instagram.com
+  - whatsapp.com
+  - x.com
+  - twitter.com
+  - linkedin.com
+  - tiktok.com
+  - snapchat.com
+  - telegram.org
+  - discord.com
+  - reddit.com
+  - slack.com
+  - steampowered.com
+  - ebay.com
+  - aliexpress.com
+  - noon.com
+  - shopify.com
+  - gitlab.com
+  - aws.amazon.com
+  - digitalocean.com
+  - hetzner.com

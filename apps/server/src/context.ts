@@ -15,12 +15,16 @@ import {
 import { AuditLog, migrateDatabase, openDatabase, type HirzDb, type MigrateResult } from '@hirz/db';
 import type { HirzConfig } from '@hirz/shared';
 import { resolveMasterKey, type MasterKey } from './keys.ts';
+import { AccountService } from './accounts/service.ts';
+import { DatasetSync } from './accounts/dataset-sync.ts';
+import { loadTierTable } from './accounts/tiers.ts';
 import { BreachService } from './breaches/service.ts';
 import { loadPlaybooks, type Playbook } from './breaches/playbooks.ts';
 import { Egress } from './egress/egress.ts';
 import { JobQueue } from './jobs/queue.ts';
 import { Worker } from './jobs/worker.ts';
 import type { Transport } from './egress/transport.ts';
+import { AccountsRepo } from './repos/accounts.ts';
 import { BreachesRepo } from './repos/breaches.ts';
 import { ChallengesRepo } from './repos/challenges.ts';
 import { CredentialsRepo } from './repos/credentials.ts';
@@ -49,6 +53,9 @@ export interface AppContext {
   identities: IdentitiesRepo;
   vault: VaultRepo;
   breaches: BreachesRepo;
+  accounts: AccountsRepo;
+  accountService: AccountService;
+  datasetSync: DatasetSync;
   jobs: JobQueue;
   /** Created stopped; main.ts starts it. Tests call `worker.runDue()`. */
   worker: Worker;
@@ -109,7 +116,10 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
     const identities = new IdentitiesRepo(h);
     const breaches = new BreachesRepo(h);
     const jobs = new JobQueue(h);
+    const accounts = new AccountsRepo(h);
+    const vault = new VaultRepo(h);
     const playbooks = loadPlaybooks();
+    const tiers = loadTierTable();
     let setupCompleteCache = (await meta.get(META.setupComplete)) === 'true';
 
     const ctx: AppContext = {
@@ -129,8 +139,12 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       providers,
       egress,
       identities,
-      vault: new VaultRepo(h),
+      vault,
       breaches,
+      accounts,
+      // Assigned below with the breach service.
+      accountService: undefined as unknown as AccountService,
+      datasetSync: undefined as unknown as DatasetSync,
       jobs,
       playbooks,
       // Assigned below: both need `ctx` for decryption.
@@ -164,6 +178,17 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         await h.close();
       },
     };
+    ctx.datasetSync = new DatasetSync({ accounts, providers, meta, queue: jobs, egress });
+    ctx.accountService = new AccountService({
+      accounts,
+      vault,
+      identities,
+      breaches,
+      datasets: ctx.datasetSync,
+      tiers,
+      encryptFor: (u, v, a) => ctx.encryptFor(u, v, a),
+      decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
+    });
     ctx.breachService = new BreachService({
       identities,
       breaches,
@@ -174,11 +199,22 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       egress,
       decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
       rateGateMs: opts.rateGateMs,
+      accounts: { all: () => accounts.allDomains() },
+      // Findings (step 1.5) and notifications (step 1.7) consume these; until then, audit them.
+      onServiceBreached: async (matches) => {
+        for (const m of matches)
+          await ctx.audit.append({
+            action: 'breach.service_match',
+            actor: null,
+            target: m.accountId,
+            meta: { breach: m.breachId },
+          });
+      },
     });
     ctx.worker = new Worker({
       queue: jobs,
-      handlers: { ...ctx.breachService.handlers },
-      schedules: [...ctx.breachService.schedules],
+      handlers: { ...ctx.breachService.handlers, ...ctx.datasetSync.handlers },
+      schedules: [...ctx.breachService.schedules, ...ctx.datasetSync.schedules],
     });
     return ctx;
   } catch (e) {

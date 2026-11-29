@@ -1,7 +1,8 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import type { HirzDb } from '@hirz/db';
 import type { CatalogBreach } from '../breaches/parse.ts';
 import type { NewBreach } from '../breaches/match.ts';
+import type { BreachRow } from './identities.ts';
 
 export const breachId = (provider: string, key: string) => `${provider}:${key}`;
 
@@ -86,6 +87,15 @@ export class BreachesRepo {
       ids.push(id);
     }
     return [...new Set(ids)];
+  }
+
+  /** Catalog breaches that name a domain (account rows show the ones matching their site). */
+  async withDomain(): Promise<Pick<BreachRow, 'name' | 'title' | 'domain' | 'breachDate' | 'flags'>[]> {
+    const t = this.t;
+    return this.h.db
+      .select({ name: t.name, title: t.title, domain: t.domain, breachDate: t.breachDate, flags: t.flags })
+      .from(t)
+      .where(isNotNull(t.domain));
   }
 
   async count(): Promise<number> {
