@@ -7,6 +7,13 @@ versioning: SemVer.
 
 ### Added
 
+- Notifications (ADR 0016): ntfy (JSON publishing, optional token), webhook (optional HMAC-SHA256
+  signature), Telegram bot and email (Nodemailer over `HIRZ_SMTP_*`). Per-user channels encrypted with
+  the user's key, write-only secrets, minimum severity, minimal-by-default message detail, test send,
+  delivery log, retries through the job queue. Alerts for "a service you use was breached" and new
+  identity breaches. Channel types are off until an admin enables them; new `email` provider entry.
+- Settings → Notifications page (en + ar).
+
 - Security checklist (ADR 0015): 48 items in 11 sections adapted from Lissy93's Personal Security
   Checklist (attributed; CC BY 4.0 / MIT), en + ar, with priorities, weights and profile
   applicability in `data/checklist/checklist.yaml`; seven automatic checks from Hirz's own data;

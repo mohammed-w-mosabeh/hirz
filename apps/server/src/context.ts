@@ -22,6 +22,8 @@ import { BreachService } from './breaches/service.ts';
 import { FindingsService } from './findings/service.ts';
 import { loadChecklist, type CatalogItem } from './checklist/catalog.ts';
 import { ChecklistRepo } from './repos/checklist.ts';
+import { NotificationsRepo } from './repos/notifications.ts';
+import { NotifyService, smtpMailer, type Mailer } from './notify/service.ts';
 import { WeekService } from './findings/week.ts';
 import { loadPlaybooks, type Playbook } from './breaches/playbooks.ts';
 import { Egress } from './egress/egress.ts';
@@ -63,6 +65,8 @@ export interface AppContext {
   datasetSync: DatasetSync;
   findings: FindingsRepo;
   checklist: ChecklistRepo;
+  notifications: NotificationsRepo;
+  notify: NotifyService;
   checklistCatalog: readonly CatalogItem[];
   findingsService: FindingsService;
   weekService: WeekService;
@@ -101,6 +105,8 @@ export interface ContextOptions {
   transport?: Transport;
   /** Provider call spacing override (tests). */
   rateGateMs?: { hibp?: number; xposedornot?: number };
+  /** Email transport override (tests); otherwise built from HIRZ_SMTP_*. */
+  mailer?: Mailer;
 }
 
 export async function createContext(config: HirzConfig, opts: ContextOptions = {}): Promise<AppContext> {
@@ -157,6 +163,8 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       datasetSync: undefined as unknown as DatasetSync,
       findings: new FindingsRepo(h),
       checklist: new ChecklistRepo(h),
+      notifications: new NotificationsRepo(h),
+      notify: undefined as unknown as NotifyService,
       checklistCatalog: loadChecklist(),
       findingsService: undefined as unknown as FindingsService,
       weekService: undefined as unknown as WeekService,
@@ -216,6 +224,22 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       catalog: ctx.checklistCatalog,
     });
     ctx.weekService = new WeekService(ctx.findingsService);
+    ctx.notify = new NotifyService({
+      repo: ctx.notifications,
+      users,
+      providers,
+      egress,
+      queue: jobs,
+      findings: ctx.findings,
+      accounts,
+      identities,
+      publicUrl: config.publicUrl,
+      demoMode: config.demoMode,
+      smtpFrom: config.smtp?.from,
+      mailer: opts.mailer ?? (config.smtp ? smtpMailer(config.smtp) : undefined),
+      encryptFor: (u, v, a) => ctx.encryptFor(u, v, a),
+      decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
+    });
     ctx.breachService = new BreachService({
       identities,
       breaches,
@@ -226,10 +250,22 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       egress,
       decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
       rateGateMs: opts.rateGateMs,
+      onNewBreaches: async (identityId, linkIds) => {
+        const identity = await identities.byId(identityId);
+        if (identity)
+          await ctx.notify.notify(
+            identity.userId,
+            'identity_breach',
+            { identityId, linkIds },
+            `${identityId}:${[...linkIds].sort().join(',')}`,
+          );
+      },
       accounts: { all: () => accounts.allDomains() },
       // Each match becomes a finding (ADR 0014); notifications arrive in step 1.7.
       onServiceBreached: async (matches, added) => {
-        await ctx.findingsService.recordServiceBreached(matches, added);
+        const rows = await ctx.findingsService.recordServiceBreached(matches, added);
+        for (const f of rows)
+          await ctx.notify.notify(f.ownerId, 'service_breached', { findingId: f.id }, f.subjectId);
         for (const m of matches)
           await ctx.audit.append({
             action: 'breach.service_match',
@@ -245,6 +281,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.breachService.handlers,
         ...ctx.datasetSync.handlers,
         ...ctx.findingsService.handlers,
+        ...ctx.notify.handlers,
       },
       schedules: [
         ...ctx.breachService.schedules,

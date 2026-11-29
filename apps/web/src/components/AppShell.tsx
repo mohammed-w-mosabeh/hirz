@@ -1,6 +1,7 @@
 import { Link, Outlet, useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  Bell,
   EyeOff,
   Fingerprint,
   Gauge,
@@ -50,6 +51,7 @@ const NAV: NavItem[] = [
   { label: 'nav.family', icon: Users },
   { label: 'nav.reports', icon: FileText },
   { to: '/settings', label: 'nav.settings', icon: Settings },
+  { to: '/settings/notifications', label: 'nav.notifications', icon: Bell },
   { to: '/settings/privacy', label: 'nav.privacy', icon: EyeOff },
   { to: '/admin/audit', label: 'nav.audit', icon: ScrollText, admin: true },
   { to: '/admin/jobs', label: 'nav.jobs', icon: ListTodo, admin: true },

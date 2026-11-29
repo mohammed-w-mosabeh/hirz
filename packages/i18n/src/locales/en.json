@@ -42,7 +42,8 @@
     "comingSoon": "Soon",
     "privacy": "Privacy & providers",
     "jobs": "Jobs",
-    "findings": "Findings"
+    "findings": "Findings",
+    "notifications": "Notifications"
   },
   "errors": {
     "title": "Something went wrong",
@@ -264,6 +265,11 @@
       "name": "Telegram",
       "purpose": "Alerts through your own Telegram bot.",
       "sends": "Alert titles and short summaries to Telegram, using your bot token."
+    },
+    "email": {
+      "name": "Email (SMTP)",
+      "purpose": "Sends alerts by email through the mail server your administrator configured.",
+      "sends": "Alert subjects and short summaries to the address each user chooses, via your SMTP server."
     }
   },
   "identities": {
@@ -417,7 +423,8 @@
       "breach-catalog-sync": "Breach catalog sync",
       "breach-check": "Breach check",
       "datasets-sync": "2FA and passkey data sync",
-      "score-snapshot": "Daily score snapshot"
+      "score-snapshot": "Daily score snapshot",
+      "notify": "Notification"
     },
     "syncDatasets": "Sync 2FA and passkey data now"
   },
@@ -1018,5 +1025,73 @@
       "name": "High-risk",
       "who": "Journalists, activists and others who may be targeted directly."
     }
+  },
+  "notify": {
+    "service_breached": {
+      "title": "Hirz: a service you use was breached",
+      "titleFull": "Hirz: {site} was breached ({breaches})",
+      "body": "Change the password, sign out other sessions and check two-factor authentication. Open Hirz for the steps."
+    },
+    "identity_breach": {
+      "title": "Hirz: your email appeared in a new breach",
+      "titleFull": "Hirz: new breach found ({breaches})",
+      "body": "Open Hirz to see what was exposed and what to do."
+    },
+    "test": {
+      "title": "Hirz: test notification",
+      "titleFull": "Hirz: test notification",
+      "body": "This channel works. You will get alerts here."
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "intro": "Where Hirz sends alerts, such as when a service you use is breached. Messages never contain passwords or secrets.",
+    "noneAvailable": "No notification channel is turned on yet. An administrator can enable ntfy, webhooks, Telegram or email under",
+    "channels": "Your channels",
+    "add": "Add a channel",
+    "addHelp": "Tokens and secrets are stored encrypted and never shown again.",
+    "addSubmit": "Add channel",
+    "typeLabel": "Type",
+    "type": {
+      "ntfy": "ntfy",
+      "webhook": "Webhook",
+      "telegram": "Telegram",
+      "email": "Email"
+    },
+    "name": "Name",
+    "ntfyServer": "ntfy server",
+    "ntfyTopic": "Topic",
+    "ntfyTopicHelp": "On public servers anyone who knows the topic can read it: pick a long, random name.",
+    "ntfyToken": "Access token (optional)",
+    "secretHelp": "Stored encrypted. Not shown again.",
+    "webhookUrl": "Webhook URL",
+    "webhookSecret": "Signing secret (optional)",
+    "webhookSecretHelp": "Requests then carry an X-Hirz-Signature header (HMAC-SHA256 of the body).",
+    "telegramToken": "Bot token",
+    "telegramChat": "Chat ID",
+    "emailTo": "Send to",
+    "minSeverity": "Send alerts from",
+    "minSeverityShort": "From {level}",
+    "severity": {
+      "info": "Information",
+      "warning": "Warning",
+      "critical": "Critical"
+    },
+    "detailLabel": "Message detail",
+    "detail": {
+      "minimal": "Minimal",
+      "full": "Full"
+    },
+    "detailHelp": {
+      "minimal": "Generic text and a link to Hirz. Best for public or shared channels.",
+      "full": "Adds site and public breach names. Never email addresses or secrets."
+    },
+    "enabled": "On",
+    "test": "Send test",
+    "testOk": "Test sent. Check the channel.",
+    "testFailed": "The test failed ({code}). Check the settings and try again.",
+    "lastSent": "last sent {when}",
+    "lastError": "Last error: {code}",
+    "remove": "Remove {name}"
   }
 }

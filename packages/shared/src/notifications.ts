@@ -1,0 +1,90 @@
+import { z } from 'zod';
+import { emailSchema } from './breaches.ts';
+
+/** Notification channels API (PLAN §2.11, ADR 0016). */
+
+export const CHANNEL_TYPES = ['ntfy', 'webhook', 'telegram', 'email'] as const;
+export type ChannelType = (typeof CHANNEL_TYPES)[number];
+export const SEVERITIES = ['info', 'warning', 'critical'] as const;
+export type Severity = (typeof SEVERITIES)[number];
+export const DETAIL_LEVELS = ['minimal', 'full'] as const;
+export const NOTIFY_EVENTS = ['service_breached', 'identity_breach', 'test'] as const;
+export type NotifyEvent = (typeof NOTIFY_EVENTS)[number];
+
+const httpUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .url()
+  .refine((u) => /^https?:\/\//i.test(u), 'http(s) only');
+const secret = z
+  .string()
+  .trim()
+  .min(8)
+  .max(256)
+  .regex(/^[\x21-\x7e]+$/);
+
+/** Channel settings per type. Secrets (token, secret) are write-only. */
+export const channelConfigSchema = z.discriminatedUnion('type', [
+  z
+    .object({
+      type: z.literal('ntfy'),
+      server: httpUrl.default('https://ntfy.sh'),
+      topic: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
+      token: secret.optional(),
+    })
+    .strict(),
+  z.object({ type: z.literal('webhook'), url: httpUrl, secret: secret.optional() }).strict(),
+  z
+    .object({
+      type: z.literal('telegram'),
+      token: z.string().regex(/^\d{5,15}:[A-Za-z0-9_-]{30,60}$/),
+      chatId: z.string().regex(/^(-?\d{1,20}|@[A-Za-z0-9_]{5,32})$/),
+    })
+    .strict(),
+  z.object({ type: z.literal('email'), to: emailSchema }).strict(),
+]);
+export type ChannelConfig = z.infer<typeof channelConfigSchema>;
+
+export const channelCreateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(60),
+    minSeverity: z.enum(SEVERITIES).default('warning'),
+    detail: z.enum(DETAIL_LEVELS).default('minimal'),
+    config: channelConfigSchema,
+  })
+  .strict();
+
+export const channelUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(60).optional(),
+    minSeverity: z.enum(SEVERITIES).optional(),
+    detail: z.enum(DETAIL_LEVELS).optional(),
+    enabled: z.boolean().optional(),
+  })
+  .strict();
+
+export const channelSchema = z.object({
+  id: z.string(),
+  type: z.enum(CHANNEL_TYPES),
+  name: z.string(),
+  enabled: z.boolean(),
+  minSeverity: z.enum(SEVERITIES),
+  detail: z.enum(DETAIL_LEVELS),
+  /** Non-secret settings shown to the owner. */
+  target: z.string(),
+  hasSecret: z.boolean(),
+  lastSentAt: z.number().nullable(),
+  lastError: z.string().nullable(),
+  createdAt: z.number(),
+});
+export type Channel = z.infer<typeof channelSchema>;
+
+export const channelListSchema = z.object({
+  channels: z.array(channelSchema),
+  /** Types an admin has enabled (and, for email, SMTP is configured). */
+  available: z.array(z.enum(CHANNEL_TYPES)),
+});
+export type ChannelList = z.infer<typeof channelListSchema>;
+
+export const testResultSchema = z.object({ ok: z.boolean(), error: z.string().nullable() });

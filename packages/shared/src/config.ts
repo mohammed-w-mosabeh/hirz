@@ -31,6 +31,21 @@ export const configSchema = z
     HIRZ_WEB_DIR: z.string().min(1).optional(),
     HIRZ_REPORTS_URL: z.url().optional(),
     HIRZ_SETUP_TOKEN: z.string().min(8).max(128).optional(),
+    HIRZ_SMTP_HOST: z.string().min(1).max(253).optional(),
+    HIRZ_SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
+    HIRZ_SMTP_SECURE: z.enum(['starttls', 'tls', 'none']).default('starttls'),
+    HIRZ_SMTP_USER: z.string().min(1).max(256).optional(),
+    HIRZ_SMTP_PASSWORD: z.string().min(1).max(512).optional(),
+    HIRZ_SMTP_PASSWORD_FILE: z.string().min(1).optional(),
+    HIRZ_SMTP_FROM: z.string().min(3).max(320).optional(),
+  })
+  .refine((c) => !(c.HIRZ_SMTP_PASSWORD && c.HIRZ_SMTP_PASSWORD_FILE), {
+    error: 'set only one of HIRZ_SMTP_PASSWORD and HIRZ_SMTP_PASSWORD_FILE',
+    path: ['HIRZ_SMTP_PASSWORD'],
+  })
+  .refine((c) => !c.HIRZ_SMTP_HOST || c.HIRZ_SMTP_FROM, {
+    error: 'HIRZ_SMTP_FROM is required when HIRZ_SMTP_HOST is set',
+    path: ['HIRZ_SMTP_FROM'],
   })
   .refine((c) => !(c.HIRZ_MASTER_KEY && c.HIRZ_MASTER_KEY_FILE), {
     error: 'set only one of HIRZ_MASTER_KEY and HIRZ_MASTER_KEY_FILE',
@@ -59,6 +74,16 @@ export interface HirzConfig {
   webDir?: string;
   reportsUrl?: string;
   setupToken?: string;
+  /** Operator SMTP relay for email notifications (ADR 0016); undefined = email unavailable. */
+  smtp?: {
+    host: string;
+    port: number;
+    secure: 'starttls' | 'tls' | 'none';
+    user?: string;
+    password?: string;
+    passwordFile?: string;
+    from: string;
+  };
 }
 
 export class ConfigError extends Error {
@@ -115,5 +140,16 @@ export function loadConfig(env: Record<string, string | undefined>): HirzConfig 
     webDir: c.HIRZ_WEB_DIR,
     reportsUrl: c.HIRZ_REPORTS_URL,
     setupToken: c.HIRZ_SETUP_TOKEN,
+    smtp: c.HIRZ_SMTP_HOST
+      ? {
+          host: c.HIRZ_SMTP_HOST,
+          port: c.HIRZ_SMTP_PORT ?? (c.HIRZ_SMTP_SECURE === 'tls' ? 465 : 587),
+          secure: c.HIRZ_SMTP_SECURE,
+          user: c.HIRZ_SMTP_USER,
+          password: c.HIRZ_SMTP_PASSWORD,
+          passwordFile: c.HIRZ_SMTP_PASSWORD_FILE,
+          from: c.HIRZ_SMTP_FROM!,
+        }
+      : undefined,
   };
 }

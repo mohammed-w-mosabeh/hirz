@@ -97,6 +97,16 @@ export const PROVIDERS = [
     termsUrl: 'https://hirz.dev/docs/notifications#webhook',
   },
   {
+    // Operator-configured SMTP relay (ADR 0016); not reached through HTTP egress.
+    id: 'email',
+    category: 'notifications',
+    hosts: [],
+    userHost: false,
+    apiKey: 'none',
+    personal: false,
+    termsUrl: 'https://hirz.dev/docs/notifications#email',
+  },
+  {
     id: 'telegram',
     category: 'notifications',
     hosts: ['api.telegram.org'],

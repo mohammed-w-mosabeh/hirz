@@ -3,6 +3,7 @@ import { AppShell } from './components/AppShell.tsx';
 import { AccountsPage } from './features/accounts/AccountsPage.tsx';
 import { FindingsPage } from './features/findings/FindingsPage.tsx';
 import { ChecklistPage } from './features/checklist/ChecklistPage.tsx';
+import { NotificationsPage } from './features/settings/NotificationsPage.tsx';
 import { AuditPage } from './features/admin/AuditPage.tsx';
 import { JobsPage } from './features/admin/JobsPage.tsx';
 import { IdentitiesPage } from './features/identities/IdentitiesPage.tsx';
@@ -105,6 +106,12 @@ const checklistRoute = createRoute({
   component: ChecklistPage,
 });
 
+const notificationsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/settings/notifications',
+  component: NotificationsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
@@ -115,6 +122,7 @@ const routeTree = rootRoute.addChildren([
     accountsRoute,
     findingsRoute,
     checklistRoute,
+    notificationsRoute,
     settingsRoute,
     privacyRoute,
     auditRoute,

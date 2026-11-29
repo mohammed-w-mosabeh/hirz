@@ -57,6 +57,13 @@
       "when": 1795948131646,
       "tag": "0007_real_millenium_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795949354848,
+      "tag": "0008_fluffy_randall_flagg",
+      "breakpoints": true
     }
   ]
 }

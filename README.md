@@ -43,6 +43,9 @@ Open <http://localhost:8080>, choose your language, enter the setup code, create
 | `HIRZ_SESSION_IDLE_SECONDS` / `_ABSOLUTE_SECONDS` | 7 d / 30 d                     |                                                                                        |
 | `HIRZ_SETUP_TOKEN`                                | random, logged                 | Pin the first-run setup code (automation).                                             |
 | `HIRZ_DEMO_MODE`, `HIRZ_UPDATE_CHECK`             | `false`                        | Reserved (Phase 1).                                                                    |
+| `HIRZ_SMTP_HOST` / `_PORT` / `_SECURE`            | — / 587 / `starttls`           | SMTP relay for email notifications (`_SECURE`: `starttls`, `tls` or `none`).           |
+| `HIRZ_SMTP_USER` / `_PASSWORD` / `_PASSWORD_FILE` | —                              | Optional SMTP login. `_FILE` works with Docker secrets.                                |
+| `HIRZ_SMTP_FROM`                                  | —                              | Sender address; required when `HIRZ_SMTP_HOST` is set.                                 |
 
 The server refuses to start with invalid configuration or a master key that doesn't match the
 database.

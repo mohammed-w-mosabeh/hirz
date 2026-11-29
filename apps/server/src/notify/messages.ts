@@ -1,0 +1,145 @@
+import { resources } from '@hirz/i18n';
+import type { ChannelConfig, Locale, NotifyEvent, Severity } from '@hirz/shared';
+
+/** Notification text and per-channel requests (ADR 0016). Pure. */
+
+export interface EventData {
+  /** Account site (full detail only). */
+  site?: string;
+  /** Public breach names (full detail only). */
+  breaches?: string[];
+}
+
+export interface Message {
+  event: NotifyEvent;
+  severity: Severity;
+  title: string;
+  message: string;
+  url: string;
+}
+
+export const EVENT_SEVERITY: Record<NotifyEvent, Severity> = {
+  service_breached: 'critical',
+  identity_breach: 'warning',
+  test: 'info',
+};
+export const EVENT_PATH: Record<NotifyEvent, string> = {
+  service_breached: '/findings',
+  identity_breach: '/identities',
+  test: '/settings/notifications',
+};
+const RANK: Record<Severity, number> = { info: 0, warning: 1, critical: 2 };
+export const meetsSeverity = (event: Severity, min: Severity) => RANK[event] >= RANK[min];
+
+type NotifyCatalog = Record<NotifyEvent, { title: string; titleFull: string; body: string }>;
+const fill = (s: string, vars: Record<string, string>) =>
+  s.replace(/\{(\w+)\}/g, (_, k: string) => vars[k] ?? '');
+
+/** Strip control characters and cap length: names come from external catalogs. */
+const clean = (s: string, max = 120) =>
+  s
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f-\u009f]/g, ' ')
+    .trim()
+    .slice(0, max);
+
+export function composeMessage(opts: {
+  event: NotifyEvent;
+  detail: 'minimal' | 'full';
+  locale: Locale;
+  publicUrl: string;
+  data?: EventData;
+}): Message {
+  const cat = (resources[opts.locale] ?? resources.en).translation.notify as unknown as NotifyCatalog;
+  const t = cat[opts.event];
+  const full = opts.detail === 'full' && (opts.data?.site || opts.data?.breaches?.length);
+  const vars = {
+    site: clean(opts.data?.site ?? ''),
+    breaches: clean((opts.data?.breaches ?? []).slice(0, 5).join(', '), 300),
+  };
+  return {
+    event: opts.event,
+    severity: EVENT_SEVERITY[opts.event],
+    title: full ? fill(t.titleFull, vars) : t.title,
+    message: t.body,
+    url: new URL(EVENT_PATH[opts.event], opts.publicUrl).toString(),
+  };
+}
+
+export interface HttpRequest {
+  provider: 'ntfy' | 'webhook' | 'telegram';
+  url: string;
+  headers: Record<string, string>;
+  body: string;
+}
+
+const NTFY_PRIORITY: Record<Severity, number> = { info: 2, warning: 3, critical: 5 };
+
+/** Build the outbound request for an HTTP channel; signing is done by the caller (needs crypto). */
+export function buildRequest(
+  config: Exclude<ChannelConfig, { type: 'email' }>,
+  msg: Message,
+  now: number,
+): HttpRequest {
+  switch (config.type) {
+    case 'ntfy':
+      // JSON publishing to the server root keeps non-ASCII titles intact.
+      return {
+        provider: 'ntfy',
+        url: new URL('/', config.server).toString(),
+        headers: {
+          'content-type': 'application/json',
+          ...(config.token ? { authorization: `Bearer ${config.token}` } : {}),
+        },
+        body: JSON.stringify({
+          topic: config.topic,
+          title: msg.title,
+          message: msg.message,
+          priority: NTFY_PRIORITY[msg.severity],
+          tags: msg.severity === 'critical' ? ['warning'] : ['shield'],
+          click: msg.url,
+        }),
+      };
+    case 'webhook':
+      return {
+        provider: 'webhook',
+        url: config.url,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          event: msg.event,
+          severity: msg.severity,
+          title: msg.title,
+          message: msg.message,
+          url: msg.url,
+          sentAt: new Date(now).toISOString(),
+        }),
+      };
+    case 'telegram':
+      return {
+        provider: 'telegram',
+        url: `https://api.telegram.org/bot${config.token}/sendMessage`,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: config.chatId,
+          text: `${msg.title}\n\n${msg.message}\n${msg.url}`,
+          disable_web_page_preview: true,
+        }),
+      };
+  }
+}
+
+/** Owner-visible, non-secret summary of a channel's target. */
+export function targetOf(config: ChannelConfig): string {
+  switch (config.type) {
+    case 'ntfy':
+      return `${new URL(config.server).host}/${config.topic}`;
+    case 'webhook': {
+      const u = new URL(config.url);
+      return `${u.protocol}//${u.host}${u.pathname}`;
+    }
+    case 'telegram':
+      return config.chatId;
+    case 'email':
+      return config.to;
+  }
+}

@@ -57,6 +57,13 @@
       "when": 1795948124549,
       "tag": "0007_motionless_surge",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1795949352714,
+      "tag": "0008_tricky_young_avengers",
+      "breakpoints": true
     }
   ]
 }

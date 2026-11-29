@@ -415,3 +415,41 @@ export const checklistProgress = sqliteTable(
   },
   (t) => [uniqueIndex('checklist_progress_uq').on(t.userId, t.itemKey)],
 );
+
+/** Notification channels (ADR 0016). All settings, incl. tokens, encrypted under the user's DEK. */
+export const notificationChannels = sqliteTable(
+  'notification_channels',
+  {
+    id: text('id').primaryKey(),
+    ownerType: text('owner_type', { enum: ['user', 'household'] }).notNull(),
+    ownerId: text('owner_id').notNull(),
+    type: text('type', { enum: ['ntfy', 'webhook', 'telegram', 'email'] }).notNull(),
+    name: text('name').notNull(),
+    configEnc: bytes('config_enc').notNull(),
+    minSeverity: text('min_severity', { enum: ['info', 'warning', 'critical'] }).notNull(),
+    detail: text('detail', { enum: ['minimal', 'full'] }).notNull(),
+    quietHours: json<Record<string, unknown>>('quiet_hours'),
+    enabled: bool('enabled').notNull(),
+    lastSentAt: ts('last_sent_at'),
+    lastError: text('last_error'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('notification_channels_owner_idx').on(t.ownerType, t.ownerId)],
+);
+
+/** Delivery attempts (ADR 0016). Never the message text. */
+export const notificationsLog = sqliteTable(
+  'notifications_log',
+  {
+    id: text('id').primaryKey(),
+    channelId: text('channel_id')
+      .notNull()
+      .references(() => notificationChannels.id, { onDelete: 'cascade' }),
+    event: text('event').notNull(),
+    severity: text('severity').notNull(),
+    status: text('status', { enum: ['sent', 'failed'] }).notNull(),
+    error: text('error'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('notifications_log_channel_idx').on(t.channelId, t.createdAt)],
+);

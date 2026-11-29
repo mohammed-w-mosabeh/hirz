@@ -129,6 +129,10 @@ test('Arabic setup with a passkey, survives restart, audit log records it (Phase
   await expect(page.getByRole('heading', { name: 'قائمة التحقق الأمنية' })).toBeVisible();
   if (process.env.HIRZ_E2E_SCREENSHOTS)
     await page.screenshot({ path: 'test-results/checklist-ar.png', fullPage: false });
+  await page.getByRole('link', { name: 'الإشعارات', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'الإشعارات', exact: true })).toBeVisible();
+  if (process.env.HIRZ_E2E_SCREENSHOTS)
+    await page.screenshot({ path: 'test-results/notifications-ar.png', fullPage: false });
   expect(violations).toEqual([]);
 });
 
@@ -255,6 +259,19 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await expect(page.locator('[data-item="router_password"]')).toHaveAttribute('data-state', 'done');
   // The vault import already ticked "Use a password manager".
   await expect(page.locator('[data-item="password_manager"]')).toContainText('Detected by Hirz');
+
+  // Notifications (Phase 1 step 7): unavailable until an admin enables a channel type.
+  await page.getByRole('link', { name: 'Notifications', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
+  await expect(page.getByText('No notification channel is turned on yet.', { exact: false })).toBeVisible();
+  await page.getByRole('link', { name: 'Privacy & providers', exact: true }).first().click();
+  const ntfySwitch = page.getByRole('switch', { name: 'ntfy' });
+  await ntfySwitch.click();
+  await expect(ntfySwitch).toBeChecked();
+  await page.getByRole('link', { name: 'Notifications', exact: true }).click();
+  await page.getByLabel('Topic').fill('hirz_e2e_topic');
+  await page.getByRole('button', { name: 'Add channel' }).click();
+  await expect(page.locator('[data-channel="ntfy"]')).toContainText('ntfy.sh/hirz_e2e_topic');
   expect(violations).toEqual([]);
 });
 

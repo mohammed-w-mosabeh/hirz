@@ -25,33 +25,35 @@ Living document; extended every phase as features add assets and boundaries.
 
 ## STRIDE
 
-| Threat                     | Example                                        | Mitigation (status)                                                                                                               |
-| -------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **S**poofing               | Credential stuffing on password login          | TOTP mandatory with password; progressive backoff; rate limits (P0)                                                               |
-|                            | Phishing of sign-in                            | Passkeys (origin-bound) default (P0)                                                                                              |
-|                            | Hijack of a fresh, exposed instance            | One-time setup code from server logs (ADR 0007, P0)                                                                               |
-| **T**ampering              | Edit audit log in stolen/modified DB           | Hash chain verification surfaced in UI; triggers (P0)                                                                             |
-|                            | Ciphertext row swap                            | AAD binds ciphertext to table/column/row (P0)                                                                                     |
-|                            | CSRF                                           | Origin check + synchronizer token + JSON-only (ADR 0002, P0)                                                                      |
-| **R**epudiation            | "I didn't change that"                         | Append-only audit for setup, auth, credential changes (P0)                                                                        |
-| **I**nformation disclosure | **Stolen DB file**                             | Without the master key: sensitive columns, TOTP secrets unreadable; password hashes Argon2id; sessions hashed (P0)                |
-|                            | Secrets in logs                                | Pino redaction + leak tests over logs and DB rows (P0)                                                                            |
-|                            | XSS → data theft                               | Strict CSP, Trusted Types, no HTML sinks, no third-party scripts (P0)                                                             |
-|                            | Server learns vault passwords                  | Client-side parsing, derived facts only, payload-leak tests (P1)                                                                  |
-|                            | SSRF to LAN / cloud metadata                   | One egress module; IP checked at connect time (no DNS rebinding); no redirects; SSRF tests (P1)                                   |
-|                            | Provider API key / bot token leaks             | Encrypted (settings key, AAD per provider), write-only API; errors/logs name host only (P1)                                       |
-|                            | Data sent without consent                      | Every provider off by default; Privacy page shows what each receives; demo mode blocks all (P1)                                   |
-|                            | Monitored emails leak from DB/logs/jobs        | Encrypted with user DEK, per-user blind index; jobs carry ids only; leak test over DB+logs (P1)                                   |
-|                            | Cross-user access to identities/breaches       | Every query scoped to the session user; non-owner gets not_found; isolation test (P1)                                             |
-|                            | Hostile provider response                      | Zod-validated, size-capped; HTML stripped server-side, UI renders text only (P1)                                                  |
-|                            | Server or DB thief learns vault passwords      | Parsing + analysis in a browser worker; strict payload schema (96-bit tags, enums); e2e request capture + DB/log leak tests (P1)  |
-|                            | Offline guessing of reuse tags from DB         | Tags keyed by a random Client Secret the server never holds; only AES-GCM wraps under passkey PRF / Argon2id passphrase (P1)      |
-|                            | PRF output leaking to the server               | PRF evaluated with a local-only WebAuthn call; never part of a server ceremony (ADR 0012, P1)                                     |
-|                            | Malicious dataset update (2FA/passkeys)        | Known fields only; links kept only as https URLs ≤ 500 chars; entry cap; previous copy kept on empty/broken data; fuzz tests (P1) |
-|                            | Phone numbers, notes, recovery-code location   | Phones encrypted (DEK) and never sent to providers; notes + code location encrypted together with AAD per account row (P1)        |
-| **D**enial of service      | Auth endpoint flooding                         | Rate limiting, Argon2 cost bounded for Pi 4 (P0)                                                                                  |
-| **E**levation of privilege | Non-admin reaches admin routes                 | Policy per route, enforced before validation, authz matrix test (P0)                                                              |
-|                            | Malicious household admin reads member secrets | Admin sees summaries only; HRK wrapped per member (P2)                                                                            |
+| Threat                     | Example                                        | Mitigation (status)                                                                                                                   |
+| -------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| **S**poofing               | Credential stuffing on password login          | TOTP mandatory with password; progressive backoff; rate limits (P0)                                                                   |
+|                            | Phishing of sign-in                            | Passkeys (origin-bound) default (P0)                                                                                                  |
+|                            | Hijack of a fresh, exposed instance            | One-time setup code from server logs (ADR 0007, P0)                                                                                   |
+| **T**ampering              | Edit audit log in stolen/modified DB           | Hash chain verification surfaced in UI; triggers (P0)                                                                                 |
+|                            | Ciphertext row swap                            | AAD binds ciphertext to table/column/row (P0)                                                                                         |
+|                            | CSRF                                           | Origin check + synchronizer token + JSON-only (ADR 0002, P0)                                                                          |
+| **R**epudiation            | "I didn't change that"                         | Append-only audit for setup, auth, credential changes (P0)                                                                            |
+| **I**nformation disclosure | **Stolen DB file**                             | Without the master key: sensitive columns, TOTP secrets unreadable; password hashes Argon2id; sessions hashed (P0)                    |
+|                            | Secrets in logs                                | Pino redaction + leak tests over logs and DB rows (P0)                                                                                |
+|                            | XSS → data theft                               | Strict CSP, Trusted Types, no HTML sinks, no third-party scripts (P0)                                                                 |
+|                            | Server learns vault passwords                  | Client-side parsing, derived facts only, payload-leak tests (P1)                                                                      |
+|                            | SSRF to LAN / cloud metadata                   | One egress module; IP checked at connect time (no DNS rebinding); no redirects; SSRF tests (P1)                                       |
+|                            | Provider API key / bot token leaks             | Encrypted (settings key, AAD per provider), write-only API; errors/logs name host only (P1)                                           |
+|                            | Data sent without consent                      | Every provider off by default; Privacy page shows what each receives; demo mode blocks all (P1)                                       |
+|                            | Monitored emails leak from DB/logs/jobs        | Encrypted with user DEK, per-user blind index; jobs carry ids only; leak test over DB+logs (P1)                                       |
+|                            | Cross-user access to identities/breaches       | Every query scoped to the session user; non-owner gets not_found; isolation test (P1)                                                 |
+|                            | Hostile provider response                      | Zod-validated, size-capped; HTML stripped server-side, UI renders text only (P1)                                                      |
+|                            | Server or DB thief learns vault passwords      | Parsing + analysis in a browser worker; strict payload schema (96-bit tags, enums); e2e request capture + DB/log leak tests (P1)      |
+|                            | Offline guessing of reuse tags from DB         | Tags keyed by a random Client Secret the server never holds; only AES-GCM wraps under passkey PRF / Argon2id passphrase (P1)          |
+|                            | PRF output leaking to the server               | PRF evaluated with a local-only WebAuthn call; never part of a server ceremony (ADR 0012, P1)                                         |
+|                            | Malicious dataset update (2FA/passkeys)        | Known fields only; links kept only as https URLs ≤ 500 chars; entry cap; previous copy kept on empty/broken data; fuzz tests (P1)     |
+|                            | Phone numbers, notes, recovery-code location   | Phones encrypted (DEK) and never sent to providers; notes + code location encrypted together with AAD per account row (P1)            |
+|                            | Alerts reveal which services a user has        | Channels default to minimal text (no site or breach names); full detail is opt-in per channel; never emails or secrets (ADR 0016, P1) |
+|                            | Notification tokens / webhook secrets leak     | Encrypted with the user DEK; write-only API; egress errors name host only; leak tests over DB, logs and API (P1)                      |
+| **D**enial of service      | Auth endpoint flooding                         | Rate limiting, Argon2 cost bounded for Pi 4 (P0)                                                                                      |
+| **E**levation of privilege | Non-admin reaches admin routes                 | Policy per route, enforced before validation, authz matrix test (P0)                                                                  |
+|                            | Malicious household admin reads member secrets | Admin sees summaries only; HRK wrapped per member (P2)                                                                                |
 
 ## Abuse cases to revisit
 
