@@ -174,6 +174,24 @@ describe('identity rules', () => {
   });
 });
 
+describe('checklist rule', () => {
+  const items = [
+    { key: 'a', weight: 3, applicable: true, state: 'todo' as const },
+    { key: 'b', weight: 2, applicable: true, state: 'done' as const },
+    { key: 'c', weight: 1, applicable: true, state: 'na' as const },
+    { key: 'd', weight: 3, applicable: false, state: 'todo' as const },
+  ];
+  it('flags applicable todo items only once the checklist has answers', () => {
+    expect(kinds(facts({ checklist: { answered: false, items } }))).toEqual([]);
+    expect(pillarCaps(facts({ checklist: { answered: false, items } })).checklist).toBe(0);
+    const f = facts({ checklist: { answered: true, items } });
+    expect(deriveFindings(f).map((x) => [x.kind, x.subjectId, x.severity])).toEqual([
+      ['checklist_item', 'a', 1],
+    ]);
+    expect(pillarCaps(f).checklist).toBeCloseTo(5 / 3);
+  });
+});
+
 describe('golden scenario', () => {
   it('produces stable findings, caps and score', async () => {
     const f = facts({

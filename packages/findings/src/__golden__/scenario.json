@@ -71,7 +71,8 @@
   "passwords": 6,
   "twofa": 6,
   "critical": 3,
-  "identity": 2
+  "identity": 2,
+  "checklist": 0
  },
  "result": {
   "total": 22.78,

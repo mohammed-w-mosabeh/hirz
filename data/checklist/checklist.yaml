@@ -1,0 +1,203 @@
+# Keys and metadata only; text lives in the i18n catalogs. See README.md (attribution, fields).
+sections:
+  [authentication, browsing, email, messaging, social, networks, mobile, computers, finance, human, physical]
+items:
+  - key: password_manager
+    section: authentication
+    priority: essential
+    effortMinutes: 30
+    auto: vault_imported
+  - key: unique_passwords
+    section: authentication
+    priority: essential
+    effortMinutes: 60
+    auto: unique_passwords
+  - key: strong_passwords
+    section: authentication
+    priority: essential
+    effortMinutes: 30
+  - key: twofa_important
+    section: authentication
+    priority: essential
+    effortMinutes: 20
+    auto: twofa_critical
+  - key: passkeys_critical
+    section: authentication
+    priority: optional
+    effortMinutes: 20
+    auto: phishing_resistant_critical
+  - key: recovery_codes_offline
+    section: authentication
+    priority: essential
+    effortMinutes: 15
+    auto: recovery_codes_critical
+  - key: breach_alerts
+    section: authentication
+    priority: essential
+    effortMinutes: 5
+    auto: breach_monitoring
+  - key: security_key_backup
+    section: authentication
+    priority: advanced
+    effortMinutes: 30
+  - key: browser_updated
+    section: browsing
+    priority: essential
+    effortMinutes: 5
+  - key: extensions_review
+    section: browsing
+    priority: essential
+    effortMinutes: 10
+  - key: https_only
+    section: browsing
+    priority: optional
+    effortMinutes: 5
+  - key: tracker_blocking
+    section: browsing
+    priority: optional
+    effortMinutes: 10
+  - key: encrypted_dns
+    section: browsing
+    priority: advanced
+    effortMinutes: 15
+  - key: email_rules_check
+    section: email
+    priority: essential
+    effortMinutes: 10
+  - key: email_aliases
+    section: email
+    priority: optional
+    effortMinutes: 20
+  - key: email_separate_critical
+    section: email
+    priority: advanced
+    effortMinutes: 45
+  - key: e2e_messaging
+    section: messaging
+    priority: essential
+    effortMinutes: 10
+  - key: messaging_pin
+    section: messaging
+    priority: essential
+    effortMinutes: 5
+  - key: disappearing_messages
+    section: messaging
+    priority: optional
+    effortMinutes: 5
+  - key: safety_numbers
+    section: messaging
+    priority: advanced
+    effortMinutes: 15
+  - key: social_privacy
+    section: social
+    priority: essential
+    effortMinutes: 20
+  - key: social_location
+    section: social
+    priority: optional
+    effortMinutes: 10
+  - key: social_old_posts
+    section: social
+    priority: advanced
+    effortMinutes: 30
+  - key: router_password
+    section: networks
+    priority: essential
+    effortMinutes: 10
+  - key: router_updates
+    section: networks
+    priority: essential
+    effortMinutes: 15
+  - key: wifi_encryption
+    section: networks
+    priority: essential
+    effortMinutes: 10
+  - key: wps_upnp_off
+    section: networks
+    priority: optional
+    effortMinutes: 10
+  - key: guest_network
+    section: networks
+    priority: optional
+    effortMinutes: 20
+  - key: vpn_public
+    section: networks
+    priority: optional
+    effortMinutes: 15
+  - key: phone_lock
+    section: mobile
+    priority: essential
+    effortMinutes: 5
+  - key: phone_updates
+    section: mobile
+    priority: essential
+    effortMinutes: 10
+  - key: app_permissions
+    section: mobile
+    priority: essential
+    effortMinutes: 15
+  - key: carrier_lock
+    section: mobile
+    priority: essential
+    effortMinutes: 15
+    auto: carrier_lock
+  - key: sim_pin
+    section: mobile
+    priority: optional
+    effortMinutes: 5
+  - key: lockdown_mode
+    section: mobile
+    priority: advanced
+    effortMinutes: 10
+  - key: os_updates
+    section: computers
+    priority: essential
+    effortMinutes: 10
+  - key: disk_encryption
+    section: computers
+    priority: essential
+    effortMinutes: 30
+  - key: backups
+    section: computers
+    priority: essential
+    effortMinutes: 30
+  - key: firewall
+    section: computers
+    priority: optional
+    effortMinutes: 5
+  - key: standard_user
+    section: computers
+    priority: optional
+    effortMinutes: 20
+  - key: bank_alerts
+    section: finance
+    priority: essential
+    effortMinutes: 10
+  - key: credit_freeze
+    section: finance
+    priority: optional
+    effortMinutes: 30
+  - key: virtual_cards
+    section: finance
+    priority: advanced
+    effortMinutes: 15
+  - key: verify_requests
+    section: human
+    priority: essential
+    effortMinutes: 5
+  - key: family_codeword
+    section: human
+    priority: optional
+    effortMinutes: 10
+  - key: shred_documents
+    section: physical
+    priority: optional
+    effortMinutes: 15
+  - key: privacy_screen
+    section: physical
+    priority: advanced
+    effortMinutes: 10
+  - key: device_unattended
+    section: physical
+    priority: advanced
+    effortMinutes: 5

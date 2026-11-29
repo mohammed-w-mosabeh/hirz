@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter, Outlet, redirect } from '@t
 import { AppShell } from './components/AppShell.tsx';
 import { AccountsPage } from './features/accounts/AccountsPage.tsx';
 import { FindingsPage } from './features/findings/FindingsPage.tsx';
+import { ChecklistPage } from './features/checklist/ChecklistPage.tsx';
 import { AuditPage } from './features/admin/AuditPage.tsx';
 import { JobsPage } from './features/admin/JobsPage.tsx';
 import { IdentitiesPage } from './features/identities/IdentitiesPage.tsx';
@@ -98,6 +99,12 @@ const findingsRoute = createRoute({
   component: FindingsPage,
 });
 
+const checklistRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/checklist',
+  component: ChecklistPage,
+});
+
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
@@ -107,6 +114,7 @@ const routeTree = rootRoute.addChildren([
     identitiesRoute,
     accountsRoute,
     findingsRoute,
+    checklistRoute,
     settingsRoute,
     privacyRoute,
     auditRoute,

@@ -20,6 +20,8 @@ import { DatasetSync } from './accounts/dataset-sync.ts';
 import { loadTierTable } from './accounts/tiers.ts';
 import { BreachService } from './breaches/service.ts';
 import { FindingsService } from './findings/service.ts';
+import { loadChecklist, type CatalogItem } from './checklist/catalog.ts';
+import { ChecklistRepo } from './repos/checklist.ts';
 import { WeekService } from './findings/week.ts';
 import { loadPlaybooks, type Playbook } from './breaches/playbooks.ts';
 import { Egress } from './egress/egress.ts';
@@ -60,6 +62,8 @@ export interface AppContext {
   accountService: AccountService;
   datasetSync: DatasetSync;
   findings: FindingsRepo;
+  checklist: ChecklistRepo;
+  checklistCatalog: readonly CatalogItem[];
   findingsService: FindingsService;
   weekService: WeekService;
   jobs: JobQueue;
@@ -152,6 +156,8 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       accountService: undefined as unknown as AccountService,
       datasetSync: undefined as unknown as DatasetSync,
       findings: new FindingsRepo(h),
+      checklist: new ChecklistRepo(h),
+      checklistCatalog: loadChecklist(),
       findingsService: undefined as unknown as FindingsService,
       weekService: undefined as unknown as WeekService,
       jobs,
@@ -206,6 +212,8 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       identities,
       users,
       playbooks,
+      checklist: ctx.checklist,
+      catalog: ctx.checklistCatalog,
     });
     ctx.weekService = new WeekService(ctx.findingsService);
     ctx.breachService = new BreachService({

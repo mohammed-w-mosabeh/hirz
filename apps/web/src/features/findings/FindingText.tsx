@@ -7,7 +7,12 @@ import { keys } from '../../lib/queries.ts';
 export function useSubjectName() {
   const { t } = useTranslation();
   // First-strong isolates keep a Latin domain from reordering the Arabic sentence around it.
-  return (f: Finding) => `\u2068${f.subject.label ?? f.subject.domain ?? t('findings.unknownSubject')}\u2069`;
+  return (f: Finding) =>
+    `\u2068${
+      f.kind === 'checklist_item'
+        ? t(`checklist.items.${f.subject.id}.title`)
+        : (f.subject.label ?? f.subject.domain ?? t('findings.unknownSubject'))
+    }\u2069`;
 }
 
 /** "What happened" headline. */
@@ -27,7 +32,9 @@ export function FindingBody({ f }: { f: Finding }) {
       <p className="text-fg-muted">{t(`findings.kind.${f.kind}.why`)}</p>
       <p>
         <span className="font-medium">{t('findings.howToFix')} </span>
-        {t(`findings.kind.${f.kind}.fix`)}
+        {f.kind === 'checklist_item'
+          ? t(`checklist.items.${f.subject.id}.details`)
+          : t(`findings.kind.${f.kind}.fix`)}
       </p>
       {f.fixUrl && (
         <a className="underline" href={f.fixUrl} target="_blank" rel="noreferrer noopener">
@@ -43,8 +50,8 @@ export function useRefreshProgress() {
   const qc = useQueryClient();
   return () =>
     Promise.all(
-      [keys.findings, keys.score, keys.week, keys.activity, keys.history, keys.breaches].map((k) =>
-        qc.invalidateQueries({ queryKey: k }),
+      [keys.findings, keys.score, keys.week, keys.activity, keys.history, keys.breaches, keys.checklist].map(
+        (k) => qc.invalidateQueries({ queryKey: k }),
       ),
     );
 }

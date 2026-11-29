@@ -1,8 +1,11 @@
 import { newId } from '@hirz/db';
 import { deriveFindings, findingKey, pillarCaps, type DerivedFinding, type Facts } from '@hirz/findings';
 import { explain, KINDS, score, type Candidate, type ScoringInput } from '@hirz/scoring';
-import type { Account, Finding, FindingKind, Score, Tier } from '@hirz/shared';
-import type { AccountService } from '../accounts/service.ts';
+import type { Account, Checklist, Finding, FindingKind, Score, Tier } from '@hirz/shared';
+import { carrierLocked, type AccountService } from '../accounts/service.ts';
+import { autoChecks } from '../checklist/auto.ts';
+import type { CatalogItem } from '../checklist/catalog.ts';
+import type { ChecklistRepo } from '../repos/checklist.ts';
 import type { ServiceBreachMatch, NewBreach } from '../breaches/match.ts';
 import { planFor, type Playbook } from '../breaches/playbooks.ts';
 import type { JobHandler, Schedule } from '../jobs/worker.ts';
@@ -28,6 +31,8 @@ export interface FindingsServiceDeps {
   identities: IdentitiesRepo;
   users: UsersRepo;
   playbooks: Playbook[];
+  checklist: ChecklistRepo;
+  catalog: readonly CatalogItem[];
 }
 
 export interface Evaluation {
@@ -35,6 +40,7 @@ export interface Evaluation {
   input: ScoringInput;
   accounts: Map<string, Account>;
   breaches: Map<string, BreachRow>;
+  checklist: Checklist;
 }
 
 /** Findings lifecycle, score and snapshots (ADR 0014). */
@@ -60,9 +66,19 @@ export class FindingsService {
   private async gather(user: User, now: number) {
     const { accounts } = await this.d.accounts.list(user, { withPrivate: false });
     const { merged } = await this.d.vault.mergedEntries(user.id);
-    const importedAt = new Map((await this.d.vault.imports(user.id)).map((i) => [i.id, i.importedAt]));
     const identities = await this.d.identities.forUser(user.id);
     const links = await this.d.identities.breachesForUser(user.id);
+    const imports = await this.d.vault.imports(user.id);
+    const importedAt = new Map(imports.map((i) => [i.id, i.importedAt]));
+    const checklist = await this.checklistView(user, {
+      imports: imports.length,
+      reuseGroups: merged.map((e) => e.reuseGroup),
+      criticalAccounts: accounts
+        .filter((a) => a.status === 'active' && a.tier === 'critical')
+        .map((a) => ({ methods: a.effectiveMethods, codesStored: a.recovery.codesStored })),
+      monitoredEmails: identities.filter((i) => i.type === 'email' && i.monitor).length,
+      phoneIds: identities.filter((i) => i.type === 'phone').map((i) => i.id),
+    });
     const facts: Facts = {
       now,
       accounts: accounts.map((a) => ({
@@ -88,6 +104,15 @@ export class FindingsService {
         importedAt: importedAt.get(e.importId) ?? now,
       })),
       monitoredIdentities: identities.filter((i) => i.type === 'email' && i.monitor).length,
+      checklist: {
+        answered: checklist.answered,
+        items: checklist.view.items.map((i) => ({
+          key: i.key,
+          weight: i.weight,
+          applicable: i.applicable,
+          state: i.state,
+        })),
+      },
       breachLinks: links.map(({ link, breach }) => ({
         id: link.id,
         status: link.status,
@@ -98,6 +123,7 @@ export class FindingsService {
     };
     return {
       facts,
+      checklist: checklist.view,
       accounts: new Map(accounts.map((a) => [a.id, a])),
       breaches: new Map(links.map(({ link, breach }) => [link.id, breach])),
     };
@@ -208,7 +234,7 @@ export class FindingsService {
         pillarsJson: Object.fromEntries(s.pillars.map((p) => [p.pillar, p.score])),
         createdAt: now,
       });
-      return { rows, input, accounts: g.accounts, breaches: g.breaches };
+      return { rows, input, accounts: g.accounts, breaches: g.breaches, checklist: g.checklist };
     });
   }
 
@@ -216,7 +242,49 @@ export class FindingsService {
     return { ...score(ev.input), profile: ev.input.profile };
   }
 
+  /** Checklist with profile filtering and auto-checks applied (ADR 0015). */
+  private async checklistView(
+    user: User,
+    f: Omit<Parameters<typeof autoChecks>[0], 'carrierLocked'>,
+  ): Promise<{ view: Checklist; answered: boolean }> {
+    const auto = autoChecks({ ...f, carrierLocked: carrierLocked(user) });
+    const progress = await this.d.checklist.forUser(user.id);
+    const profile = user.threatProfile as Checklist['profile'];
+    const items = this.d.catalog.map((c) => {
+      const autoDone = c.auto !== null && auto[c.auto];
+      return {
+        key: c.key,
+        section: c.section,
+        priority: c.priority,
+        weight: c.weight,
+        effortMinutes: c.effortMinutes,
+        applicable: c.profiles.includes(profile),
+        state: autoDone ? ('done' as const) : (progress.get(c.key)?.state ?? 'todo'),
+        autoDone,
+        auto: c.auto,
+      };
+    });
+    const applicable = items.filter((i) => i.applicable && i.state !== 'na');
+    return {
+      view: {
+        profile,
+        items,
+        progress: {
+          done: applicable.filter((i) => i.state === 'done').length,
+          applicable: applicable.length,
+        },
+      },
+      // Only the user's own answers mean "the checklist has data": an auto-tick from an import must not
+      // pull a never-opened checklist (mostly to-do) into the score.
+      answered: items.some((i) => i.applicable && progress.has(i.key)),
+    };
+  }
+
   effortFor(ev: Evaluation, row: FindingRow): number {
+    if (row.kind === 'checklist_item') {
+      const item = this.d.catalog.find((c) => c.key === row.subjectId);
+      if (item) return item.effortMinutes;
+    }
     if (row.kind === 'breach_unresolved') {
       const b = ev.breaches.get(row.subjectId);
       const p = b ? planFor(this.d.playbooks, b)[0] : undefined;
@@ -293,6 +361,12 @@ export class FindingsService {
           ? { status, snoozedUntil: now + snoozeDays * DAY }
           : { status, resolvedBy: null, resolvedAt: null, snoozedUntil: null };
     await this.d.repo.update(row.id, patch);
+    if (row.kind === 'checklist_item') {
+      // The finding mirrors the checklist answer: fixed = done, ignored = not applicable.
+      const state =
+        status === 'resolved' ? 'done' : status === 'ignored' ? 'na' : status === 'open' ? 'todo' : null;
+      if (state) await this.d.checklist.set(user.id, row.subjectId, state, now);
+    }
     if (row.kind === 'breach_unresolved' && (status === 'resolved' || status === 'open')) {
       const link = await this.d.identities.linkOwnedBy(user.id, row.subjectId);
       if (link) await this.d.identities.setLinkStatus(link, status === 'resolved' ? 'resolved' : 'open', now);

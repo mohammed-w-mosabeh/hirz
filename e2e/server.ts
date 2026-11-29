@@ -37,7 +37,8 @@ export async function startServer(dataDir = mkdtempSync(join(tmpdir(), 'hirz-e2e
     });
     proc.stdout!.on('data', (d) => logs.push(String(d)));
     proc.stderr!.on('data', (d) => logs.push(String(d)));
-    for (let i = 0; i < 100; i++) {
+    // Up to 30 s: busy CI runners (and Argon2 at boot) can be slow.
+    for (let i = 0; i < 300; i++) {
       try {
         if ((await fetch(`${url}/api/v1/health`)).ok) return;
       } catch {

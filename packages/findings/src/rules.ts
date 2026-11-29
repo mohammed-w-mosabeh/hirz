@@ -59,8 +59,18 @@ export interface BreachLinkFact {
   changedAt: number;
 }
 
+/** One checklist item after profile filtering and auto-checks (ADR 0015). */
+export interface ChecklistFact {
+  key: string;
+  weight: number;
+  applicable: boolean;
+  state: 'todo' | 'done' | 'na';
+}
+
 export interface Facts {
   now: number;
+  /** Absent or `answered: false` → the Checklist pillar has no data yet. */
+  checklist?: { answered: boolean; items: readonly ChecklistFact[] };
   staleMonths?: number;
   accounts: readonly AccountFact[];
   entries: readonly EntryFact[];
@@ -208,6 +218,22 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       factsAt: b.changedAt,
     });
   }
+
+  // ---- Checklist ----
+  if (facts.checklist?.answered) {
+    for (const item of facts.checklist.items) {
+      if (!item.applicable || item.state !== 'todo') continue;
+      add({
+        kind: 'checklist_item',
+        severity: Math.round((item.weight / 3) * 1000) / 1000,
+        tier: 'normal',
+        subjectType: 'checklist_item',
+        subjectId: item.key,
+        details: {},
+        factsAt: 0,
+      });
+    }
+  }
   return [...out.values()].sort((x, y) => findingKey(x).localeCompare(findingKey(y)));
 }
 
@@ -229,5 +255,10 @@ export function pillarCaps(
   const identity =
     facts.monitoredIdentities * TIER_MULTIPLIER.high +
     serviceBreachedTiers.reduce((s, t) => s + TIER_MULTIPLIER[t], 0);
-  return { passwords, twofa, critical, identity };
+  const checklist = facts.checklist?.answered
+    ? facts.checklist.items
+        .filter((i) => i.applicable && i.state !== 'na')
+        .reduce((s, i) => s + i.weight / 3, 0)
+    : 0;
+  return { passwords, twofa, critical, identity, checklist };
 }

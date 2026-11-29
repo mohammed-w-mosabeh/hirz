@@ -125,6 +125,10 @@ test('Arabic setup with a passkey, survives restart, audit log records it (Phase
   await expect(page.getByTestId('score-total')).toContainText('من 100');
   if (process.env.HIRZ_E2E_SCREENSHOTS)
     await page.screenshot({ path: 'test-results/dashboard-ar.png', fullPage: true });
+  await page.getByRole('link', { name: 'قائمة التحقق', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'قائمة التحقق الأمنية' })).toBeVisible();
+  if (process.env.HIRZ_E2E_SCREENSHOTS)
+    await page.screenshot({ path: 'test-results/checklist-ar.png', fullPage: false });
   expect(violations).toEqual([]);
 });
 
@@ -239,6 +243,18 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await page.getByRole('link', { name: 'Findings', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Findings', exact: true })).toBeVisible();
   await expect(page.locator('[data-finding]').first()).toBeVisible();
+
+  // Checklist and threat profiles (Phase 1 step 6).
+  await page.getByRole('link', { name: 'Checklist', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Security checklist' })).toBeVisible();
+  await expect(page.locator('[data-item="firewall"]')).toHaveCount(0); // Recommended: not Everyday
+  await page.getByRole('radio', { name: /Elevated/ }).click(); // controlled: updates after the server confirms
+  await expect(page.getByRole('radio', { name: /Elevated/ })).toBeChecked();
+  await expect(page.locator('[data-item="firewall"]')).toBeVisible();
+  await page.getByRole('checkbox', { name: 'Change your router’s admin password' }).click();
+  await expect(page.locator('[data-item="router_password"]')).toHaveAttribute('data-state', 'done');
+  // The vault import already ticked "Use a password manager".
+  await expect(page.locator('[data-item="password_manager"]')).toContainText('Detected by Hirz');
   expect(violations).toEqual([]);
 });
 

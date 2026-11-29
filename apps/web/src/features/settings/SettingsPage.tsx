@@ -16,6 +16,7 @@ import { Field } from '../../components/ui/field.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { Select } from '../../components/ui/select.tsx';
 import { TotpEnrollment } from '../auth/TotpEnrollment.tsx';
+import { ProfilePicker } from '../checklist/ProfilePicker.tsx';
 import { ReauthPanel } from './ReauthPanel.tsx';
 
 export function SettingsPage() {
@@ -125,6 +126,10 @@ export function SettingsPage() {
             </Select>
           </Field>
         </div>
+      </Card>
+
+      <Card>
+        <ProfilePicker />
       </Card>
 
       <Card className="space-y-4">

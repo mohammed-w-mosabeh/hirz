@@ -411,3 +411,18 @@ export const scoreSnapshots = pgTable(
   },
   (t) => [uniqueIndex('score_snapshots_uq').on(t.ownerType, t.ownerId, t.date)],
 );
+
+/** Checklist answers (ADR 0015). Items live in data/checklist/checklist.yaml. */
+export const checklistProgress = pgTable(
+  'checklist_progress',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    itemKey: text('item_key').notNull(),
+    state: text('state', { enum: ['todo', 'done', 'na'] }).notNull(),
+    updatedAt: ts('updated_at').notNull(),
+  },
+  (t) => [uniqueIndex('checklist_progress_uq').on(t.userId, t.itemKey)],
+);

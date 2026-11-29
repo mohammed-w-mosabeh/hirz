@@ -7,6 +7,13 @@ versioning: SemVer.
 
 ### Added
 
+- Security checklist (ADR 0015): 48 items in 11 sections adapted from Lissy93's Personal Security
+  Checklist (attributed; CC BY 4.0 / MIT), en + ar, with priorities, weights and profile
+  applicability in `data/checklist/checklist.yaml`; seven automatic checks from Hirz's own data;
+  "doesn't apply to me"; each open item is a `checklist_item` finding feeding the Checklist pillar.
+- Threat profiles (Everyday, Elevated, High-risk) selectable on the Checklist page and in Settings;
+  they change applicable items and pillar weights.
+
 - Findings engine (`@hirz/findings`, ADR 0014): 15 finding kinds across passwords (breached, reused,
   weak, insecure URL, stale, changed since the site's breach), 2FA coverage (missing, weak, passkey
   unused), critical accounts (the hardening checklist) and identity exposure (unresolved breaches,

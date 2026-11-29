@@ -730,6 +730,12 @@
         "why": "A service you use was breached. Your details may be in it, even before your email shows up in a search.",
         "fix": "Change the password, sign out other sessions and check the account’s 2FA settings.",
         "short": "Service you use was breached"
+      },
+      "checklist_item": {
+        "title": "Checklist: {name}",
+        "why": "This step applies to your threat profile and isn’t done yet.",
+        "fix": "See the checklist.",
+        "short": "Checklist item"
       }
     }
   },
@@ -771,5 +777,246 @@
     "actions": "{count, plural, =0 {no actions} one {# action} other {# actions}}",
     "historyEmpty": "Your score history builds up day by day.",
     "historyLabel": "Score went from {from} to {to}"
+  },
+  "checklist": {
+    "title": "Security checklist",
+    "intro": "Practical steps beyond your accounts. Items depend on your threat profile; some are ticked automatically from what Hirz already knows.",
+    "progress": "{done} of {total} done",
+    "showOther": "{count, plural, one {Show # item for other profiles} other {Show # items for other profiles}}",
+    "hideOther": "Hide items for other profiles",
+    "autoDone": "Detected by Hirz",
+    "notForProfile": "Not part of your profile",
+    "notApplicable": "Doesn’t apply to me",
+    "applies": "Applies to me",
+    "attribution": "Adapted from",
+    "adapted": "Selected, reworded and translated by Hirz.",
+    "priority": {
+      "essential": "Essential",
+      "optional": "Recommended",
+      "advanced": "Advanced"
+    },
+    "section": {
+      "authentication": "Passwords & sign-in",
+      "browsing": "Web browsing",
+      "email": "Email",
+      "messaging": "Messaging",
+      "social": "Social media",
+      "networks": "Home network",
+      "mobile": "Phones",
+      "computers": "Computers",
+      "finance": "Money",
+      "human": "Scams & people",
+      "physical": "Physical security"
+    },
+    "items": {
+      "password_manager": {
+        "title": "Use a password manager",
+        "details": "Let it create and remember a different password for every site. Hirz ticks this once you import a vault."
+      },
+      "unique_passwords": {
+        "title": "Use a unique password for every account",
+        "details": "Reused passwords turn one breach into many. Hirz ticks this when your imports show no reuse."
+      },
+      "strong_passwords": {
+        "title": "Use long, random passwords",
+        "details": "Aim for 16+ random characters, or a passphrase of several random words."
+      },
+      "twofa_important": {
+        "title": "Turn on two-factor authentication for important accounts",
+        "details": "Start with email, password manager, banking and cloud storage. Hirz ticks this when all your critical accounts have it."
+      },
+      "passkeys_critical": {
+        "title": "Use passkeys or security keys on critical accounts",
+        "details": "They can’t be phished. Hirz ticks this when every critical account has one."
+      },
+      "recovery_codes_offline": {
+        "title": "Keep recovery codes offline",
+        "details": "Print or write down recovery codes for critical accounts and store them safely."
+      },
+      "breach_alerts": {
+        "title": "Get alerts when your email appears in a breach",
+        "details": "Add your email addresses on the Identities page."
+      },
+      "security_key_backup": {
+        "title": "Own two security keys and register both",
+        "details": "Keep one with you and one somewhere safe, so losing one doesn’t lock you out."
+      },
+      "browser_updated": {
+        "title": "Keep your browser up to date",
+        "details": "Turn on automatic updates and restart the browser when asked."
+      },
+      "extensions_review": {
+        "title": "Remove browser extensions you don’t need",
+        "details": "Extensions can read every page you visit. Keep only ones you trust and use."
+      },
+      "https_only": {
+        "title": "Turn on HTTPS-only mode",
+        "details": "Your browser then warns before loading any page without encryption."
+      },
+      "tracker_blocking": {
+        "title": "Block trackers and third-party cookies",
+        "details": "Use your browser’s strict tracking protection or a reputable content blocker."
+      },
+      "encrypted_dns": {
+        "title": "Use encrypted DNS",
+        "details": "Turn on DNS over HTTPS so your network can’t see or alter the sites you look up."
+      },
+      "email_rules_check": {
+        "title": "Check your mailbox’s forwarding rules and connected apps",
+        "details": "Attackers add hidden forwarding to read your mail. Remove anything you don’t recognise."
+      },
+      "email_aliases": {
+        "title": "Use email aliases for sign-ups",
+        "details": "An alias per site limits spam and shows who leaked your address."
+      },
+      "email_separate_critical": {
+        "title": "Use a separate, unpublished email for critical accounts",
+        "details": "An address nobody knows is much harder to target with phishing or resets."
+      },
+      "e2e_messaging": {
+        "title": "Use end-to-end encrypted messaging",
+        "details": "Prefer apps such as Signal for private conversations."
+      },
+      "messaging_pin": {
+        "title": "Set a PIN or two-step verification in your messaging apps",
+        "details": "It stops someone re-registering your number on their phone."
+      },
+      "disappearing_messages": {
+        "title": "Use disappearing messages for sensitive chats",
+        "details": "Less stored history means less to expose if a phone is lost or seized."
+      },
+      "safety_numbers": {
+        "title": "Verify safety numbers with important contacts",
+        "details": "Compare them in person or over a call to rule out impersonation."
+      },
+      "social_privacy": {
+        "title": "Review privacy settings on your social accounts",
+        "details": "Limit who can see your posts, friends list, email and phone number."
+      },
+      "social_location": {
+        "title": "Don’t share your live location",
+        "details": "Turn off location in posts and strip location data from photos before sharing."
+      },
+      "social_old_posts": {
+        "title": "Limit old posts and remove personal details",
+        "details": "Old posts often reveal your address, routine or answers to security questions."
+      },
+      "router_password": {
+        "title": "Change your router’s admin password",
+        "details": "Default passwords are published online."
+      },
+      "router_updates": {
+        "title": "Keep your router’s firmware updated",
+        "details": "Turn on automatic updates or check for them every few months."
+      },
+      "wifi_encryption": {
+        "title": "Use WPA2 or WPA3 with a strong Wi-Fi password",
+        "details": "Avoid WEP and open networks at home."
+      },
+      "wps_upnp_off": {
+        "title": "Turn off WPS and UPnP on your router",
+        "details": "Both make it easier for attackers to get in or open ports."
+      },
+      "guest_network": {
+        "title": "Put guests and smart devices on a separate network",
+        "details": "If a smart device is compromised, your computers stay out of reach."
+      },
+      "vpn_public": {
+        "title": "Use a trusted VPN on public Wi-Fi",
+        "details": "It protects your traffic on networks you don’t control."
+      },
+      "phone_lock": {
+        "title": "Use a strong screen lock",
+        "details": "A 6-digit PIN or longer, plus biometrics for convenience."
+      },
+      "phone_updates": {
+        "title": "Install phone updates promptly",
+        "details": "Updates fix security holes that are actively exploited."
+      },
+      "app_permissions": {
+        "title": "Review app permissions",
+        "details": "Remove location, microphone, contacts and photo access from apps that don’t need it."
+      },
+      "carrier_lock": {
+        "title": "Set a port-out PIN or number lock with your carrier",
+        "details": "It stops your number being moved to another SIM without the PIN. Hirz ticks this when every phone you added is locked."
+      },
+      "sim_pin": {
+        "title": "Set a SIM PIN",
+        "details": "A stolen SIM can’t be used in another phone without it."
+      },
+      "lockdown_mode": {
+        "title": "Turn on Lockdown Mode or Advanced Protection",
+        "details": "For people targeted by spyware: iPhone Lockdown Mode or Android Advanced Protection."
+      },
+      "os_updates": {
+        "title": "Turn on automatic updates on your computers",
+        "details": "Install system updates within days, not months."
+      },
+      "disk_encryption": {
+        "title": "Encrypt your disk",
+        "details": "FileVault, BitLocker or LUKS keep your files safe if the device is lost or stolen."
+      },
+      "backups": {
+        "title": "Keep backups, with one copy offline",
+        "details": "An offline copy survives ransomware and accidents."
+      },
+      "firewall": {
+        "title": "Turn on the firewall",
+        "details": "It blocks unexpected incoming connections."
+      },
+      "standard_user": {
+        "title": "Use a standard (non-admin) account day to day",
+        "details": "Malware then can’t change the system without asking."
+      },
+      "bank_alerts": {
+        "title": "Turn on transaction alerts",
+        "details": "Get a notification for every payment so fraud is caught quickly."
+      },
+      "credit_freeze": {
+        "title": "Freeze your credit where available",
+        "details": "It stops new credit being opened in your name."
+      },
+      "virtual_cards": {
+        "title": "Use virtual cards for online shopping",
+        "details": "A leaked virtual card can be cancelled without replacing your real one."
+      },
+      "verify_requests": {
+        "title": "Verify unexpected requests through another channel",
+        "details": "Call back on a known number before acting on urgent messages about money or codes."
+      },
+      "family_codeword": {
+        "title": "Agree a family code word for emergencies",
+        "details": "It defeats voice-cloning scams that pretend to be a relative in trouble."
+      },
+      "shred_documents": {
+        "title": "Shred documents with personal data",
+        "details": "Bank letters and bills are useful to identity thieves."
+      },
+      "privacy_screen": {
+        "title": "Use a privacy screen in public",
+        "details": "It stops people reading your screen over your shoulder."
+      },
+      "device_unattended": {
+        "title": "Never leave devices unlocked or unattended",
+        "details": "Lock the screen every time you step away."
+      }
+    }
+  },
+  "profiles": {
+    "legend": "Your threat profile",
+    "help": "Changes which checklist items apply and how much each part of the score counts. You can change it at any time.",
+    "everyday": {
+      "name": "Everyday",
+      "who": "Most people: protect accounts, money and devices."
+    },
+    "elevated": {
+      "name": "Elevated",
+      "who": "Public-facing people, freelancers handling client data, small-business owners."
+    },
+    "high_risk": {
+      "name": "High-risk",
+      "who": "Journalists, activists and others who may be targeted directly."
+    }
   }
 }

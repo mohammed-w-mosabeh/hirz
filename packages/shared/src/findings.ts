@@ -30,12 +30,19 @@ export const FINDING_KINDS = [
   'crit_sms',
   'breach_unresolved',
   'service_breached',
+  'checklist_item',
 ] as const;
 export type FindingKind = (typeof FINDING_KINDS)[number];
 
 export const FINDING_STATUSES = ['open', 'snoozed', 'resolved', 'ignored'] as const;
 export type FindingStatus = (typeof FINDING_STATUSES)[number];
-export const SUBJECT_TYPES = ['account', 'entry', 'identity_breach', 'account_breach'] as const;
+export const SUBJECT_TYPES = [
+  'account',
+  'entry',
+  'identity_breach',
+  'account_breach',
+  'checklist_item',
+] as const;
 export type SubjectType = (typeof SUBJECT_TYPES)[number];
 
 export const findingSchema = z.object({
