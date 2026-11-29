@@ -7,6 +7,19 @@ versioning: SemVer.
 
 ### Added
 
+- Findings engine (`@hirz/findings`, ADR 0014): 15 finding kinds across passwords (breached, reused,
+  weak, insecure URL, stale, changed since the site's breach), 2FA coverage (missing, weak, passkey
+  unused), critical accounts (the hardening checklist) and identity exposure (unresolved breaches,
+  "a service you use was breached"). Stable account subjects across imports; open / snoozed /
+  resolved / ignored lifecycle where "mark as fixed" sticks until newer facts disagree.
+- Scoring (`@hirz/scoring`): PLAN §8 pillar formula with tier multipliers, coverage, threat-profile
+  weights, per-finding "why this score" and golden tests; all weights in `weights.ts`.
+- Weekly plan: ≤ 5 tasks ranked by score gain per minute, ≤ 2 per kind, at least one critical-account
+  task, rollover, auto-completion when a re-import fixes the finding; streaks and a year heatmap.
+- Daily score snapshots (nightly `score-snapshot` job) and score history.
+- Dashboard with score ring, pillars, explanation, this week's tasks, history and heatmap; Findings page
+  with what / why / how to fix and mark as fixed, snooze, ignore (en + ar, RTL).
+
 - Account inventory (ADR 0013): accounts built from vault imports (deduped per site + login, linked to
   `vault_entries.account_id`) plus manual entry; importance tiers suggested from
   `data/critical-domains.yml`; 2FA methods, SMS fallback, recovery email/phone/codes, encrypted notes
@@ -19,8 +32,7 @@ versioning: SemVer.
 - SMS / phone single-point-of-failure report grouped by phone, sole-factor flags, SIM-swap explainer
   and a carrier port-out PIN checklist item per phone.
 - Phone identities (encrypted, never monitored or sent to providers).
-- Service-breached matcher now uses real account domains; matches are audited until findings and
-  notifications land. Accounts list catalog breaches for their site.
+- Service-breached matcher now uses real account domains; each match becomes a finding. Accounts list catalog breaches for their site.
 - Accounts page (en + ar, RTL), Jobs page dataset sync button.
 
 - Egress module (ADR 0009): the only path for outbound HTTP, with a provider registry, per-provider host

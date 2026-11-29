@@ -12,6 +12,7 @@ import {
   LogOut,
   Network,
   ScrollText,
+  ShieldAlert,
   Settings,
   UserRound,
   Users,
@@ -38,6 +39,7 @@ interface NavItem {
 
 const NAV: NavItem[] = [
   { to: '/', label: 'nav.dashboard', icon: Gauge },
+  { to: '/findings', label: 'nav.findings', icon: ShieldAlert },
   { to: '/passwords', label: 'nav.passwords', icon: KeyRound },
   { to: '/identities', label: 'nav.identities', icon: Fingerprint },
   { to: '/accounts', label: 'nav.accounts', icon: UserRound },

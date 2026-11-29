@@ -1,6 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router';
 import { AppShell } from './components/AppShell.tsx';
 import { AccountsPage } from './features/accounts/AccountsPage.tsx';
+import { FindingsPage } from './features/findings/FindingsPage.tsx';
 import { AuditPage } from './features/admin/AuditPage.tsx';
 import { JobsPage } from './features/admin/JobsPage.tsx';
 import { IdentitiesPage } from './features/identities/IdentitiesPage.tsx';
@@ -91,6 +92,12 @@ const accountsRoute = createRoute({
   component: AccountsPage,
 });
 
+const findingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/findings',
+  component: FindingsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
@@ -99,6 +106,7 @@ const routeTree = rootRoute.addChildren([
     passwordsRoute,
     identitiesRoute,
     accountsRoute,
+    findingsRoute,
     settingsRoute,
     privacyRoute,
     auditRoute,

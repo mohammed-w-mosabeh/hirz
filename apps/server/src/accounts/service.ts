@@ -179,7 +179,8 @@ export class AccountService {
     };
   }
 
-  async list(user: User): Promise<AccountList> {
+  /** `withPrivate: false` skips decrypting notes (the findings engine never needs them). */
+  async list(user: User, { withPrivate = true } = {}): Promise<AccountList> {
     const rows = await this.d.accounts.forUser(user.id);
     const [facts, ids, site, breaches] = await Promise.all([
       this.vaultFacts(user.id),
@@ -206,7 +207,7 @@ export class AccountService {
           smsFallback: row.smsFallback,
           twofaPhoneId: n.twofaPhoneId,
           recovery: n.recovery,
-          ...(await this.readPrivate(user, row)),
+          ...(withPrivate ? await this.readPrivate(user, row) : { notes: '', codesLocation: '' }),
           status: row.status,
           source: row.source,
           inVault: vault !== null,

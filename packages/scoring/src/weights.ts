@@ -1,0 +1,95 @@
+import type { FindingKind, Pillar, ThreatProfile, Tier, TwofaMethod } from '@hirz/shared';
+
+/**
+ * Every number the score depends on (PLAN §8, ADR 0014). Changing a value here changes scores:
+ * update the golden tests and the "why this score" copy together.
+ */
+
+/** Everyday profile, sum = 100. */
+export const PILLAR_WEIGHTS: Record<Pillar, number> = {
+  critical: 25,
+  passwords: 20,
+  identity: 15,
+  twofa: 15,
+  checklist: 10,
+  network: 10,
+  devices: 5,
+};
+
+/** Threat profiles multiply pillar weights, then the weights are renormalised. */
+export const PROFILE_MULTIPLIERS: Record<ThreatProfile, Partial<Record<Pillar, number>>> = {
+  everyday: {},
+  elevated: { critical: 1.2, identity: 1.2, passwords: 1.1 },
+  high_risk: { critical: 1.4, identity: 1.3, network: 1.2, devices: 1.6 },
+};
+
+export const TIER_MULTIPLIER: Record<Tier, number> = { critical: 3, high: 2, normal: 1 };
+
+export interface KindWeight {
+  pillar: Pillar;
+  /** Default severity (0..1); some kinds compute theirs from the facts. */
+  severity: number;
+  effortMinutes: number;
+}
+
+export const KINDS: Record<FindingKind, KindWeight> = {
+  pw_breached: { pillar: 'passwords', severity: 1.0, effortMinutes: 10 },
+  pw_changed_since_breach: { pillar: 'passwords', severity: 0.9, effortMinutes: 10 },
+  pw_reused: { pillar: 'passwords', severity: 0.7, effortMinutes: 10 },
+  pw_weak: { pillar: 'passwords', severity: 0.6, effortMinutes: 5 },
+  pw_insecure_url: { pillar: 'passwords', severity: 0.3, effortMinutes: 5 },
+  pw_stale: { pillar: 'passwords', severity: 0.2, effortMinutes: 5 },
+  twofa_missing: { pillar: 'twofa', severity: 1.0, effortMinutes: 10 },
+  twofa_weak: { pillar: 'twofa', severity: 0.5, effortMinutes: 10 },
+  passkey_unused: { pillar: 'twofa', severity: 0.2, effortMinutes: 5 },
+  // The four critical-account items add up to 1.0 per account.
+  crit_phishing_resistant: { pillar: 'critical', severity: 0.4, effortMinutes: 15 },
+  crit_recovery_codes: { pillar: 'critical', severity: 0.25, effortMinutes: 10 },
+  crit_recovery_contact: { pillar: 'critical', severity: 0.15, effortMinutes: 5 },
+  crit_sms: { pillar: 'critical', severity: 0.2, effortMinutes: 10 },
+  breach_unresolved: { pillar: 'identity', severity: 0.5, effortMinutes: 15 },
+  service_breached: { pillar: 'identity', severity: 0.8, effortMinutes: 20 },
+};
+
+/** Best method counts. An SMS fallback on a critical account caps the factor at 0.6. */
+export const TWOFA_FACTOR: Record<TwofaMethod | 'none', number> = {
+  none: 0,
+  sms: 0.3,
+  email: 0.4,
+  totp: 0.8,
+  push: 0.8,
+  hardware_key: 1.0,
+  passkey: 1.0,
+};
+export const CRITICAL_SMS_FALLBACK_CAP = 0.6;
+/** A best factor below this is a `twofa_weak` finding. */
+export const TWOFA_STRONG = 0.8;
+
+/** Breach severity by HIBP data class (lowercase). Unknown classes count as email-only. */
+export const BREACH_CLASS_SEVERITY: Record<string, number> = {
+  passwords: 1.0,
+  'password hints': 0.9,
+  'historical passwords': 1.0,
+  'auth tokens': 1.0,
+  'session tokens': 1.0,
+  'browser cookies': 1.0,
+  'government issued ids': 1.0,
+  'passport numbers': 1.0,
+  'social security numbers': 1.0,
+  'national ids': 1.0,
+  'credit cards': 1.0,
+  'bank account numbers': 1.0,
+  'security questions and answers': 0.9,
+  'phone numbers': 0.5,
+  'physical addresses': 0.4,
+  'dates of birth': 0.4,
+  'email addresses': 0.2,
+};
+export const BREACH_DEFAULT_SEVERITY = 0.2;
+/** Stealer-log breaches are active session theft (PLAN §2.2). */
+export const BREACH_FLAG_SEVERITY: Record<string, number> = { stealerLog: 1.0 };
+
+/** Default password age before `pw_stale` (months). */
+export const STALE_MONTHS = 24;
+export const MAX_WEEKLY_TASKS = 5;
+export const MAX_TASKS_PER_KIND = 2;

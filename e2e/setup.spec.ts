@@ -121,6 +121,10 @@ test('Arabic setup with a passkey, survives restart, audit log records it (Phase
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   if (process.env.HIRZ_E2E_SCREENSHOTS)
     await page.screenshot({ path: 'test-results/accounts-ar.png', fullPage: true });
+  await page.getByRole('link', { name: 'لوحة المعلومات' }).click();
+  await expect(page.getByTestId('score-total')).toContainText('من 100');
+  if (process.env.HIRZ_E2E_SCREENSHOTS)
+    await page.screenshot({ path: 'test-results/dashboard-ar.png', fullPage: true });
   expect(violations).toEqual([]);
 });
 
@@ -220,6 +224,21 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await expect(spof).toContainText('Phone is the only way in');
   await spof.getByRole('checkbox').click(); // controlled: updates after the server confirms
   await expect(spof.getByRole('checkbox')).toBeChecked();
+
+  // Score, explanation and weekly plan (Phase 1 step 5).
+  await page.getByRole('link', { name: 'Dashboard' }).click();
+  await expect(page.getByTestId('score-total')).toContainText('out of 100');
+  await page.getByText('Why this score?').click();
+  await expect(page.getByText('Every point comes from a finding.', { exact: false })).toBeVisible();
+  const firstTask = page.locator('[data-task][data-status="open"]').first();
+  await expect(firstTask).toBeVisible();
+  expect(await page.locator('[data-task]').count()).toBeLessThanOrEqual(5);
+  await firstTask.getByRole('checkbox', { name: 'Mark as done' }).click();
+  await expect(page.locator('[data-task][data-status="done"]')).toHaveCount(1);
+  await expect(page.getByTestId('streak')).toContainText('1 week streak');
+  await page.getByRole('link', { name: 'Findings', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Findings', exact: true })).toBeVisible();
+  await expect(page.locator('[data-finding]').first()).toBeVisible();
   expect(violations).toEqual([]);
 });
 

@@ -68,6 +68,12 @@ importers:
       '@hirz/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@hirz/findings':
+        specifier: workspace:*
+        version: link:../../packages/findings
+      '@hirz/scoring':
+        specifier: workspace:*
+        version: link:../../packages/scoring
       '@hirz/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -263,6 +269,15 @@ importers:
         specifier: 0.31.11
         version: 0.31.11
 
+  packages/findings:
+    dependencies:
+      '@hirz/scoring':
+        specifier: workspace:*
+        version: link:../scoring
+      '@hirz/shared':
+        specifier: workspace:*
+        version: link:../shared
+
   packages/i18n:
     dependencies:
       '@hirz/shared':
@@ -274,6 +289,12 @@ importers:
       fast-check:
         specifier: 4.10.2
         version: 4.10.2
+
+  packages/scoring:
+    dependencies:
+      '@hirz/shared':
+        specifier: workspace:*
+        version: link:../shared
 
   packages/shared:
     dependencies:

@@ -1,0 +1,233 @@
+import {
+  BREACH_CLASS_SEVERITY,
+  BREACH_DEFAULT_SEVERITY,
+  BREACH_FLAG_SEVERITY,
+  CRITICAL_SMS_FALLBACK_CAP,
+  KINDS,
+  STALE_MONTHS,
+  TIER_MULTIPLIER,
+  TWOFA_FACTOR,
+  TWOFA_STRONG,
+} from '@hirz/scoring';
+import type {
+  CheckItem,
+  CheckState,
+  FindingKind,
+  Pillar,
+  SiteSupport,
+  SubjectType,
+  Tier,
+  TwofaMethod,
+} from '@hirz/shared';
+
+/** Facts → findings (PLAN §2, §8, ADR 0014). Pure: the server gathers the facts. */
+
+export interface AccountFact {
+  id: string;
+  domain: string;
+  tier: Tier;
+  status: 'active' | 'dormant' | 'deleted';
+  /** Effective methods (declared ∪ vault). */
+  methods: readonly TwofaMethod[];
+  smsFallback: boolean;
+  site: SiteSupport;
+  /** ADR 0013 checklist; null unless the account is critical. */
+  hardening: readonly { item: CheckItem; state: CheckState }[] | null;
+  /** Catalog breaches of this site, with their breach date (YYYY-MM-DD). */
+  siteBreaches: readonly { breachDate: string | null }[];
+  updatedAt: number;
+}
+
+export interface EntryFact {
+  id: string;
+  accountId: string | null;
+  strength: number | null;
+  pwnedCount: number | null;
+  reuseGroup: string | null;
+  urlInsecure: boolean;
+  pwModifiedAt: number | null;
+  /** When the import holding this entry was made. */
+  importedAt: number;
+}
+
+export interface BreachLinkFact {
+  id: string;
+  status: 'open' | 'acknowledged' | 'resolved';
+  dataClasses: readonly string[];
+  flags: Readonly<Record<string, boolean>>;
+  /** Last status change of the link (a reopened link reopens a user-resolved finding). */
+  changedAt: number;
+}
+
+export interface Facts {
+  now: number;
+  staleMonths?: number;
+  accounts: readonly AccountFact[];
+  entries: readonly EntryFact[];
+  monitoredIdentities: number;
+  breachLinks: readonly BreachLinkFact[];
+}
+
+export interface DerivedFinding {
+  kind: FindingKind;
+  pillar: Pillar;
+  severity: number;
+  tier: Tier;
+  subjectType: SubjectType;
+  subjectId: string;
+  details: Record<string, string | number | boolean | null>;
+  /** When the facts behind it last changed (ADR 0014: user resolutions older than this reopen). */
+  factsAt: number;
+}
+
+export const findingKey = (f: { kind: string; subjectType: string; subjectId: string }) =>
+  `${f.kind}|${f.subjectType}|${f.subjectId}`;
+
+const MONTH = 30.44 * 86_400_000;
+
+/** Best 2FA factor (PLAN §8), with the critical-account SMS fallback cap. */
+export function twofaStrength(a: Pick<AccountFact, 'methods' | 'smsFallback' | 'tier'>): number {
+  const best = Math.max(TWOFA_FACTOR.none, ...a.methods.map((m) => TWOFA_FACTOR[m]));
+  return a.tier === 'critical' && a.smsFallback ? Math.min(best, CRITICAL_SMS_FALLBACK_CAP) : best;
+}
+
+export function breachSeverity(b: Pick<BreachLinkFact, 'dataClasses' | 'flags'>): number {
+  let s = BREACH_DEFAULT_SEVERITY;
+  for (const c of b.dataClasses)
+    s = Math.max(s, BREACH_CLASS_SEVERITY[c.toLowerCase()] ?? BREACH_DEFAULT_SEVERITY);
+  for (const [flag, v] of Object.entries(BREACH_FLAG_SEVERITY)) if (b.flags[flag]) s = Math.max(s, v);
+  return s;
+}
+
+/** An account is in 2FA scope when 2FA is known to be supported, it is critical, or any method is set. */
+const inTwofaScope = (a: AccountFact) =>
+  a.status === 'active' &&
+  ((a.site.twofa?.methods.length ?? 0) > 0 ||
+    !!a.site.passkeys ||
+    a.tier === 'critical' ||
+    a.methods.length > 0);
+
+const CRIT_KIND: Record<CheckItem, FindingKind> = {
+  phishing_resistant: 'crit_phishing_resistant',
+  recovery_codes: 'crit_recovery_codes',
+  recovery_contact: 'crit_recovery_contact',
+  no_sms: 'crit_sms',
+};
+
+export function deriveFindings(facts: Facts): DerivedFinding[] {
+  const out = new Map<string, DerivedFinding>();
+  const add = (f: Omit<DerivedFinding, 'pillar'> & { pillar?: Pillar }) => {
+    const full = { ...f, pillar: KINDS[f.kind].pillar };
+    const k = findingKey(full);
+    const cur = out.get(k);
+    // Several entries can map to one account: keep the worst, the latest facts.
+    if (!cur || full.severity > cur.severity)
+      out.set(k, { ...full, factsAt: Math.max(full.factsAt, cur?.factsAt ?? 0) });
+    else cur.factsAt = Math.max(cur.factsAt, full.factsAt);
+  };
+  const accounts = new Map(facts.accounts.map((a) => [a.id, a]));
+  const live = (id: string | null) => {
+    const a = id ? accounts.get(id) : undefined;
+    return a && a.status !== 'active' ? null : a;
+  };
+
+  // ---- Passwords ----
+  const reuseCounts = new Map<string, number>();
+  for (const e of facts.entries)
+    if (e.reuseGroup) reuseCounts.set(e.reuseGroup, (reuseCounts.get(e.reuseGroup) ?? 0) + 1);
+  const staleMs = (facts.staleMonths ?? STALE_MONTHS) * MONTH;
+  for (const e of facts.entries) {
+    const acct = live(e.accountId);
+    if (acct === null) continue; // account dormant or deleted: not counted
+    const tier = acct?.tier ?? 'normal';
+    const subject = acct
+      ? { subjectType: 'account' as const, subjectId: acct.id }
+      : { subjectType: 'entry' as const, subjectId: e.id };
+    const base = { tier, ...subject, factsAt: e.importedAt };
+    const sev = (k: FindingKind) => KINDS[k].severity;
+    if ((e.pwnedCount ?? 0) > 0)
+      add({ ...base, kind: 'pw_breached', severity: sev('pw_breached'), details: { count: e.pwnedCount } });
+    const reused = e.reuseGroup ? (reuseCounts.get(e.reuseGroup) ?? 0) : 0;
+    if (reused > 1)
+      add({
+        ...base,
+        kind: 'pw_reused',
+        severity: sev('pw_reused'),
+        details: { count: reused, group: e.reuseGroup },
+      });
+    if (e.strength !== null && e.strength <= 2)
+      add({ ...base, kind: 'pw_weak', severity: sev('pw_weak'), details: { strength: e.strength } });
+    if (e.urlInsecure)
+      add({ ...base, kind: 'pw_insecure_url', severity: sev('pw_insecure_url'), details: {} });
+    if (e.pwModifiedAt !== null && facts.now - e.pwModifiedAt > staleMs)
+      add({ ...base, kind: 'pw_stale', severity: sev('pw_stale'), details: { modifiedAt: e.pwModifiedAt } });
+    // "Changed since breach": the site was breached after this password was last changed.
+    if (acct && e.pwModifiedAt !== null) {
+      const after = acct.siteBreaches
+        .map((b) => (b.breachDate ? Date.parse(b.breachDate) : NaN))
+        .filter((t) => Number.isFinite(t) && t > e.pwModifiedAt!);
+      if (after.length)
+        add({
+          ...base,
+          kind: 'pw_changed_since_breach',
+          severity: sev('pw_changed_since_breach'),
+          details: { breachedAt: Math.max(...after) },
+        });
+    }
+  }
+
+  // ---- 2FA coverage and critical accounts ----
+  for (const a of facts.accounts) {
+    if (a.status !== 'active') continue;
+    const base = { tier: a.tier, subjectType: 'account' as const, subjectId: a.id, factsAt: a.updatedAt };
+    if (inTwofaScope(a)) {
+      const strength = twofaStrength(a);
+      if (strength === 0) add({ ...base, kind: 'twofa_missing', severity: 1, details: {} });
+      else if (strength < TWOFA_STRONG)
+        add({ ...base, kind: 'twofa_weak', severity: Math.round((1 - strength) * 1000) / 1000, details: {} });
+      if (a.site.passkeys && !a.methods.includes('passkey'))
+        add({ ...base, kind: 'passkey_unused', severity: KINDS.passkey_unused.severity, details: {} });
+    }
+    for (const h of a.hardening ?? []) {
+      if (h.state !== 'todo') continue;
+      const kind = CRIT_KIND[h.item];
+      add({ ...base, kind, severity: KINDS[kind].severity, details: {} });
+    }
+  }
+
+  // ---- Identity exposure ----
+  for (const b of facts.breachLinks) {
+    if (b.status === 'resolved') continue;
+    add({
+      kind: 'breach_unresolved',
+      severity: breachSeverity(b),
+      tier: 'high',
+      subjectType: 'identity_breach',
+      subjectId: b.id,
+      details: {},
+      factsAt: b.changedAt,
+    });
+  }
+  return [...out.values()].sort((x, y) => findingKey(x).localeCompare(findingKey(y)));
+}
+
+/** Pillar caps (ADR 0014). `serviceBreachedTiers`: tiers of accounts with an open service finding. */
+export function pillarCaps(
+  facts: Facts,
+  serviceBreachedTiers: readonly Tier[] = [],
+): Partial<Record<Pillar, number>> {
+  const accounts = new Map(facts.accounts.map((a) => [a.id, a]));
+  let passwords = 0;
+  for (const e of facts.entries) {
+    const a = e.accountId ? accounts.get(e.accountId) : undefined;
+    if (a && a.status !== 'active') continue;
+    passwords += TIER_MULTIPLIER[a?.tier ?? 'normal'];
+  }
+  const active = facts.accounts.filter((a) => a.status === 'active');
+  const twofa = active.filter(inTwofaScope).reduce((s, a) => s + TIER_MULTIPLIER[a.tier], 0);
+  const critical = active.filter((a) => a.tier === 'critical').length * TIER_MULTIPLIER.critical;
+  const identity =
+    facts.monitoredIdentities * TIER_MULTIPLIER.high +
+    serviceBreachedTiers.reduce((s, t) => s + TIER_MULTIPLIER[t], 0);
+  return { passwords, twofa, critical, identity };
+}

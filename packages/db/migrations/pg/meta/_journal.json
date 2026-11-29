@@ -43,6 +43,13 @@
       "when": 1795945250529,
       "tag": "0005_smooth_may_parker",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795946792720,
+      "tag": "0006_safe_millenium_guard",
+      "breakpoints": true
     }
   ]
 }

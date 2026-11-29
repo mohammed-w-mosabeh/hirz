@@ -41,7 +41,8 @@
     "audit": "Audit log",
     "comingSoon": "Soon",
     "privacy": "Privacy & providers",
-    "jobs": "Jobs"
+    "jobs": "Jobs",
+    "findings": "Findings"
   },
   "errors": {
     "title": "Something went wrong",
@@ -126,9 +127,6 @@
     "scoreEmpty": "Your score appears once you add an identity or import a vault.",
     "coverage": "Coverage {value, number, percent}",
     "nextTitle": "This week",
-    "nextEmpty": "Your weekly plan will appear here.",
-    "foundationTitle": "Server foundation",
-    "foundationBody": "Encryption, sign-in and the audit log are active. Password health, breach monitoring and the weekly plan arrive in the next release.",
     "reviewProviders": "Open Privacy & providers"
   },
   "settings": {
@@ -418,7 +416,8 @@
     "kind": {
       "breach-catalog-sync": "Breach catalog sync",
       "breach-check": "Breach check",
-      "datasets-sync": "2FA and passkey data sync"
+      "datasets-sync": "2FA and passkey data sync",
+      "score-snapshot": "Daily score snapshot"
     },
     "syncDatasets": "Sync 2FA and passkey data now"
   },
@@ -619,5 +618,158 @@
       "carrierLock": "I set a port-out PIN or number lock with my carrier",
       "carrierLockHelp": "Most carriers offer this free, in their app or by phone. It stops your number being moved without the PIN."
     }
+  },
+  "findings": {
+    "title": "Findings",
+    "intro": "Everything Hirz found, biggest impact first. Each one says what happened, why it matters and how to fix it.",
+    "none": "Nothing open. Well done.",
+    "unknownSubject": "An entry without a website",
+    "howToFix": "How to fix:",
+    "openGuide": "Open the site’s guide",
+    "markFixed": "Mark as fixed",
+    "snooze": "Snooze 30 days",
+    "ignore": "Ignore",
+    "reopen": "Reopen",
+    "snoozedUntil": "Snoozed until {when}",
+    "seeAll": "See all findings",
+    "showClosed": "{count, plural, one {Show # closed} other {Show # closed}}",
+    "hideClosed": "Hide closed",
+    "status": {
+      "open": "Open",
+      "snoozed": "Snoozed",
+      "resolved": "Fixed",
+      "ignored": "Ignored"
+    },
+    "kind": {
+      "pw_breached": {
+        "title": "{name}: password found in known breaches",
+        "why": "Attackers try leaked passwords first. This one is in breach lists, so treat it as public.",
+        "fix": "Change it to a new, unique password from your password manager.",
+        "short": "Breached password"
+      },
+      "pw_changed_since_breach": {
+        "title": "{name}: password older than the site’s last breach",
+        "why": "The site was breached after you last changed this password, so it may be in the attackers’ copy.",
+        "fix": "Change the password, then check the account’s active sessions.",
+        "short": "Not changed since breach"
+      },
+      "pw_reused": {
+        "title": "{name}: password shared with {count, plural, one {# other account} other {# other accounts}}",
+        "why": "One breached site exposes every account that uses the same password.",
+        "fix": "Give this account its own password. Start with the most important accounts in the group.",
+        "short": "Reused password"
+      },
+      "pw_weak": {
+        "title": "{name}: weak password",
+        "why": "Short or common passwords can be guessed in minutes.",
+        "fix": "Replace it with a long random password from your password manager.",
+        "short": "Weak password"
+      },
+      "pw_insecure_url": {
+        "title": "{name}: login saved with an insecure http address",
+        "why": "Over http, anyone on the network can read what you type.",
+        "fix": "Update the saved address to https, or stop using this site if it has no https.",
+        "short": "Insecure login address"
+      },
+      "pw_stale": {
+        "title": "{name}: password unchanged for years",
+        "why": "Old passwords have had more time to leak.",
+        "fix": "Rotate it when convenient, especially on important accounts.",
+        "short": "Old password"
+      },
+      "twofa_missing": {
+        "title": "{name}: two-factor authentication is off",
+        "why": "With only a password, one leak is enough to get in.",
+        "fix": "Turn on two-factor authentication. Prefer a passkey, security key or authenticator app.",
+        "short": "No two-factor authentication"
+      },
+      "twofa_weak": {
+        "title": "{name}: weak two-factor method",
+        "why": "Codes by SMS or email can be intercepted or redirected (SIM swap, mailbox takeover).",
+        "fix": "Switch to an authenticator app, passkey or security key, and remove SMS where you can.",
+        "short": "Weak two-factor method"
+      },
+      "passkey_unused": {
+        "title": "{name}: passkeys are available but not used",
+        "why": "Passkeys can’t be phished or reused, and they’re faster to use.",
+        "fix": "Create a passkey in the site’s security settings.",
+        "short": "Passkey not used"
+      },
+      "crit_phishing_resistant": {
+        "title": "{name}: no phishing-resistant sign-in",
+        "why": "This account unlocks others. Codes can be phished; passkeys and security keys can’t.",
+        "fix": "Add a passkey or a security key, ideally two.",
+        "short": "No phishing-resistant sign-in"
+      },
+      "crit_recovery_codes": {
+        "title": "{name}: recovery codes not saved offline",
+        "why": "Without them, losing your phone or key can lock you out for good.",
+        "fix": "Generate recovery codes and keep them offline, for example printed in a safe place.",
+        "short": "No offline recovery codes"
+      },
+      "crit_recovery_contact": {
+        "title": "{name}: recovery details not confirmed",
+        "why": "Old recovery emails or numbers can be taken over and used to reset the account.",
+        "fix": "Check the recovery email and phone are current and yours, then confirm it on the Accounts page.",
+        "short": "Recovery details unconfirmed"
+      },
+      "crit_sms": {
+        "title": "{name}: still relies on SMS",
+        "why": "SMS codes and SMS recovery are open to SIM swaps.",
+        "fix": "Remove SMS as a sign-in or recovery option once you have a stronger method.",
+        "short": "Relies on SMS"
+      },
+      "breach_unresolved": {
+        "title": "{name}: breach not dealt with yet",
+        "why": "Data from this breach is circulating. Until you act on it, it keeps its risk.",
+        "fix": "Follow the steps on the Identities & breaches page, then mark it resolved.",
+        "short": "Unresolved breach"
+      },
+      "service_breached": {
+        "title": "{name}: the site reported a breach ({breach})",
+        "why": "A service you use was breached. Your details may be in it, even before your email shows up in a search.",
+        "fix": "Change the password, sign out other sessions and check the account’s 2FA settings.",
+        "short": "Service you use was breached"
+      }
+    }
+  },
+  "score": {
+    "outOf": "{score} out of 100",
+    "why": "Why this score?",
+    "whyIntro": "Every point comes from a finding. These cost you the most:",
+    "pointsLost": "−{points}",
+    "pillar": {
+      "critical": "Critical accounts",
+      "passwords": "Passwords",
+      "identity": "Identity exposure",
+      "twofa": "2FA coverage",
+      "checklist": "Checklist",
+      "network": "Network & domains",
+      "devices": "Devices"
+    },
+    "profile": {
+      "everyday": "Everyday profile",
+      "elevated": "Elevated profile",
+      "high_risk": "High-risk profile"
+    }
+  },
+  "week": {
+    "empty": "Nothing to do this week. Import a password manager export or add your accounts to get a plan.",
+    "progress": "{done} of {total} done",
+    "streak": "{count, plural, =0 {No streak yet} one {# week streak} other {# week streak}}",
+    "minutes": "{minutes, plural, one {# minute} other {# minutes}}",
+    "gain": "+{points} points",
+    "rolledOver": "from last week",
+    "how": "How to do it",
+    "markDone": "Mark as done",
+    "skip": "Skip",
+    "undo": "Undo"
+  },
+  "progress": {
+    "title": "Progress",
+    "heatmapLabel": "{count, plural, one {# action in the last year} other {# actions in the last year}}",
+    "actions": "{count, plural, =0 {no actions} one {# action} other {# actions}}",
+    "historyEmpty": "Your score history builds up day by day.",
+    "historyLabel": "Score went from {from} to {to}"
   }
 }

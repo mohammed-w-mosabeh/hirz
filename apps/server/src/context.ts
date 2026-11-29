@@ -19,6 +19,8 @@ import { AccountService } from './accounts/service.ts';
 import { DatasetSync } from './accounts/dataset-sync.ts';
 import { loadTierTable } from './accounts/tiers.ts';
 import { BreachService } from './breaches/service.ts';
+import { FindingsService } from './findings/service.ts';
+import { WeekService } from './findings/week.ts';
 import { loadPlaybooks, type Playbook } from './breaches/playbooks.ts';
 import { Egress } from './egress/egress.ts';
 import { JobQueue } from './jobs/queue.ts';
@@ -26,6 +28,7 @@ import { Worker } from './jobs/worker.ts';
 import type { Transport } from './egress/transport.ts';
 import { AccountsRepo } from './repos/accounts.ts';
 import { BreachesRepo } from './repos/breaches.ts';
+import { FindingsRepo } from './repos/findings.ts';
 import { ChallengesRepo } from './repos/challenges.ts';
 import { CredentialsRepo } from './repos/credentials.ts';
 import { IdentitiesRepo } from './repos/identities.ts';
@@ -56,6 +59,9 @@ export interface AppContext {
   accounts: AccountsRepo;
   accountService: AccountService;
   datasetSync: DatasetSync;
+  findings: FindingsRepo;
+  findingsService: FindingsService;
+  weekService: WeekService;
   jobs: JobQueue;
   /** Created stopped; main.ts starts it. Tests call `worker.runDue()`. */
   worker: Worker;
@@ -145,6 +151,9 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       // Assigned below with the breach service.
       accountService: undefined as unknown as AccountService,
       datasetSync: undefined as unknown as DatasetSync,
+      findings: new FindingsRepo(h),
+      findingsService: undefined as unknown as FindingsService,
+      weekService: undefined as unknown as WeekService,
       jobs,
       playbooks,
       // Assigned below: both need `ctx` for decryption.
@@ -189,6 +198,16 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       encryptFor: (u, v, a) => ctx.encryptFor(u, v, a),
       decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
     });
+    ctx.findingsService = new FindingsService({
+      repo: ctx.findings,
+      accounts: ctx.accountService,
+      accountsRepo: accounts,
+      vault,
+      identities,
+      users,
+      playbooks,
+    });
+    ctx.weekService = new WeekService(ctx.findingsService);
     ctx.breachService = new BreachService({
       identities,
       breaches,
@@ -200,8 +219,9 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
       rateGateMs: opts.rateGateMs,
       accounts: { all: () => accounts.allDomains() },
-      // Findings (step 1.5) and notifications (step 1.7) consume these; until then, audit them.
-      onServiceBreached: async (matches) => {
+      // Each match becomes a finding (ADR 0014); notifications arrive in step 1.7.
+      onServiceBreached: async (matches, added) => {
+        await ctx.findingsService.recordServiceBreached(matches, added);
         for (const m of matches)
           await ctx.audit.append({
             action: 'breach.service_match',
@@ -213,8 +233,16 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
     });
     ctx.worker = new Worker({
       queue: jobs,
-      handlers: { ...ctx.breachService.handlers, ...ctx.datasetSync.handlers },
-      schedules: [...ctx.breachService.schedules, ...ctx.datasetSync.schedules],
+      handlers: {
+        ...ctx.breachService.handlers,
+        ...ctx.datasetSync.handlers,
+        ...ctx.findingsService.handlers,
+      },
+      schedules: [
+        ...ctx.breachService.schedules,
+        ...ctx.datasetSync.schedules,
+        ...ctx.findingsService.schedules,
+      ],
     });
     return ctx;
   } catch (e) {

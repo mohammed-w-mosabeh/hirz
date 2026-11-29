@@ -25,6 +25,11 @@ export const keys = {
   imports: ['imports'] as const,
   accounts: ['accounts'] as const,
   spof: ['sms-spof'] as const,
+  findings: ['findings'] as const,
+  score: ['score'] as const,
+  week: ['week'] as const,
+  activity: ['activity'] as const,
+  history: ['score-history'] as const,
 };
 
 export async function fetchStatus(): Promise<SetupStatus> {

@@ -7,3 +7,4 @@ PLAN.md
 **/routeTree.gen.ts
 playwright-report
 test-results
+**/__golden__/

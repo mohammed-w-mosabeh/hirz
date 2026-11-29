@@ -1,0 +1,231 @@
+import { describe, expect, it } from 'vitest';
+import { score } from '@hirz/scoring';
+import type { SiteSupport } from '@hirz/shared';
+import {
+  breachSeverity,
+  deriveFindings,
+  pillarCaps,
+  twofaStrength,
+  type AccountFact,
+  type EntryFact,
+  type Facts,
+} from './rules.ts';
+
+const NOW = Date.UTC(2026, 10, 29);
+const DAY = 86_400_000;
+const NO_SITE: SiteSupport = { twofa: null, passkeys: null };
+const TWOFA_SITE: SiteSupport = {
+  twofa: { methods: ['sms', 'totp'], documentation: null, recovery: null },
+  passkeys: null,
+};
+
+const account = (over: Partial<AccountFact> = {}): AccountFact => ({
+  id: 'acc_a',
+  domain: 'example.com',
+  tier: 'normal',
+  status: 'active',
+  methods: [],
+  smsFallback: false,
+  site: NO_SITE,
+  hardening: null,
+  siteBreaches: [],
+  updatedAt: NOW - DAY,
+  ...over,
+});
+const entry = (over: Partial<EntryFact> = {}): EntryFact => ({
+  id: 'ven_1',
+  accountId: 'acc_a',
+  strength: 4,
+  pwnedCount: 0,
+  reuseGroup: null,
+  urlInsecure: false,
+  pwModifiedAt: null,
+  importedAt: NOW - 2 * DAY,
+  ...over,
+});
+const facts = (over: Partial<Facts> = {}): Facts => ({
+  now: NOW,
+  accounts: [],
+  entries: [],
+  monitoredIdentities: 0,
+  breachLinks: [],
+  ...over,
+});
+const kinds = (f: Facts) => deriveFindings(f).map((x) => `${x.kind}:${x.subjectId}`);
+
+describe('password rules', () => {
+  it('breached, reused, weak, insecure, stale and changed-since-breach', () => {
+    const f = facts({
+      accounts: [
+        account({ siteBreaches: [{ breachDate: '2025-06-01' }, { breachDate: null }] }),
+        account({ id: 'acc_b', domain: 'b.test' }),
+      ],
+      entries: [
+        entry({
+          pwnedCount: 3,
+          reuseGroup: 'g1',
+          strength: 1,
+          urlInsecure: true,
+          pwModifiedAt: Date.UTC(2023, 0, 1),
+        }),
+        entry({ id: 'ven_2', accountId: 'acc_b', reuseGroup: 'g1' }),
+        entry({ id: 'ven_3', accountId: null, reuseGroup: 'g2' }),
+      ],
+    });
+    expect(kinds(f)).toEqual([
+      'pw_breached:acc_a',
+      'pw_changed_since_breach:acc_a',
+      'pw_insecure_url:acc_a',
+      'pw_reused:acc_a',
+      'pw_reused:acc_b',
+      'pw_stale:acc_a',
+      'pw_weak:acc_a',
+    ]);
+    const reused = deriveFindings(f).find((x) => x.kind === 'pw_reused')!;
+    expect(reused.details).toEqual({ count: 2, group: 'g1' });
+    expect(reused.factsAt).toBe(NOW - 2 * DAY);
+  });
+
+  it('one finding per account even with several entries; worst wins; entries without account use the entry', () => {
+    const f = facts({
+      accounts: [account()],
+      entries: [
+        entry({ strength: 2 }),
+        entry({ id: 'ven_2', strength: 0, importedAt: NOW }),
+        entry({ id: 'ven_x', accountId: null, strength: 1 }),
+      ],
+    });
+    const weak = deriveFindings(f).filter((x) => x.kind === 'pw_weak');
+    expect(weak.map((x) => [x.subjectType, x.subjectId, x.factsAt])).toEqual([
+      ['account', 'acc_a', NOW],
+      ['entry', 'ven_x', NOW - 2 * DAY],
+    ]);
+  });
+
+  it('ignores entries of dormant/deleted accounts and unknown strength', () => {
+    const f = facts({
+      accounts: [account({ status: 'deleted' })],
+      entries: [entry({ strength: 0 }), entry({ id: 'v2', accountId: null, strength: null })],
+    });
+    expect(kinds(f)).toEqual([]);
+    expect(pillarCaps(f).passwords).toBe(1);
+  });
+});
+
+describe('2FA and critical rules', () => {
+  it('strength factor: best method, SMS-fallback cap on critical accounts', () => {
+    expect(twofaStrength({ methods: [], smsFallback: false, tier: 'normal' })).toBe(0);
+    expect(twofaStrength({ methods: ['sms', 'totp'], smsFallback: false, tier: 'normal' })).toBe(0.8);
+    expect(twofaStrength({ methods: ['passkey'], smsFallback: true, tier: 'critical' })).toBe(0.6);
+    expect(twofaStrength({ methods: ['passkey'], smsFallback: true, tier: 'high' })).toBe(1);
+  });
+
+  it('flags missing/weak 2FA only in scope; passkey unused; hardening todo items', () => {
+    const f = facts({
+      accounts: [
+        account({ id: 'none_unknown' }), // dataset doesn't list it, not critical: out of scope
+        account({ id: 'none_supported', site: TWOFA_SITE }),
+        account({ id: 'sms_only', methods: ['sms'] }),
+        account({
+          id: 'crit',
+          tier: 'critical',
+          methods: ['totp'],
+          site: { twofa: null, passkeys: { passwordless: true, mfa: true, documentation: null } },
+          hardening: [
+            { item: 'phishing_resistant', state: 'todo' },
+            { item: 'recovery_codes', state: 'done' },
+            { item: 'recovery_contact', state: 'na' },
+            { item: 'no_sms', state: 'todo' },
+          ],
+        }),
+      ],
+    });
+    expect(kinds(f)).toEqual([
+      'crit_phishing_resistant:crit',
+      'crit_sms:crit',
+      'passkey_unused:crit',
+      'twofa_missing:none_supported',
+      'twofa_weak:sms_only',
+    ]);
+    expect(deriveFindings(f).find((x) => x.kind === 'twofa_weak')!.severity).toBe(0.7);
+    expect(pillarCaps(f)).toMatchObject({ twofa: 1 + 1 + 3, critical: 3 });
+  });
+});
+
+describe('identity rules', () => {
+  it('unresolved breaches with data-class severity; resolved ones drop out', () => {
+    expect(breachSeverity({ dataClasses: ['Email addresses'], flags: {} })).toBe(0.2);
+    expect(breachSeverity({ dataClasses: ['Email addresses', 'Phone numbers'], flags: {} })).toBe(0.5);
+    expect(breachSeverity({ dataClasses: ['Passwords'], flags: {} })).toBe(1);
+    expect(breachSeverity({ dataClasses: [], flags: { stealerLog: true } })).toBe(1);
+    const f = facts({
+      monitoredIdentities: 2,
+      breachLinks: [
+        { id: 'l1', status: 'open', dataClasses: ['Passwords'], flags: {}, changedAt: 0 },
+        { id: 'l2', status: 'acknowledged', dataClasses: ['Physical addresses'], flags: {}, changedAt: 0 },
+        { id: 'l3', status: 'resolved', dataClasses: ['Passwords'], flags: {}, changedAt: 0 },
+      ],
+    });
+    expect(deriveFindings(f).map((x) => [x.subjectId, x.severity, x.tier])).toEqual([
+      ['l1', 1, 'high'],
+      ['l2', 0.4, 'high'],
+    ]);
+    expect(pillarCaps(f, ['critical']).identity).toBe(2 * 2 + 3);
+  });
+});
+
+describe('golden scenario', () => {
+  it('produces stable findings, caps and score', async () => {
+    const f = facts({
+      monitoredIdentities: 1,
+      accounts: [
+        account({
+          id: 'acc_mail',
+          domain: 'gmail.com',
+          tier: 'critical',
+          methods: ['sms', 'totp'],
+          smsFallback: true,
+          site: {
+            twofa: { methods: ['sms', 'totp', 'u2f'], documentation: null, recovery: null },
+            passkeys: { passwordless: true, mfa: true, documentation: null },
+          },
+          hardening: [
+            { item: 'phishing_resistant', state: 'todo' },
+            { item: 'recovery_codes', state: 'todo' },
+            { item: 'recovery_contact', state: 'done' },
+            { item: 'no_sms', state: 'todo' },
+          ],
+        }),
+        account({ id: 'acc_shop', domain: 'shop.test', site: TWOFA_SITE }),
+        account({ id: 'acc_bank', domain: 'bank.test', tier: 'high', methods: ['totp'], site: TWOFA_SITE }),
+      ],
+      entries: [
+        entry({ id: 'v1', accountId: 'acc_mail', reuseGroup: 'g', strength: 3 }),
+        entry({ id: 'v2', accountId: 'acc_shop', reuseGroup: 'g', strength: 1, pwnedCount: 12 }),
+        entry({ id: 'v3', accountId: 'acc_bank' }),
+      ],
+      breachLinks: [
+        { id: 'l1', status: 'open', dataClasses: ['Email addresses', 'Passwords'], flags: {}, changedAt: 0 },
+      ],
+    });
+    const findings = deriveFindings(f);
+    const caps = pillarCaps(f);
+    const result = score({
+      findings: findings.map((x) => ({
+        id: `${x.kind}:${x.subjectId}`,
+        kind: x.kind,
+        severity: x.severity,
+        tier: x.tier,
+      })),
+      caps,
+      profile: 'everyday',
+    });
+    await expect(
+      JSON.stringify(
+        { findings: findings.map((x) => [x.kind, x.subjectId, x.severity, x.tier]), caps, result },
+        null,
+        1,
+      ) + '\n',
+    ).toMatchFileSnapshot('./__golden__/scenario.json');
+  });
+});

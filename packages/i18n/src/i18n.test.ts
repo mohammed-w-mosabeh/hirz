@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ERROR_CODES, PROVIDER_CATEGORIES, PROVIDERS } from '@hirz/shared';
+import { ERROR_CODES, FINDING_KINDS, PILLARS, PROVIDER_CATEGORIES, PROVIDERS } from '@hirz/shared';
 import { dirFor, flatten, icuArgs, intlLocale, resources } from './index.ts';
 
 const en = resources.en.translation as unknown as Record<string, unknown>;
@@ -33,6 +33,15 @@ describe('catalog parity (PLAN §18.7)', () => {
       }
     }
     for (const c of PROVIDER_CATEGORIES) expect(enMap.get(`privacy.category.${c}`), c).toBeTruthy();
+  });
+});
+
+describe('findings copy (PLAN §12: what happened, why it matters, how to fix)', () => {
+  it('has title, why, fix and short text for every finding kind, and a name for every pillar', () => {
+    for (const k of FINDING_KINDS)
+      for (const field of ['title', 'why', 'fix', 'short'])
+        expect(enMap.get(`findings.kind.${k}.${field}`), `${k}.${field}`).toBeTruthy();
+    for (const p of PILLARS) expect(enMap.get(`score.pillar.${p}`), p).toBeTruthy();
   });
 });
 

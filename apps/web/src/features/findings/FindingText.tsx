@@ -1,0 +1,50 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import type { Finding } from '@hirz/shared';
+import { keys } from '../../lib/queries.ts';
+
+/** Display name for a finding's subject (site label, breach title). */
+export function useSubjectName() {
+  const { t } = useTranslation();
+  // First-strong isolates keep a Latin domain from reordering the Arabic sentence around it.
+  return (f: Finding) => `\u2068${f.subject.label ?? f.subject.domain ?? t('findings.unknownSubject')}\u2069`;
+}
+
+/** "What happened" headline. */
+export function FindingTitle({ f }: { f: Finding }) {
+  const { t } = useTranslation();
+  const name = useSubjectName()(f);
+  const count = typeof f.details.count === 'number' ? f.details.count : 0;
+  const breach = typeof f.details.breach === 'string' ? `\u2068${f.details.breach}\u2069` : '';
+  return <>{t(`findings.kind.${f.kind}.title`, { name, count, breach })}</>;
+}
+
+/** Why it matters + how to fix, with the site's own guide when the datasets know one. */
+export function FindingBody({ f }: { f: Finding }) {
+  const { t } = useTranslation();
+  return (
+    <div className="space-y-1 text-sm">
+      <p className="text-fg-muted">{t(`findings.kind.${f.kind}.why`)}</p>
+      <p>
+        <span className="font-medium">{t('findings.howToFix')} </span>
+        {t(`findings.kind.${f.kind}.fix`)}
+      </p>
+      {f.fixUrl && (
+        <a className="underline" href={f.fixUrl} target="_blank" rel="noreferrer noopener">
+          {t('findings.openGuide')}
+        </a>
+      )}
+    </div>
+  );
+}
+
+/** Everything that depends on findings, invalidated together after an action. */
+export function useRefreshProgress() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all(
+      [keys.findings, keys.score, keys.week, keys.activity, keys.history, keys.breaches].map((k) =>
+        qc.invalidateQueries({ queryKey: k }),
+      ),
+    );
+}

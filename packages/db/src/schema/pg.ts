@@ -344,3 +344,70 @@ export const siteDatasets = pgTable(
   },
   (t) => [uniqueIndex('site_datasets_uq').on(t.dataset, t.domain)],
 );
+
+/** Findings (PLAN §9, ADR 0014). Severity in thousandths; one row per (owner, kind, subject). */
+export const findings = pgTable(
+  'findings',
+  {
+    id: text('id').primaryKey(),
+    ownerType: text('owner_type', { enum: ['user', 'household'] }).notNull(),
+    ownerId: text('owner_id').notNull(),
+    pillar: text('pillar').notNull(),
+    kind: text('kind').notNull(),
+    severity: int('severity').notNull(),
+    tier: text('tier', { enum: ['critical', 'high', 'normal'] }).notNull(),
+    subjectType: text('subject_type').notNull(),
+    subjectId: text('subject_id').notNull(),
+    detailsJson: json<Record<string, string | number | boolean | null>>('details_json').notNull(),
+    status: text('status', { enum: ['open', 'snoozed', 'resolved', 'ignored'] }).notNull(),
+    resolvedBy: text('resolved_by', { enum: ['auto', 'user'] }),
+    factsAt: ts('facts_at').notNull(),
+    firstSeen: ts('first_seen').notNull(),
+    lastSeen: ts('last_seen').notNull(),
+    resolvedAt: ts('resolved_at'),
+    snoozedUntil: ts('snoozed_until'),
+  },
+  (t) => [
+    uniqueIndex('findings_subject_uq').on(t.ownerType, t.ownerId, t.kind, t.subjectType, t.subjectId),
+    index('findings_owner_status_idx').on(t.ownerType, t.ownerId, t.status),
+  ],
+);
+
+/** Weekly tasks (ADR 0014). `risk_reduction` in hundredths of a score point. */
+export const tasks = pgTable(
+  'tasks',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    findingId: text('finding_id')
+      .notNull()
+      .references(() => findings.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    effortMinutes: int('effort_minutes').notNull(),
+    riskReduction: int('risk_reduction').notNull(),
+    weekStart: text('week_start').notNull(),
+    rolledOver: bool('rolled_over').notNull(),
+    status: text('status', { enum: ['open', 'done', 'skipped'] }).notNull(),
+    completedAt: ts('completed_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('tasks_user_week_idx').on(t.userId, t.weekStart)],
+);
+
+/** Daily score per owner (ADR 0014). `total` in hundredths (null = no data); coverage in percent. */
+export const scoreSnapshots = pgTable(
+  'score_snapshots',
+  {
+    id: text('id').primaryKey(),
+    ownerType: text('owner_type', { enum: ['user', 'household'] }).notNull(),
+    ownerId: text('owner_id').notNull(),
+    date: text('date').notNull(),
+    total: int('total'),
+    coverage: int('coverage').notNull(),
+    pillarsJson: json<Record<string, number | null>>('pillars_json').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('score_snapshots_uq').on(t.ownerType, t.ownerId, t.date)],
+);

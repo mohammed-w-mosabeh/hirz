@@ -1,0 +1,131 @@
+{
+ "findings": [
+  [
+   "breach_unresolved",
+   "l1",
+   1,
+   "high"
+  ],
+  [
+   "crit_phishing_resistant",
+   "acc_mail",
+   0.4,
+   "critical"
+  ],
+  [
+   "crit_recovery_codes",
+   "acc_mail",
+   0.25,
+   "critical"
+  ],
+  [
+   "crit_sms",
+   "acc_mail",
+   0.2,
+   "critical"
+  ],
+  [
+   "passkey_unused",
+   "acc_mail",
+   0.2,
+   "critical"
+  ],
+  [
+   "pw_breached",
+   "acc_shop",
+   1,
+   "normal"
+  ],
+  [
+   "pw_reused",
+   "acc_mail",
+   0.7,
+   "critical"
+  ],
+  [
+   "pw_reused",
+   "acc_shop",
+   0.7,
+   "normal"
+  ],
+  [
+   "pw_weak",
+   "acc_shop",
+   0.6,
+   "normal"
+  ],
+  [
+   "twofa_missing",
+   "acc_shop",
+   1,
+   "normal"
+  ],
+  [
+   "twofa_weak",
+   "acc_mail",
+   0.4,
+   "critical"
+  ]
+ ],
+ "caps": {
+  "passwords": 6,
+  "twofa": 6,
+  "critical": 3,
+  "identity": 2
+ },
+ "result": {
+  "total": 22.78,
+  "coverage": 75,
+  "pillars": [
+   {
+    "pillar": "critical",
+    "weight": 0.25,
+    "score": 15,
+    "penalty": 2.55,
+    "cap": 3
+   },
+   {
+    "pillar": "passwords",
+    "weight": 0.2,
+    "score": 26.67,
+    "penalty": 4.4,
+    "cap": 6
+   },
+   {
+    "pillar": "identity",
+    "weight": 0.15,
+    "score": 0,
+    "penalty": 2,
+    "cap": 2
+   },
+   {
+    "pillar": "twofa",
+    "weight": 0.15,
+    "score": 53.33,
+    "penalty": 2.8,
+    "cap": 6
+   },
+   {
+    "pillar": "checklist",
+    "weight": 0.1,
+    "score": null,
+    "penalty": 0,
+    "cap": 0
+   },
+   {
+    "pillar": "network",
+    "weight": 0.1,
+    "score": null,
+    "penalty": 0,
+    "cap": 0
+   },
+   {
+    "pillar": "devices",
+    "weight": 0.05,
+    "score": null,
+    "penalty": 0,
+    "cap": 0
+   }
+  ]
+ }
+}
