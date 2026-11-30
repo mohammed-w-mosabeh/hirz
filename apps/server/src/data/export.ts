@@ -54,6 +54,7 @@ export async function exportUser(ctx: AppContext, user: UserRow, now = Date.now(
     })),
     accounts,
     securityKeys: await listSecurityKeys(ctx, user),
+    recoveryDrills: await ctx.drillService.list(user, now),
     imports: imports.map((i) => ({
       id: i.id,
       sourceType: i.sourceType,

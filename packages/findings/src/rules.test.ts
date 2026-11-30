@@ -181,6 +181,26 @@ describe('single security key (ADR 0022)', () => {
   });
 });
 
+describe('recovery drills (ADR 0022)', () => {
+  const drill = (over: Partial<AccountFact>) =>
+    kinds(facts({ accounts: [account({ tier: 'critical', ...over })] })).filter((k) =>
+      k.startsWith('drill_'),
+    );
+  it('overdue only after the 14-day grace period; failed until a later drill passes', () => {
+    expect(drill({ drill: { dueAt: NOW - 13 * DAY, lastFailedAt: null } })).toEqual([]);
+    expect(drill({ drill: { dueAt: NOW - 15 * DAY, lastFailedAt: null } })).toEqual(['drill_overdue:acc_a']);
+    expect(drill({ drill: { dueAt: NOW + DAY, lastFailedAt: NOW - DAY } })).toEqual(['drill_failed:acc_a']);
+    expect(drill({ drill: { dueAt: null, lastFailedAt: null } })).toEqual([]);
+    expect(drill({ tier: 'high', drill: { dueAt: NOW - 99 * DAY, lastFailedAt: NOW } })).toEqual([]);
+  });
+  it('a failed drill sets factsAt to its completion time', () => {
+    const f = deriveFindings(
+      facts({ accounts: [account({ tier: 'critical', drill: { dueAt: null, lastFailedAt: NOW - 5 } })] }),
+    ).find((x) => x.kind === 'drill_failed')!;
+    expect(f.factsAt).toBe(NOW - 5);
+  });
+});
+
 describe('identity rules', () => {
   it('unresolved breaches with data-class severity; resolved ones drop out', () => {
     expect(breachSeverity({ dataClasses: ['Email addresses'], flags: {} })).toBe(0.2);

@@ -23,6 +23,7 @@ import { setupRoutes } from './routes/setup.ts';
 import { vaultRoutes } from './routes/vault.ts';
 import { accountRoutes } from './routes/accounts.ts';
 import { securityKeyRoutes } from './routes/security-keys.ts';
+import { drillRoutes } from './routes/drills.ts';
 import { findingRoutes } from './routes/findings.ts';
 import { checklistRoutes } from './routes/checklist.ts';
 import { notificationRoutes } from './routes/notifications.ts';
@@ -104,6 +105,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   vaultRoutes(app, ctx);
   accountRoutes(app, ctx);
   securityKeyRoutes(app, ctx);
+  drillRoutes(app, ctx);
   findingRoutes(app, ctx);
   checklistRoutes(app, ctx);
   notificationRoutes(app, ctx);

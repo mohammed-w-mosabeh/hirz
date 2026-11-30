@@ -30,6 +30,8 @@ export const FINDING_KINDS = [
   'crit_recovery_contact',
   'crit_sms',
   'crit_single_key',
+  'drill_overdue',
+  'drill_failed',
   'breach_unresolved',
   'service_breached',
   'checklist_item',

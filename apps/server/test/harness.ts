@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { Writable } from 'node:stream';
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { generate } from 'otplib';
+import { generateKey, wrapKey } from '@hirz/crypto';
+import { newId } from '@hirz/db';
 import { loadConfig } from '@hirz/shared';
 import { buildApp, REDACT_PATHS } from '../src/app.ts';
 import { createContext, type AppContext, type ContextOptions } from '../src/context.ts';
@@ -142,6 +144,35 @@ export async function completeSetup(h: Harness) {
   await registerPasskey(h, c);
   await confirmBackup(h, c);
   return { c, userId };
+}
+
+/** A non-admin user with a fresh, re-authenticated session (inserted directly). */
+export async function addUser(h: Harness, handle = 'other'): Promise<{ c: Client; userId: string }> {
+  const id = newId('usr');
+  await h.ctx.users.insert({
+    id,
+    handle,
+    displayName: handle,
+    role: 'user',
+    locale: 'en',
+    timezone: 'UTC',
+    theme: 'system',
+    numerals: 'latn',
+    threatProfile: 'everyday',
+    dekWrapped: Buffer.from(
+      await wrapKey(h.ctx.keys.kek, await generateKey(), { table: 'users', rowId: id }),
+    ),
+    csSalt: null,
+    csMode: 'none',
+    settingsJson: {},
+    createdAt: Date.now(),
+    lastActiveAt: null,
+  });
+  const { id: sid, row } = await h.ctx.sessions.create(id, { reauth: true });
+  const c = h.client();
+  c.cookies.set('hirz_sid', sid);
+  c.csrf = row.csrfToken;
+  return { c, userId: id };
 }
 
 export async function totpNow(secret: string, offsetSeconds = 0) {

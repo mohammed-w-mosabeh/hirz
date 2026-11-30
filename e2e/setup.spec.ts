@@ -273,6 +273,16 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await expect(
     page.locator('[aria-labelledby="critical-heading"] li li', { hasText: 'Phishing-resistant' }),
   ).toContainText('— done');
+  // Recovery fire drill (ADR 0022): the key makes example.com drillable, due now.
+  const drill = page.locator('[data-drill="example.com"]');
+  await expect(drill).toContainText('Due since');
+  await drill.getByRole('button', { name: 'Start drill' }).click();
+  const drillForm = page.getByRole('form', { name: 'Drill for example.com' });
+  await expect(drillForm).toContainText('Keys: Blue key');
+  await drillForm.getByRole('radio', { name: 'Yes, checked' }).check();
+  await drillForm.getByRole('button', { name: 'Save results' }).click();
+  await expect(page.getByText('No drills due. Nice.')).toBeVisible();
+  await expect(page.locator('[aria-labelledby="drills-heading"]')).toContainText('passed');
 
   // Score, explanation and weekly plan (Phase 1 step 5).
   await page.getByRole('link', { name: 'Dashboard' }).click();

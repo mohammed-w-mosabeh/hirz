@@ -37,6 +37,8 @@ import { Worker } from './jobs/worker.ts';
 import type { Transport } from './egress/transport.ts';
 import { AccountsRepo } from './repos/accounts.ts';
 import { SecurityKeysRepo } from './repos/security-keys.ts';
+import { DrillsRepo } from './repos/drills.ts';
+import { DrillService } from './drills/service.ts';
 import { BreachesRepo } from './repos/breaches.ts';
 import { FindingsRepo } from './repos/findings.ts';
 import { ChallengesRepo } from './repos/challenges.ts';
@@ -68,6 +70,8 @@ export interface AppContext {
   breaches: BreachesRepo;
   accounts: AccountsRepo;
   securityKeys: SecurityKeysRepo;
+  drills: DrillsRepo;
+  drillService: DrillService;
   accountService: AccountService;
   datasetSync: DatasetSync;
   findings: FindingsRepo;
@@ -173,6 +177,8 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       breaches,
       accounts,
       securityKeys,
+      drills: new DrillsRepo(h),
+      drillService: undefined as unknown as DrillService,
       // Assigned below with the breach service.
       accountService: undefined as unknown as AccountService,
       datasetSync: undefined as unknown as DatasetSync,
@@ -238,6 +244,13 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       encryptFor: (u, v, a) => ctx.encryptFor(u, v, a),
       decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
     });
+    ctx.drillService = new DrillService({
+      drills: ctx.drills,
+      accounts: ctx.accountService,
+      accountsRepo: accounts,
+      users,
+      userIds: () => ctx.findings.userIds(),
+    });
     ctx.findingsService = new FindingsService({
       repo: ctx.findings,
       accounts: ctx.accountService,
@@ -249,6 +262,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       checklist: ctx.checklist,
       catalog: ctx.checklistCatalog,
       householdReuse: (userId) => ctx.householdService.reuseCounts(userId),
+      drills: (user, now) => ctx.drillService.facts(user, now),
     });
     ctx.weekService = new WeekService(ctx.findingsService);
     ctx.householdService = new HouseholdService({
@@ -318,6 +332,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.breachService.handlers,
         ...ctx.datasetSync.handlers,
         ...ctx.findingsService.handlers,
+        ...ctx.drillService.handlers,
         ...ctx.householdService.handlers,
         ...ctx.notify.handlers,
         ...ctx.backups.handlers,
@@ -327,6 +342,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.breachService.schedules,
         ...ctx.datasetSync.schedules,
         ...ctx.findingsService.schedules,
+        ...ctx.drillService.schedules,
         ...ctx.householdService.schedules,
         ...ctx.backups.schedules,
         // Demo data resets nightly (ADR 0018).

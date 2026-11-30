@@ -51,6 +51,9 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   crit_sms: { pillar: 'critical', severity: 0.2, effortMinutes: 10 },
   // One enrolled key and no other way back in (ADR 0022).
   crit_single_key: { pillar: 'critical', severity: 0.25, effortMinutes: 15 },
+  // Recovery fire drills (ADR 0022): overdue by more than the grace period, or the last one failed.
+  drill_overdue: { pillar: 'critical', severity: 0.15, effortMinutes: 15 },
+  drill_failed: { pillar: 'critical', severity: 0.3, effortMinutes: 20 },
   breach_unresolved: { pillar: 'identity', severity: 0.5, effortMinutes: 15 },
   service_breached: { pillar: 'identity', severity: 0.8, effortMinutes: 20 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).

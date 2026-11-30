@@ -1,8 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { generateKey, wrapKey } from '@hirz/crypto';
-import { newId } from '@hirz/db';
 import type { Account, Finding, SecurityKey } from '@hirz/shared';
-import { completeSetup, makeHarness, type Client, type Harness } from './harness.ts';
+import { addUser, completeSetup, makeHarness, type Client, type Harness } from './harness.ts';
 
 /** Security key inventory (ADR 0022). */
 
@@ -15,33 +13,7 @@ beforeEach(async () => {
 });
 afterEach(async () => h.close());
 
-async function otherUser(): Promise<Client> {
-  const id = newId('usr');
-  await h.ctx.users.insert({
-    id,
-    handle: 'other',
-    displayName: 'Other',
-    role: 'user',
-    locale: 'en',
-    timezone: 'UTC',
-    theme: 'system',
-    numerals: 'latn',
-    threatProfile: 'everyday',
-    dekWrapped: Buffer.from(
-      await wrapKey(h.ctx.keys.kek, await generateKey(), { table: 'users', rowId: id }),
-    ),
-    csSalt: null,
-    csMode: 'none',
-    settingsJson: {},
-    createdAt: Date.now(),
-    lastActiveAt: null,
-  });
-  const { id: sid, row } = await h.ctx.sessions.create(id, { reauth: true });
-  const o = h.client();
-  o.cookies.set('hirz_sid', sid);
-  o.csrf = row.csrfToken;
-  return o;
-}
+const otherUser = async () => (await addUser(h)).c;
 
 const account = async (cl: Client, domain: string, extra: Record<string, unknown> = {}) =>
   (await cl.post('/api/v1/accounts', { domain, tier: 'critical', ...extra })).json() as Account;

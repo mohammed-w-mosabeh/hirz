@@ -1,3 +1,4 @@
+import { DRILL_GRACE_DAYS } from '@hirz/shared';
 import {
   BREACH_CLASS_SEVERITY,
   BREACH_DEFAULT_SEVERITY,
@@ -40,6 +41,8 @@ export interface AccountFact {
   keys?: number;
   /** Recovery codes stored (a way back in without a key). */
   codesStored?: boolean;
+  /** Recovery drills (ADR 0022): the pending drill's due date and the latest completed drill. */
+  drill?: { dueAt: number | null; lastFailedAt: number | null };
 }
 
 export interface EntryFact {
@@ -99,7 +102,8 @@ export interface DerivedFinding {
 export const findingKey = (f: { kind: string; subjectType: string; subjectId: string }) =>
   `${f.kind}|${f.subjectType}|${f.subjectId}`;
 
-const MONTH = 30.44 * 86_400_000;
+const DAY = 86_400_000;
+const MONTH = 30.44 * DAY;
 
 /** Best 2FA factor (PLAN §8), with the critical-account SMS fallback cap. */
 export function twofaStrength(a: Pick<AccountFact, 'methods' | 'smsFallback' | 'tier'>): number {
@@ -224,6 +228,26 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       !a.methods.some((m) => m === 'totp' || m === 'push')
     )
       add({ ...base, kind: 'crit_single_key', severity: KINDS.crit_single_key.severity, details: {} });
+    // Recovery fire drills (ADR 0022). Only critical accounts get drills.
+    if (a.tier === 'critical' && a.drill) {
+      const { dueAt, lastFailedAt } = a.drill;
+      if (dueAt !== null && facts.now - dueAt > DRILL_GRACE_DAYS * DAY)
+        add({
+          ...base,
+          kind: 'drill_overdue',
+          severity: KINDS.drill_overdue.severity,
+          details: { dueAt },
+          factsAt: dueAt,
+        });
+      if (lastFailedAt !== null)
+        add({
+          ...base,
+          kind: 'drill_failed',
+          severity: KINDS.drill_failed.severity,
+          details: {},
+          factsAt: lastFailedAt,
+        });
+    }
   }
 
   // ---- Identity exposure ----

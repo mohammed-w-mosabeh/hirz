@@ -698,6 +698,42 @@
       "notEnrolled": "Not enrolled on any account yet.",
       "choose": "Accounts {name} is enrolled on",
       "delete": "Delete {name}"
+    },
+    "drills": {
+      "title": "Recovery fire drills",
+      "intro": "Every few months, check that you could still get back into each critical account: the recovery codes are where you think, the recovery email or phone still reaches you, and your keys still work.",
+      "every": "Drill every",
+      "months": "{count, plural, one {# month} other {# months}}",
+      "noneDue": "No drills due. Nice.",
+      "dueSince": "Due since {date}",
+      "overdue": "Overdue since {date}",
+      "dueOn": "due {date}",
+      "start": "Start drill",
+      "finish": "Save results",
+      "upcoming": "{count, plural, one {# upcoming drill} other {# upcoming drills}}",
+      "history": "Recent drills",
+      "status": {
+        "passed": "passed",
+        "failed": "failed",
+        "pending": "pending"
+      },
+      "formLabel": "Drill for {name}",
+      "item": {
+        "codes": "Are the recovery codes still where you noted, and unused?",
+        "contact": "Can you still receive mail or texts at the recovery email or phone?",
+        "backup_key": "Did each enrolled key or passkey still sign you in?"
+      },
+      "context": {
+        "codes": "Your note says: {location}",
+        "contact": "Recovery contact: {contact}",
+        "backup_key": "Keys: {keys}"
+      },
+      "answer": {
+        "ok": "Yes, checked",
+        "failed": "No, it failed",
+        "skipped": "Skip for now"
+      },
+      "allSkipped": "Check at least one item to finish the drill."
     }
   },
   "findings": {
@@ -805,6 +841,18 @@
         "why": "If that key is lost, broken or stolen, there is no other way back into this account.",
         "fix": "Enrol a second key or passkey and keep it somewhere else, or save the recovery codes offline.",
         "short": "Single key, no backup"
+      },
+      "drill_overdue": {
+        "title": "{name}: recovery drill overdue",
+        "why": "Recovery codes get lost and phone numbers change. You find out when you need them, which is the worst time.",
+        "fix": "Run the drill on the Accounts page: check the codes, the recovery contact and your keys.",
+        "short": "Recovery drill overdue"
+      },
+      "drill_failed": {
+        "title": "{name}: last recovery drill failed",
+        "why": "Part of your way back into this account doesn't work. If you lose access now, you may not get it back.",
+        "fix": "Fix what failed (new recovery codes, a current recovery email or phone, a working key), then run the drill again.",
+        "short": "Recovery drill failed"
       },
       "breach_unresolved": {
         "title": "{name}: breach not dealt with yet",

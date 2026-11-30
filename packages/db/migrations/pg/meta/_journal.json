@@ -92,6 +92,13 @@
       "when": 1796051105108,
       "tag": "0012_third_lady_mastermind",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796052129742,
+      "tag": "0013_right_mongu",
+      "breakpoints": true
     }
   ]
 }

@@ -184,6 +184,7 @@ describe('export and delete', () => {
       'accounts',
       'security_keys',
       'key_enrollments',
+      'recovery_drills',
       'vault_imports',
       'vault_entries',
       'client_secret_wraps',

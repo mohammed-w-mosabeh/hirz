@@ -65,6 +65,8 @@ export class AccountsRepo {
       .where(eq(this.t.id, id));
     // The old owner's keys don't apply to the new owner (ADR 0022).
     await this.h.db.delete(this.h.t.keyEnrollments).where(eq(this.h.t.keyEnrollments.accountId, id));
+    // Drills belong to the owner who answered them.
+    await this.h.db.delete(this.h.t.recoveryDrills).where(eq(this.h.t.recoveryDrills.accountId, id));
   }
 
   async delete(ids: string[]): Promise<void> {

@@ -7,6 +7,10 @@ versioning: SemVer.
 
 ### Added
 
+- Recovery fire drills (ADR 0022): each critical account with recovery codes, a recovery contact or an
+  enrolled key gets a guided drill every 3–12 months (default 6). Answers only, no free text. New
+  findings `drill_overdue` (14 days past due) and `drill_failed`. Daily `drill-scheduler` job.
+
 - Security key and passkey inventory (ADR 0022): physical keys and passkey providers with an encrypted
   "where it is kept", enrolled per account. Enrolled keys count as 2FA methods. New finding
   `crit_single_key` for a critical account with one key and no other way back in.

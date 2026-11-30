@@ -372,6 +372,28 @@ export const keyEnrollments = pgTable(
   ],
 );
 
+/** Recovery fire drills (PLAN §2.3, ADR 0022). At most one pending drill (completed_at null) per account. */
+export const recoveryDrills = pgTable(
+  'recovery_drills',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    dueAt: ts('due_at').notNull(),
+    completedAt: ts('completed_at'),
+    result: json<{ items: Record<string, 'ok' | 'failed' | 'skipped'> }>('result'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    index('recovery_drills_user_idx').on(t.userId),
+    index('recovery_drills_account_idx').on(t.accountId, t.completedAt),
+  ],
+);
+
 /** Public site datasets (2FA Directory, Passkeys Directory; ADR 0013). Replaced on each sync. */
 export const siteDatasets = pgTable(
   'site_datasets',

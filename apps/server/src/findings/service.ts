@@ -35,6 +35,11 @@ export interface FindingsServiceDeps {
   catalog: readonly CatalogItem[];
   /** household tag → other members holding it (ADR 0019); absent outside households. */
   householdReuse?: (userId: string) => Promise<Map<string, number>>;
+  /** Recovery drill facts per account (ADR 0022); also creates due drills. */
+  drills?: (
+    user: User,
+    now: number,
+  ) => Promise<Map<string, { dueAt: number | null; lastFailedAt: number | null }>>;
 }
 
 export interface Evaluation {
@@ -66,6 +71,7 @@ export class FindingsService {
   }
 
   private async gather(user: User, now: number) {
+    const drills = (await this.d.drills?.(user, now)) ?? new Map();
     const { accounts } = await this.d.accounts.list(user, { withPrivate: false });
     const { merged } = await this.d.vault.mergedEntries(user.id);
     const identities = await this.d.identities.forUser(user.id);
@@ -97,6 +103,7 @@ export class FindingsService {
         updatedAt: a.updatedAt,
         keys: a.keyIds.length,
         codesStored: a.recovery.codesStored,
+        drill: drills.get(a.id),
       })),
       entries: merged.map((e) => ({
         id: e.id,
