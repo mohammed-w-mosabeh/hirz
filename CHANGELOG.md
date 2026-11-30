@@ -7,6 +7,10 @@ versioning: SemVer.
 
 ### Added
 
+- Security key and passkey inventory (ADR 0022): physical keys and passkey providers with an encrypted
+  "where it is kept", enrolled per account. Enrolled keys count as 2FA methods. New finding
+  `crit_single_key` for a critical account with one key and no other way back in.
+
 - Re-import diffing (ADR 0021): each import records what was fixed and what regressed (breached, weak,
   reused, non-HTTPS) plus new, removed and changed entries, compared with the merged vault before it.
   Shown after saving, in the import history, and in `hirz import`/`sync` output. Counts only.

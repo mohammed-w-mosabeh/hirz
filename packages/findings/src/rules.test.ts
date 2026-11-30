@@ -162,6 +162,25 @@ describe('2FA and critical rules', () => {
   });
 });
 
+describe('single security key (ADR 0022)', () => {
+  const crit = (over: Partial<AccountFact>) =>
+    kinds(facts({ accounts: [account({ tier: 'critical', methods: ['hardware_key'], ...over })] })).filter(
+      (k) => k.startsWith('crit_single_key'),
+    );
+  it('flags a critical account with one key and no other way back in', () => {
+    expect(crit({ keys: 1 })).toEqual(['crit_single_key:acc_a']);
+  });
+  it('a second key, stored codes, TOTP or push is a backup; non-critical and keyless accounts are out', () => {
+    expect(crit({ keys: 2 })).toEqual([]);
+    expect(crit({ keys: 1, codesStored: true })).toEqual([]);
+    expect(crit({ keys: 1, methods: ['hardware_key', 'totp'] })).toEqual([]);
+    expect(crit({ keys: 1, methods: ['passkey', 'push'] })).toEqual([]);
+    expect(crit({ keys: 0 })).toEqual([]);
+    expect(crit({ keys: 1, tier: 'high' })).toEqual([]);
+    expect(crit({ keys: 1, status: 'dormant' })).toEqual([]);
+  });
+});
+
 describe('identity rules', () => {
   it('unresolved breaches with data-class severity; resolved ones drop out', () => {
     expect(breachSeverity({ dataClasses: ['Email addresses'], flags: {} })).toBe(0.2);

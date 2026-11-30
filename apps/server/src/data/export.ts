@@ -1,3 +1,4 @@
+import { listSecurityKeys } from '../accounts/keys.ts';
 import type { AppContext } from '../context.ts';
 import { identityAad } from '../repos/identities.ts';
 import type { UserRow } from '../repos/users.ts';
@@ -52,6 +53,7 @@ export async function exportUser(ctx: AppContext, user: UserRow, now = Date.now(
       history: link.history,
     })),
     accounts,
+    securityKeys: await listSecurityKeys(ctx, user),
     imports: imports.map((i) => ({
       id: i.id,
       sourceType: i.sourceType,

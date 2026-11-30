@@ -63,6 +63,8 @@ export class AccountsRepo {
       .update(this.t)
       .set({ ...patch, userId })
       .where(eq(this.t.id, id));
+    // The old owner's keys don't apply to the new owner (ADR 0022).
+    await this.h.db.delete(this.h.t.keyEnrollments).where(eq(this.h.t.keyEnrollments.accountId, id));
   }
 
   async delete(ids: string[]): Promise<void> {

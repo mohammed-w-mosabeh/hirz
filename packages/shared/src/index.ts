@@ -11,3 +11,4 @@ export * from './checklist.ts';
 export * from './notifications.ts';
 export * from './households.ts';
 export * from './cli.ts';
+export * from './security-keys.ts';

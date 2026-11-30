@@ -95,6 +95,8 @@ export class FindingsService {
         hardening: a.hardening,
         siteBreaches: a.knownBreaches.map((b) => ({ breachDate: b.breachDate })),
         updatedAt: a.updatedAt,
+        keys: a.keyIds.length,
+        codesStored: a.recovery.codesStored,
       })),
       entries: merged.map((e) => ({
         id: e.id,

@@ -49,6 +49,8 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   crit_recovery_codes: { pillar: 'critical', severity: 0.25, effortMinutes: 10 },
   crit_recovery_contact: { pillar: 'critical', severity: 0.15, effortMinutes: 5 },
   crit_sms: { pillar: 'critical', severity: 0.2, effortMinutes: 10 },
+  // One enrolled key and no other way back in (ADR 0022).
+  crit_single_key: { pillar: 'critical', severity: 0.25, effortMinutes: 15 },
   breach_unresolved: { pillar: 'identity', severity: 0.5, effortMinutes: 15 },
   service_breached: { pillar: 'identity', severity: 0.8, effortMinutes: 20 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).

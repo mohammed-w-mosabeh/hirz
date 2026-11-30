@@ -676,6 +676,28 @@
       },
       "carrierLock": "I set a port-out PIN or number lock with my carrier",
       "carrierLockHelp": "Most carriers offer this free, in their app or by phone. It stops your number being moved without the PIN."
+    },
+    "keys": {
+      "title": "Security keys and passkeys",
+      "intro": "Physical keys and the apps that hold your passkeys, and which accounts each one opens. A critical account with only one key and no backup is one lost key away from a lockout.",
+      "empty": "No keys recorded yet.",
+      "kind": {
+        "hardware": "Security key",
+        "passkey_provider": "Passkey provider"
+      },
+      "kindLabel": "Type",
+      "label": "Name",
+      "labelHelp": "How you tell it apart, for example “Blue key on keyring”.",
+      "model": "Model or app",
+      "location": "Where it is kept",
+      "locationHelp": "A place, never a PIN or code. Stored encrypted.",
+      "add": "Add key",
+      "addTitle": "Add a key or passkey provider",
+      "keptAt": "Kept at: {location}",
+      "enrolledOn": "{count, plural, one {Enrolled on # account:} other {Enrolled on # accounts:}}",
+      "notEnrolled": "Not enrolled on any account yet.",
+      "choose": "Accounts {name} is enrolled on",
+      "delete": "Delete {name}"
     }
   },
   "findings": {
@@ -777,6 +799,12 @@
         "why": "SMS codes and SMS recovery are open to SIM swaps.",
         "fix": "Remove SMS as a sign-in or recovery option once you have a stronger method.",
         "short": "Relies on SMS"
+      },
+      "crit_single_key": {
+        "title": "{name}: only one key and no backup",
+        "why": "If that key is lost, broken or stolen, there is no other way back into this account.",
+        "fix": "Enrol a second key or passkey and keep it somewhere else, or save the recovery codes offline.",
+        "short": "Single key, no backup"
       },
       "breach_unresolved": {
         "title": "{name}: breach not dealt with yet",

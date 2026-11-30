@@ -17,11 +17,23 @@ export interface VaultFacts {
   hasPasskey: boolean;
 }
 
-/** User-declared methods ∪ what the vault shows. The vault only ever adds. Stable order. */
-export function effectiveMethods(declared: readonly string[], vault: VaultFacts | null): TwofaMethod[] {
+/** Kinds of the security keys enrolled on an account (ADR 0022). */
+export interface KeyFacts {
+  hardware: boolean;
+  provider: boolean;
+}
+
+/** User-declared methods ∪ what the vault shows ∪ enrolled keys. These only ever add. Stable order. */
+export function effectiveMethods(
+  declared: readonly string[],
+  vault: VaultFacts | null,
+  keys: KeyFacts | null = null,
+): TwofaMethod[] {
   const set = new Set(declared);
   if (vault?.hasTotp) set.add('totp');
   if (vault?.hasPasskey) set.add('passkey');
+  if (keys?.hardware) set.add('hardware_key');
+  if (keys?.provider) set.add('passkey');
   return TWOFA_METHODS.filter((m) => set.has(m));
 }
 

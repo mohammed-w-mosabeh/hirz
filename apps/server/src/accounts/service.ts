@@ -1,12 +1,13 @@
 import { newId } from '@hirz/db';
 import type { Account, AccountList, Recovery, SiteSupport, SpofReport, TwofaMethod } from '@hirz/shared';
 import type { AccountRow, AccountsRepo } from '../repos/accounts.ts';
+import type { SecurityKeysRepo } from '../repos/security-keys.ts';
 import { accountNotesAad } from '../repos/accounts.ts';
 import type { BreachesRepo } from '../repos/breaches.ts';
 import type { IdentitiesRepo } from '../repos/identities.ts';
 import type { UserRow } from '../repos/users.ts';
 import type { VaultRepo } from '../repos/vault.ts';
-import { effectiveMethods, hardening, smsSpof, type VaultFacts } from './analyze.ts';
+import { effectiveMethods, hardening, smsSpof, type KeyFacts, type VaultFacts } from './analyze.ts';
 import { lookupSite, type PasskeySite, type TwofaSite } from './datasets.ts';
 import type { DatasetSync } from './dataset-sync.ts';
 import { domainAndParents, suggestTier, type TierTable } from './tiers.ts';
@@ -15,6 +16,7 @@ type User = Pick<UserRow, 'id' | 'dekWrapped' | 'settingsJson'>;
 
 export interface AccountServiceDeps {
   accounts: AccountsRepo;
+  securityKeys: SecurityKeysRepo;
   vault: VaultRepo;
   identities: IdentitiesRepo;
   breaches: BreachesRepo;
@@ -112,6 +114,22 @@ export class AccountService {
     return out;
   }
 
+  /** Enrolled keys per account: ids and which kinds (ADR 0022). */
+  private async keyFacts(userId: string): Promise<Map<string, KeyFacts & { ids: string[] }>> {
+    const kinds = new Map((await this.d.securityKeys.forUser(userId)).map((k) => [k.id, k.kind]));
+    const out = new Map<string, KeyFacts & { ids: string[] }>();
+    for (const e of await this.d.securityKeys.enrollments(userId)) {
+      const kind = kinds.get(e.keyId);
+      if (!kind) continue;
+      const cur = out.get(e.accountId) ?? { hardware: false, provider: false, ids: [] };
+      cur.ids.push(e.keyId);
+      if (kind === 'hardware') cur.hardware = true;
+      else cur.provider = true;
+      out.set(e.accountId, cur);
+    }
+    return out;
+  }
+
   private async siteMaps(domains: string[]) {
     const rows = await this.d.accounts.datasetRows(domains.flatMap(domainAndParents));
     const twofa = new Map<string, TwofaSite>();
@@ -162,13 +180,13 @@ export class AccountService {
     return this.d.encryptFor(user, JSON.stringify(p), accountNotesAad(id));
   }
 
-  private normalize(row: AccountRow, ids: Set<string>, vault: VaultFacts | null) {
+  private normalize(row: AccountRow, ids: Set<string>, vault: VaultFacts | null, keys: KeyFacts | null) {
     const ref = (v: string | null) => (v && ids.has(v) ? v : null);
     const suggested = suggestTier(this.d.tiers, row.domain);
     return {
       tier: row.tierSource === 'auto' ? suggested.tier : row.tier,
       suggested,
-      methods: effectiveMethods(row.twofaMethods, vault),
+      methods: effectiveMethods(row.twofaMethods, vault, keys),
       recovery: {
         ...EMPTY_RECOVERY,
         ...row.recovery,
@@ -182,16 +200,18 @@ export class AccountService {
   /** `withPrivate: false` skips decrypting notes (the findings engine never needs them). */
   async list(user: User, { withPrivate = true } = {}): Promise<AccountList> {
     const rows = await this.d.accounts.forUser(user.id);
-    const [facts, ids, site, breaches] = await Promise.all([
+    const [facts, ids, site, breaches, keys] = await Promise.all([
       this.vaultFacts(user.id),
       this.identityIds(user.id),
       this.siteMaps(rows.map((r) => r.domain)),
       this.breachIndex(),
+      this.keyFacts(user.id),
     ]);
     const accounts = await Promise.all(
       rows.map(async (row): Promise<Account> => {
         const vault = facts.get(row.id) ?? null;
-        const n = this.normalize(row, ids, vault);
+        const k = keys.get(row.id) ?? null;
+        const n = this.normalize(row, ids, vault, k);
         const s = site(row.domain);
         return {
           id: row.id,
@@ -205,6 +225,7 @@ export class AccountService {
           category: n.suggested.category,
           twofaMethods: row.twofaMethods as TwofaMethod[],
           effectiveMethods: n.methods,
+          keyIds: k?.ids ?? [],
           smsFallback: row.smsFallback,
           twofaPhoneId: n.twofaPhoneId,
           recovery: n.recovery,
@@ -235,9 +256,13 @@ export class AccountService {
 
   async spof(user: User): Promise<SpofReport> {
     const rows = await this.d.accounts.forUser(user.id);
-    const [facts, ids] = await Promise.all([this.vaultFacts(user.id), this.identityIds(user.id)]);
+    const [facts, ids, keys] = await Promise.all([
+      this.vaultFacts(user.id),
+      this.identityIds(user.id),
+      this.keyFacts(user.id),
+    ]);
     const analyzable = rows.map((row) => {
-      const n = this.normalize(row, ids, facts.get(row.id) ?? null);
+      const n = this.normalize(row, ids, facts.get(row.id) ?? null, keys.get(row.id) ?? null);
       return {
         id: row.id,
         domain: row.domain,

@@ -23,8 +23,14 @@ describe('weights', () => {
       expect(k.severity).toBeGreaterThan(0);
       expect(k.severity).toBeLessThanOrEqual(1);
     }
-    const crit = Object.values(KINDS).filter((k) => k.pillar === 'critical');
-    expect(crit.reduce((s, k) => s + k.severity, 0)).toBeCloseTo(1);
+    // The four hardening items (ADR 0013) add up to 1.0 per account; ADR 0022 kinds come on top.
+    const hardening = [
+      'crit_phishing_resistant',
+      'crit_recovery_codes',
+      'crit_recovery_contact',
+      'crit_sms',
+    ] as const;
+    expect(hardening.reduce((s, k) => s + KINDS[k].severity, 0)).toBeCloseTo(1);
   });
 });
 

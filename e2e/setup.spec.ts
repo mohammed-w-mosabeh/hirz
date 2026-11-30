@@ -258,6 +258,21 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await expect(spof).toContainText('Phone is the only way in');
   await spof.getByRole('checkbox').click(); // controlled: updates after the server confirms
   await expect(spof.getByRole('checkbox')).toBeChecked();
+  // Security key inventory (ADR 0022): enrolling one key makes the account phishing-resistant.
+  const keysCard = page.locator('[aria-labelledby="keys-heading"]');
+  await keysCard.getByLabel('Name').fill('Blue key');
+  await keysCard.getByLabel('Model or app').fill('YubiKey 5C NFC');
+  await keysCard.getByLabel('Where it is kept').fill('Desk drawer');
+  await keysCard.getByRole('button', { name: 'Add key' }).click();
+  const keyRow = keysCard.getByTestId('security-key');
+  await expect(keyRow).toContainText('Kept at: Desk drawer');
+  await keyRow.locator('summary').click();
+  await keyRow.getByRole('checkbox', { name: /example\.com/ }).check();
+  await keyRow.getByRole('button', { name: 'Save' }).click();
+  await expect(keyRow).toContainText('Enrolled on 1 account: example.com');
+  await expect(
+    page.locator('[aria-labelledby="critical-heading"] li li', { hasText: 'Phishing-resistant' }),
+  ).toContainText('— done');
 
   // Score, explanation and weekly plan (Phase 1 step 5).
   await page.getByRole('link', { name: 'Dashboard' }).click();

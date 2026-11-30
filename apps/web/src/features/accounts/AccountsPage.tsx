@@ -13,6 +13,7 @@ import { Field } from '../../components/ui/field.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { Select } from '../../components/ui/select.tsx';
 import { AccountEditor } from './AccountEditor.tsx';
+import { KeysSection } from './KeysSection.tsx';
 import { SpofSection } from './SpofSection.tsx';
 import { TierBadge } from './TierBadge.tsx';
 
@@ -75,6 +76,8 @@ export function AccountsPage() {
       )}
 
       <SpofSection accounts={live} identities={ids} />
+
+      {accounts.data && <KeysSection accounts={live} onChanged={refresh} />}
 
       <Card className="space-y-4">
         <CardTitle>{t('accounts.all.title', { count: live.length })}</CardTitle>

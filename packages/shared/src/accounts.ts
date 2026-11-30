@@ -117,8 +117,10 @@ export const accountSchema = z.object({
   suggestedTier: z.enum(TIERS),
   category: z.enum(CRITICAL_CATEGORIES).nullable(),
   twofaMethods: z.array(z.enum(TWOFA_METHODS)),
-  /** User-declared ∪ what the vault shows (TOTP secret, passkey). */
+  /** User-declared ∪ what the vault shows (TOTP secret, passkey) ∪ enrolled keys (ADR 0022). */
   effectiveMethods: z.array(z.enum(TWOFA_METHODS)),
+  /** Security keys / passkey providers enrolled on this account (ADR 0022). */
+  keyIds: z.array(z.string()),
   smsFallback: z.boolean(),
   twofaPhoneId: z.string().nullable(),
   recovery: recoverySchema,

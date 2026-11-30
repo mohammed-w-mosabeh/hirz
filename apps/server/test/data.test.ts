@@ -103,7 +103,15 @@ describe('export and delete', () => {
 
   async function seed() {
     await c.post('/api/v1/identities', { type: 'email', value: 'export@example.test' });
-    await c.post('/api/v1/accounts', { domain: 'export.test', notes: 'Marker export note' });
+    const acc = (
+      await c.post('/api/v1/accounts', { domain: 'export.test', notes: 'Marker export note' })
+    ).json();
+    await c.post('/api/v1/security-keys', {
+      kind: 'hardware',
+      label: 'Export key',
+      location: 'Marker key drawer',
+      accountIds: [acc.id],
+    });
     await c.req('PUT', '/api/v1/checklist/backups', { state: 'done' });
     await c.post('/api/v1/me/client-secret/wraps', WRAP);
     await c.post('/api/v1/imports', {
@@ -145,6 +153,8 @@ describe('export and delete', () => {
     const data = res.json();
     expect(data.format).toBe('hirz-export-v1');
     expect(data.identities[0].value).toBe('export@example.test');
+    expect(data.securityKeys[0]).toMatchObject({ label: 'Export key', location: 'Marker key drawer' });
+    expect(data.securityKeys[0].accountIds).toHaveLength(1);
     expect(data.accounts.find((a: { domain: string }) => a.domain === 'export.test').notes).toBe(
       'Marker export note',
     );
@@ -172,6 +182,8 @@ describe('export and delete', () => {
     for (const t of [
       'identities',
       'accounts',
+      'security_keys',
+      'key_enrollments',
       'vault_imports',
       'vault_entries',
       'client_secret_wraps',

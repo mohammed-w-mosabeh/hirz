@@ -36,6 +36,7 @@ import { JobQueue } from './jobs/queue.ts';
 import { Worker } from './jobs/worker.ts';
 import type { Transport } from './egress/transport.ts';
 import { AccountsRepo } from './repos/accounts.ts';
+import { SecurityKeysRepo } from './repos/security-keys.ts';
 import { BreachesRepo } from './repos/breaches.ts';
 import { FindingsRepo } from './repos/findings.ts';
 import { ChallengesRepo } from './repos/challenges.ts';
@@ -66,6 +67,7 @@ export interface AppContext {
   vault: VaultRepo;
   breaches: BreachesRepo;
   accounts: AccountsRepo;
+  securityKeys: SecurityKeysRepo;
   accountService: AccountService;
   datasetSync: DatasetSync;
   findings: FindingsRepo;
@@ -144,6 +146,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
     const breaches = new BreachesRepo(h);
     const jobs = new JobQueue(h);
     const accounts = new AccountsRepo(h);
+    const securityKeys = new SecurityKeysRepo(h);
     const vault = new VaultRepo(h);
     const playbooks = loadPlaybooks();
     const tiers = loadTierTable();
@@ -169,6 +172,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       vault,
       breaches,
       accounts,
+      securityKeys,
       // Assigned below with the breach service.
       accountService: undefined as unknown as AccountService,
       datasetSync: undefined as unknown as DatasetSync,
@@ -225,6 +229,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
     ctx.datasetSync = new DatasetSync({ accounts, providers, meta, queue: jobs, egress });
     ctx.accountService = new AccountService({
       accounts,
+      securityKeys,
       vault,
       identities,
       breaches,

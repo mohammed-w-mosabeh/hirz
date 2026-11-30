@@ -36,6 +36,10 @@ export interface AccountFact {
   /** Catalog breaches of this site, with their breach date (YYYY-MM-DD). */
   siteBreaches: readonly { breachDate: string | null }[];
   updatedAt: number;
+  /** Enrolled security keys / passkey providers (ADR 0022). */
+  keys?: number;
+  /** Recovery codes stored (a way back in without a key). */
+  codesStored?: boolean;
 }
 
 export interface EntryFact {
@@ -212,6 +216,14 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       const kind = CRIT_KIND[h.item];
       add({ ...base, kind, severity: KINDS[kind].severity, details: {} });
     }
+    // One key and no other way back in: losing it locks the user out (ADR 0022).
+    if (
+      a.tier === 'critical' &&
+      a.keys === 1 &&
+      !a.codesStored &&
+      !a.methods.some((m) => m === 'totp' || m === 'push')
+    )
+      add({ ...base, kind: 'crit_single_key', severity: KINDS.crit_single_key.severity, details: {} });
   }
 
   // ---- Identity exposure ----

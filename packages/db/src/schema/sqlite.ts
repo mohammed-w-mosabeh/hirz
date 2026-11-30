@@ -1,4 +1,4 @@
-import { blob, index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { blob, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
 
 // Keep in lockstep with ./pg.ts (ADR 0001). Timestamps are epoch milliseconds.
 const ts = (name: string) => integer(name, { mode: 'number' });
@@ -318,6 +318,45 @@ export const accounts = sqliteTable(
   (t) => [
     index('accounts_user_idx').on(t.userId),
     uniqueIndex('accounts_user_domain_bidx_uq').on(t.userId, t.domain, t.usernameBidx),
+  ],
+);
+
+/** Security keys and passkey providers (PLAN §2.3, ADR 0022). `location_enc` is under the user's DEK. */
+export const securityKeys = sqliteTable(
+  'security_keys',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['hardware', 'passkey_provider'] }).notNull(),
+    label: text('label').notNull(),
+    model: text('model'),
+    locationEnc: bytes('location_enc'),
+    addedAt: ts('added_at').notNull(),
+    updatedAt: ts('updated_at').notNull(),
+  },
+  (t) => [index('security_keys_user_idx').on(t.userId)],
+);
+
+/** Which accounts each key is enrolled on (ADR 0022). */
+export const keyEnrollments = sqliteTable(
+  'key_enrollments',
+  {
+    keyId: text('key_id')
+      .notNull()
+      .references(() => securityKeys.id, { onDelete: 'cascade' }),
+    accountId: text('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.keyId, t.accountId] }),
+    index('key_enrollments_account_idx').on(t.accountId),
+    index('key_enrollments_user_idx').on(t.userId),
   ],
 );
 

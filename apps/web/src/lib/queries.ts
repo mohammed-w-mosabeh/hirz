@@ -25,6 +25,7 @@ export const keys = {
   imports: ['imports'] as const,
   accounts: ['accounts'] as const,
   spof: ['sms-spof'] as const,
+  securityKeys: ['security-keys'] as const,
   findings: ['findings'] as const,
   checklist: ['checklist'] as const,
   score: ['score'] as const,
