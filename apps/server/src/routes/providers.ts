@@ -17,11 +17,14 @@ async function list(ctx: AppContext) {
   const settings = await ctx.providers.all();
   const providers: ProviderStatus[] = PROVIDERS.map((def) => {
     const s = settings.get(def.id);
+    const keyFrom = 'keyFrom' in def ? def.keyFrom : null;
     return {
       ...def,
       hosts: [...def.hosts],
+      keyFrom,
       enabled: s?.enabled ?? false,
-      hasKey: !!s?.apiKeyEnc,
+      // A shared key counts as this provider's key (ADR 0023).
+      hasKey: !!(keyFrom ? settings.get(keyFrom) : s)?.apiKeyEnc,
       lastUsedAt: s?.lastUsedAt ?? null,
       lastError: s?.lastError ?? null,
     };
@@ -69,6 +72,11 @@ export function providerRoutes(app: FastifyInstance, ctx: AppContext): void {
       const willBeEnabled = enabled ?? current?.enabled ?? false;
       if (def.apiKey === 'required' && willBeEnabled && !willHaveKey) {
         throw new HirzError('provider_key_required');
+      }
+      if ('keyFrom' in def) {
+        if (apiKey !== undefined) throw new HirzError('validation'); // set the key on the source provider
+        if (willBeEnabled && !(await ctx.providers.get(def.keyFrom))?.apiKeyEnc)
+          throw new HirzError('provider_key_required');
       }
       await ctx.providers.update(id, { enabled: willBeEnabled, apiKey }, auth.user.id);
       await ctx.audit.append({

@@ -7,6 +7,13 @@ versioning: SemVer.
 
 ### Added
 
+- Infostealer exposure (ADR 0023): HIBP stealer logs for addresses on the operator's verified domains
+  (reuses the HIBP key) and Hudson Rock's free lookup for other addresses (terms unverified, flagged on
+  the Privacy page). Hits are encrypted, become `infostealer_hit` findings with a clean-up playbook, and
+  send a critical notification without naming sites. Providers can now share another provider's key,
+  and the Privacy page shows which providers' terms Hirz couldn't verify. Phone exposure is documented
+  as deferred: no usable provider offers it.
+
 - Recovery fire drills (ADR 0022): each critical account with recovery codes, a recovery contact or an
   enrolled key gets a guided drill every 3–12 months (default 6). Answers only, no free text. New
   findings `drill_overdue` (14 days past due) and `drill_failed`. Daily `drill-scheduler` job.

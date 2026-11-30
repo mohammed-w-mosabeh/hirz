@@ -53,6 +53,10 @@ export const identitySchema = z.object({
   lastCheckedAt: z.number().nullable(),
   lastCheckProvider: z.string().nullable(),
   lastCheckError: z.string().nullable(),
+  /** Infostealer check (ADR 0023). */
+  stealerCheckedAt: z.number().nullable(),
+  stealerCheckProvider: z.string().nullable(),
+  stealerCheckError: z.string().nullable(),
   createdAt: z.number(),
   openBreaches: z.number(),
 });
@@ -90,6 +94,8 @@ export const identityListSchema = z.object({
   identities: z.array(identitySchema),
   /** Which provider checks would use now; null = none enabled. */
   checkProvider: z.enum(['hibp_account', 'xposedornot']).nullable(),
+  /** An infostealer provider is on (which one depends on the address, ADR 0023). */
+  stealerCheck: z.boolean(),
 });
 export type IdentityList = z.infer<typeof identityListSchema>;
 
@@ -114,3 +120,23 @@ export const jobSchema = z.object({
 });
 export const jobListSchema = z.object({ jobs: z.array(jobSchema) });
 export type JobList = z.infer<typeof jobListSchema>;
+
+/** Infostealer hits (ADR 0023). Device details are what the provider reported, decrypted for the owner. */
+export const infostealerHitSchema = z.object({
+  id: z.string(),
+  identityId: z.string(),
+  provider: z.enum(['hibp_stealer', 'hudson_rock']),
+  status: z.enum(BREACH_STATUSES),
+  observedAt: z.number().nullable(),
+  firstSeen: z.number(),
+  changedAt: z.number(),
+  history: z.array(z.object({ status: z.string(), at: z.number() })),
+  /** Websites whose logins were captured (HIBP), each matched to your account inventory. */
+  sites: z.array(z.object({ domain: z.string(), accountId: z.string().nullable() })),
+  os: z.string().nullable(),
+  computerName: z.string().nullable(),
+  services: z.object({ corporate: z.number().nullable(), user: z.number().nullable() }).nullable(),
+});
+export type InfostealerHit = z.infer<typeof infostealerHitSchema>;
+export const infostealerHitListSchema = z.object({ hits: z.array(infostealerHitSchema) });
+export type InfostealerHitList = z.infer<typeof infostealerHitListSchema>;

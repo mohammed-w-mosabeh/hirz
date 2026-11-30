@@ -106,6 +106,8 @@ function ProviderRow({
   const fmt = useFormat();
   const [keyInput, setKeyInput] = useState('');
   const needsKey = p.apiKey === 'required';
+  // Shares another provider's key (ADR 0023): can't be switched on until that key is set.
+  const sharedKeyMissing = !!p.keyFrom && !p.hasKey;
   const switchId = `provider-${p.id}`;
 
   const saveKey = async (e: FormEvent) => {
@@ -128,7 +130,7 @@ function ProviderRow({
           role="switch"
           className="mt-1 size-5 accent-brand-700"
           checked={p.enabled}
-          disabled={!canEdit || (needsKey && !p.hasKey && !p.enabled)}
+          disabled={!canEdit || (((needsKey && !p.hasKey) || sharedKeyMissing) && !p.enabled)}
           aria-describedby={`${switchId}-sends`}
           onChange={(e) => void onUpdate(p.id, { enabled: e.target.checked })}
         />
@@ -142,6 +144,19 @@ function ProviderRow({
           <strong>{t('privacy.sends')}</strong> {t(`providers.${p.id}.sends`)}
         </span>
       </p>
+      {!p.termsVerified && (
+        <p className="flex gap-2 text-sm text-warn" data-testid={`terms-unverified-${p.id}`}>
+          <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>{t('privacy.termsUnverified')}</span>
+        </p>
+      )}
+      {p.keyFrom && (
+        <p className="text-sm text-fg-muted">
+          {t(p.hasKey ? 'privacy.sharedKey' : 'privacy.sharedKeyMissing', {
+            provider: t(`providers.${p.keyFrom}.name`),
+          })}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
         <span dir="ltr">{p.userHost ? t('privacy.userHost') : p.hosts.join(', ')}</span>
         <span>

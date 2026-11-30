@@ -38,6 +38,8 @@ import type { Transport } from './egress/transport.ts';
 import { AccountsRepo } from './repos/accounts.ts';
 import { SecurityKeysRepo } from './repos/security-keys.ts';
 import { DrillsRepo } from './repos/drills.ts';
+import { InfostealerRepo } from './repos/infostealer.ts';
+import { InfostealerService } from './breaches/infostealer.ts';
 import { DrillService } from './drills/service.ts';
 import { BreachesRepo } from './repos/breaches.ts';
 import { FindingsRepo } from './repos/findings.ts';
@@ -71,6 +73,8 @@ export interface AppContext {
   accounts: AccountsRepo;
   securityKeys: SecurityKeysRepo;
   drills: DrillsRepo;
+  infostealerHits: InfostealerRepo;
+  infostealer: InfostealerService;
   drillService: DrillService;
   accountService: AccountService;
   datasetSync: DatasetSync;
@@ -178,6 +182,8 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       accounts,
       securityKeys,
       drills: new DrillsRepo(h),
+      infostealerHits: new InfostealerRepo(h),
+      infostealer: undefined as unknown as InfostealerService,
       drillService: undefined as unknown as DrillService,
       // Assigned below with the breach service.
       accountService: undefined as unknown as AccountService,
@@ -263,6 +269,11 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       catalog: ctx.checklistCatalog,
       householdReuse: (userId) => ctx.householdService.reuseCounts(userId),
       drills: (user, now) => ctx.drillService.facts(user, now),
+      stealerHits: (userId) => ctx.infostealerHits.forUser(userId),
+      stealerHitOwnedBy: async (userId, id) => {
+        const hit = await ctx.infostealerHits.ownedBy(userId, id);
+        return hit && { set: (status, now) => ctx.infostealerHits.setStatus(hit, status, now) };
+      },
     });
     ctx.weekService = new WeekService(ctx.findingsService);
     ctx.householdService = new HouseholdService({
@@ -326,10 +337,26 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
           });
       },
     });
+    ctx.infostealer = new InfostealerService({
+      repo: ctx.infostealerHits,
+      identities,
+      users,
+      providers,
+      meta,
+      queue: jobs,
+      egress,
+      encryptFor: (u, v, a) => ctx.encryptFor(u, v, a),
+      decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
+      rateGateMs: opts.rateGateMs?.hibp,
+      onNewHits: async (userId, hitIds) => {
+        await ctx.notify.notify(userId, 'infostealer_hit', {}, `${userId}:${[...hitIds].sort().join(',')}`);
+      },
+    });
     ctx.worker = new Worker({
       queue: jobs,
       handlers: {
         ...ctx.breachService.handlers,
+        ...ctx.infostealer.handlers,
         ...ctx.datasetSync.handlers,
         ...ctx.findingsService.handlers,
         ...ctx.drillService.handlers,
@@ -340,6 +367,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       },
       schedules: [
         ...ctx.breachService.schedules,
+        ...ctx.infostealer.schedules,
         ...ctx.datasetSync.schedules,
         ...ctx.findingsService.schedules,
         ...ctx.drillService.schedules,

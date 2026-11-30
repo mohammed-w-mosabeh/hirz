@@ -76,6 +76,14 @@ export interface ChecklistFact {
   state: 'todo' | 'done' | 'na';
 }
 
+/** An infostealer hit (ADR 0023). */
+export interface StealerHitFact {
+  id: string;
+  status: 'open' | 'acknowledged' | 'resolved';
+  /** Last time its details or status changed. */
+  changedAt: number;
+}
+
 export interface Facts {
   now: number;
   /** Absent or `answered: false` → the Checklist pillar has no data yet. */
@@ -85,6 +93,7 @@ export interface Facts {
   entries: readonly EntryFact[];
   monitoredIdentities: number;
   breachLinks: readonly BreachLinkFact[];
+  stealerHits?: readonly StealerHitFact[];
 }
 
 export interface DerivedFinding {
@@ -264,6 +273,19 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
     });
   }
 
+  for (const h of facts.stealerHits ?? []) {
+    if (h.status === 'resolved') continue;
+    add({
+      kind: 'infostealer_hit',
+      severity: KINDS.infostealer_hit.severity,
+      tier: 'high',
+      subjectType: 'infostealer_hit',
+      subjectId: h.id,
+      details: {},
+      factsAt: h.changedAt,
+    });
+  }
+
   // ---- Checklist ----
   if (facts.checklist?.answered) {
     for (const item of facts.checklist.items) {
@@ -299,6 +321,7 @@ export function pillarCaps(
   const critical = active.filter((a) => a.tier === 'critical').length * TIER_MULTIPLIER.critical;
   const identity =
     facts.monitoredIdentities * TIER_MULTIPLIER.high +
+    (facts.stealerHits ?? []).filter((h) => h.status !== 'resolved').length * TIER_MULTIPLIER.high +
     serviceBreachedTiers.reduce((s, t) => s + TIER_MULTIPLIER[t], 0);
   const checklist = facts.checklist?.answered
     ? facts.checklist.items

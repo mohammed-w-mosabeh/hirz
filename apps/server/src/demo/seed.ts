@@ -125,6 +125,9 @@ export async function seedDemo(ctx: AppContext, now = Date.now()): Promise<strin
       lastCheckedAt: type === 'email' ? now - DAY : null,
       lastCheckProvider: type === 'email' ? 'xposedornot' : null,
       lastCheckError: null,
+      stealerCheckedAt: null,
+      stealerCheckProvider: null,
+      stealerCheckError: null,
       verifiedAt: null,
       createdAt: now - 70 * DAY,
     });

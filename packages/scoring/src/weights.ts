@@ -55,6 +55,8 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   drill_overdue: { pillar: 'critical', severity: 0.15, effortMinutes: 15 },
   drill_failed: { pillar: 'critical', severity: 0.3, effortMinutes: 20 },
   breach_unresolved: { pillar: 'identity', severity: 0.5, effortMinutes: 15 },
+  // Malware captured logins on a device (ADR 0023): active session-theft risk.
+  infostealer_hit: { pillar: 'identity', severity: 1.0, effortMinutes: 60 },
   service_breached: { pillar: 'identity', severity: 0.8, effortMinutes: 20 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },

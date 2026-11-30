@@ -159,6 +159,10 @@ export const identities = pgTable(
     lastCheckedAt: ts('last_checked_at'),
     lastCheckProvider: text('last_check_provider'),
     lastCheckError: text('last_check_error'),
+    /** Infostealer check (ADR 0023). */
+    stealerCheckedAt: ts('stealer_checked_at'),
+    stealerCheckProvider: text('stealer_check_provider'),
+    stealerCheckError: text('stealer_check_error'),
     verifiedAt: ts('verified_at'),
     createdAt: ts('created_at').notNull(),
   },
@@ -208,6 +212,34 @@ export const identityBreaches = pgTable(
     history: json<{ status: string; at: number }[]>('history').notNull(),
   },
   (t) => [uniqueIndex('identity_breaches_uq').on(t.identityId, t.breachId)],
+);
+
+/** Infostealer hits per identity (ADR 0023). `details_enc` is under the user's DEK. Never auto-deleted. */
+export const infostealerHits = pgTable(
+  'infostealer_hits',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    identityId: text('identity_id')
+      .notNull()
+      .references(() => identities.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    providerKey: text('provider_key').notNull(),
+    observedAt: ts('observed_at'),
+    detailsEnc: bytes('details_enc').notNull(),
+    status: text('status', { enum: ['open', 'acknowledged', 'resolved'] }).notNull(),
+    history: json<{ status: string; at: number }[]>('history').notNull(),
+    firstSeen: ts('first_seen').notNull(),
+    lastSeen: ts('last_seen').notNull(),
+    changedAt: ts('changed_at').notNull(),
+    resolvedAt: ts('resolved_at'),
+  },
+  (t) => [
+    uniqueIndex('infostealer_hits_uq').on(t.identityId, t.provider, t.providerKey),
+    index('infostealer_hits_user_idx').on(t.userId),
+  ],
 );
 
 /** Background jobs (ADR 0010). Payloads carry row ids only, never secrets or plaintext identifiers. */

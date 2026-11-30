@@ -21,11 +21,13 @@ export interface Message {
 export const EVENT_SEVERITY: Record<NotifyEvent, Severity> = {
   service_breached: 'critical',
   identity_breach: 'warning',
+  infostealer_hit: 'critical',
   test: 'info',
 };
 export const EVENT_PATH: Record<NotifyEvent, string> = {
   service_breached: '/findings',
   identity_breach: '/identities',
+  infostealer_hit: '/identities',
   test: '/settings/notifications',
 };
 const RANK: Record<Severity, number> = { info: 0, warning: 1, critical: 2 };

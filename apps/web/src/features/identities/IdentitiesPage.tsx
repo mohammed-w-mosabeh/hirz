@@ -14,6 +14,7 @@ import { Card, CardDescription, CardTitle } from '../../components/ui/card.tsx';
 import { Field } from '../../components/ui/field.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { Select } from '../../components/ui/select.tsx';
+import { InfostealerSection } from './InfostealerSection.tsx';
 
 /** Identities & breaches (PLAN §2.2). */
 export function IdentitiesPage() {
@@ -41,6 +42,7 @@ export function IdentitiesPage() {
     Promise.all([
       qc.invalidateQueries({ queryKey: keys.identities }),
       qc.invalidateQueries({ queryKey: keys.breaches }),
+      qc.invalidateQueries({ queryKey: keys.infostealer }),
     ]);
   const act = async (fn: () => Promise<unknown>) => {
     setError(null);
@@ -88,7 +90,7 @@ export function IdentitiesPage() {
             <IdentityRow
               key={i.id}
               identity={i}
-              canCheck={!!identities.data?.checkProvider}
+              canCheck={!!identities.data?.checkProvider || !!identities.data?.stealerCheck}
               onCheck={() => act(() => api.post(`/identities/${i.id}/check`))}
               onToggle={() => act(() => api.patch(`/identities/${i.id}`, { monitor: !i.monitor }))}
               onRemove={() => act(() => api.del(`/identities/${i.id}`))}
@@ -120,6 +122,36 @@ export function IdentitiesPage() {
           />
         ))}
       </section>
+
+      <InfostealerSection
+        identities={identities.data?.identities ?? []}
+        enabled={!!identities.data?.stealerCheck}
+        act={act}
+      />
+
+      {(identities.data?.checkProvider === 'hibp_account' || identities.data?.stealerCheck) && (
+        <p className="text-xs text-fg-muted">
+          {t('identities.hibpAttribution')}{' '}
+          <a
+            className="underline"
+            href="https://haveibeenpwned.com"
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            Have I Been Pwned
+          </a>{' '}
+          (
+          <a
+            className="underline"
+            href="https://creativecommons.org/licenses/by/4.0/"
+            target="_blank"
+            rel="noreferrer noopener"
+          >
+            CC BY 4.0
+          </a>
+          )
+        </p>
+      )}
     </div>
   );
 }

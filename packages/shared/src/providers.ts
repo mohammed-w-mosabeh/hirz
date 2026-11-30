@@ -21,6 +21,10 @@ export interface ProviderDef {
   personal: boolean;
   /** Public terms / documentation page, shown on the Privacy page. */
   termsUrl: string;
+  /** Terms checked against the provider's current pages (docs/third-party.md); shown when false. */
+  termsVerified: boolean;
+  /** Reuses another provider's API key (ADR 0023): enabling needs that key, egress reads it from there. */
+  keyFrom?: string;
 }
 
 export const PROVIDERS = [
@@ -32,6 +36,7 @@ export const PROVIDERS = [
     apiKey: 'none',
     personal: false,
     termsUrl: 'https://haveibeenpwned.com/API/v3#PwnedPasswords',
+    termsVerified: true,
   },
   {
     id: 'hibp_catalog',
@@ -41,6 +46,7 @@ export const PROVIDERS = [
     apiKey: 'none',
     personal: false,
     termsUrl: 'https://haveibeenpwned.com/API/v3#AllBreaches',
+    termsVerified: true,
   },
   {
     id: 'hibp_account',
@@ -50,6 +56,7 @@ export const PROVIDERS = [
     apiKey: 'required',
     personal: true,
     termsUrl: 'https://haveibeenpwned.com/API/v3#BreachesForAccount',
+    termsVerified: true,
   },
   {
     id: 'xposedornot',
@@ -59,6 +66,42 @@ export const PROVIDERS = [
     apiKey: 'none',
     personal: true,
     termsUrl: 'https://xposedornot.com/api_doc',
+    termsVerified: false,
+  },
+  {
+    // Stealer logs by email (ADR 0023): addresses on the HIBP account's verified domains only. Pro plan.
+    id: 'hibp_stealer',
+    category: 'breaches',
+    hosts: ['haveibeenpwned.com'],
+    userHost: false,
+    apiKey: 'none',
+    keyFrom: 'hibp_account',
+    personal: true,
+    termsUrl: 'https://haveibeenpwned.com/API/v3#StealerLogs',
+    termsVerified: true,
+  },
+  {
+    // Domain search for the operator's verified domains (ADR 0023, admin only).
+    id: 'hibp_domains',
+    category: 'breaches',
+    hosts: ['haveibeenpwned.com'],
+    userHost: false,
+    apiKey: 'none',
+    keyFrom: 'hibp_account',
+    personal: true,
+    termsUrl: 'https://haveibeenpwned.com/API/v3#BreachesForDomain',
+    termsVerified: true,
+  },
+  {
+    // Free infostealer lookup (ADR 0023). Terms could not be verified: off by default, flagged in the UI.
+    id: 'hudson_rock',
+    category: 'breaches',
+    hosts: ['cavalier.hudsonrock.com'],
+    userHost: false,
+    apiKey: 'none',
+    personal: true,
+    termsUrl: 'https://www.hudsonrock.com/free-tools',
+    termsVerified: false,
   },
   {
     id: 'twofa_directory',
@@ -68,6 +111,7 @@ export const PROVIDERS = [
     apiKey: 'none',
     personal: false,
     termsUrl: 'https://2fa.directory/api/',
+    termsVerified: true,
   },
   {
     id: 'passkeys_directory',
@@ -77,6 +121,7 @@ export const PROVIDERS = [
     apiKey: 'none',
     personal: false,
     termsUrl: 'https://passkeys.2fa.directory/',
+    termsVerified: true,
   },
   {
     id: 'ntfy',
@@ -86,6 +131,7 @@ export const PROVIDERS = [
     apiKey: 'none',
     personal: false,
     termsUrl: 'https://docs.ntfy.sh/publish/',
+    termsVerified: true,
   },
   {
     id: 'webhook',
@@ -95,6 +141,7 @@ export const PROVIDERS = [
     apiKey: 'none',
     personal: false,
     termsUrl: 'https://hirz.dev/docs/notifications#webhook',
+    termsVerified: true,
   },
   {
     // Operator-configured SMTP relay (ADR 0016); not reached through HTTP egress.
@@ -105,6 +152,7 @@ export const PROVIDERS = [
     apiKey: 'none',
     personal: false,
     termsUrl: 'https://hirz.dev/docs/notifications#email',
+    termsVerified: true,
   },
   {
     id: 'telegram',
@@ -114,6 +162,7 @@ export const PROVIDERS = [
     apiKey: 'none',
     personal: false,
     termsUrl: 'https://core.telegram.org/bots/api',
+    termsVerified: true,
   },
 ] as const satisfies readonly ProviderDef[];
 
@@ -132,6 +181,9 @@ export const providerStatusSchema = z.object({
   apiKey: z.enum(['required', 'none']),
   personal: z.boolean(),
   termsUrl: z.string(),
+  termsVerified: z.boolean(),
+  /** The provider whose key this one uses, if any. */
+  keyFrom: z.string().nullable(),
   enabled: z.boolean(),
   hasKey: z.boolean(),
   lastUsedAt: z.number().nullable(),

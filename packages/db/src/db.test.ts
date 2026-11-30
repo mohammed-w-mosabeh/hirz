@@ -16,12 +16,17 @@ const SQLITE_MIGRATIONS = new URL('../migrations/sqlite/', import.meta.url);
 const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', SQLITE_MIGRATIONS), 'utf8')) as {
   entries: { tag: string }[];
 };
-const lastMigrationTables = () =>
-  [
-    ...readFileSync(new URL(`${journal.entries.at(-1)!.tag}.sql`, SQLITE_MIGRATIONS), 'utf8').matchAll(
-      /CREATE TABLE `(\w+)`/g,
-    ),
-  ].map((m) => m[1]!);
+const lastMigrationSql = () =>
+  readFileSync(new URL(`${journal.entries.at(-1)!.tag}.sql`, SQLITE_MIGRATIONS), 'utf8');
+/** SQL that undoes the last migration's effects: added columns, then created tables. */
+const undoLastMigration = () => {
+  const sql = lastMigrationSql();
+  const columns = [...sql.matchAll(/ALTER TABLE `(\w+)` ADD `(\w+)`/g)].map(
+    (m) => `ALTER TABLE ${m[1]} DROP COLUMN ${m[2]}; `,
+  );
+  const tables = [...sql.matchAll(/CREATE TABLE `(\w+)`/g)].map((m) => `DROP TABLE ${m[1]}; `).reverse();
+  return [...columns, ...tables].join('');
+};
 afterEach(async () => {
   while (open.length) await open.pop()!.close();
 });
@@ -87,10 +92,7 @@ describe('sqlite migrations', () => {
     expect(h.sqlite!.client.pragma('journal_mode', { simple: true })).toBe('wal');
     // Simulate an older install: roll back the last migration's bookkeeping and effects.
     h.sqlite!.client.exec(
-      lastMigrationTables()
-        .reverse()
-        .map((t) => `DROP TABLE ${t}; `)
-        .join('') +
+      undoLastMigration() +
         'DELETE FROM __drizzle_migrations WHERE created_at = (SELECT max(created_at) FROM __drizzle_migrations);',
     );
     const r = await migrateDatabase(h, { backupDir: join(dir, 'backups') });

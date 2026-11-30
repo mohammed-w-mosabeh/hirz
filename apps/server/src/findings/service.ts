@@ -35,6 +35,20 @@ export interface FindingsServiceDeps {
   catalog: readonly CatalogItem[];
   /** household tag → other members holding it (ADR 0019); absent outside households. */
   householdReuse?: (userId: string) => Promise<Map<string, number>>;
+  /** Resolve / reopen the hit behind an infostealer finding. */
+  stealerHitOwnedBy?: (
+    userId: string,
+    id: string,
+  ) => Promise<{ set(status: 'open' | 'resolved', now: number): Promise<void> } | undefined>;
+  /** Infostealer hits (ADR 0023). */
+  stealerHits?: (userId: string) => Promise<
+    {
+      id: string;
+      status: 'open' | 'acknowledged' | 'resolved';
+      changedAt: number;
+      history: { status: string; at: number }[];
+    }[]
+  >;
   /** Recovery drill facts per account (ADR 0022); also creates due drills. */
   drills?: (
     user: User,
@@ -72,6 +86,7 @@ export class FindingsService {
 
   private async gather(user: User, now: number) {
     const drills = (await this.d.drills?.(user, now)) ?? new Map();
+    const hits = (await this.d.stealerHits?.(user.id)) ?? [];
     const { accounts } = await this.d.accounts.list(user, { withPrivate: false });
     const { merged } = await this.d.vault.mergedEntries(user.id);
     const identities = await this.d.identities.forUser(user.id);
@@ -126,6 +141,12 @@ export class FindingsService {
           state: i.state,
         })),
       },
+      // A status change also counts as a change (a reopened hit reopens a user-resolved finding).
+      stealerHits: hits.map((h) => ({
+        id: h.id,
+        status: h.status,
+        changedAt: Math.max(h.changedAt, h.history.at(-1)?.at ?? 0),
+      })),
       breachLinks: links.map(({ link, breach }) => ({
         id: link.id,
         status: link.status,
@@ -379,6 +400,10 @@ export class FindingsService {
       const state =
         status === 'resolved' ? 'done' : status === 'ignored' ? 'na' : status === 'open' ? 'todo' : null;
       if (state) await this.d.checklist.set(user.id, row.subjectId, state, now);
+    }
+    if (row.kind === 'infostealer_hit' && (status === 'resolved' || status === 'open')) {
+      const hit = await this.d.stealerHitOwnedBy?.(user.id, row.subjectId);
+      if (hit) await hit.set(status, now);
     }
     if (row.kind === 'breach_unresolved' && (status === 'resolved' || status === 'open')) {
       const link = await this.d.identities.linkOwnedBy(user.id, row.subjectId);

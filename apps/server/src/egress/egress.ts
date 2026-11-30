@@ -127,7 +127,9 @@ export class Egress {
     return { status: res.status, headers: res.headers, data };
   }
 
+  /** The provider's API key, or the key of the provider it shares one with (ADR 0023). */
   apiKey(provider: ProviderId): Promise<string | undefined> {
-    return this.providers.apiKey(provider);
+    const def = providerDef(provider);
+    return this.providers.apiKey(def && 'keyFrom' in def && def.keyFrom ? def.keyFrom : provider);
   }
 }

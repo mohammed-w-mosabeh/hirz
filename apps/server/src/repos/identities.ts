@@ -56,7 +56,17 @@ export class IdentitiesRepo {
   async update(
     id: string,
     patch: Partial<
-      Pick<IdentityRow, 'label' | 'monitor' | 'lastCheckedAt' | 'lastCheckProvider' | 'lastCheckError'>
+      Pick<
+        IdentityRow,
+        | 'label'
+        | 'monitor'
+        | 'lastCheckedAt'
+        | 'lastCheckProvider'
+        | 'lastCheckError'
+        | 'stealerCheckedAt'
+        | 'stealerCheckProvider'
+        | 'stealerCheckError'
+      >
     >,
   ): Promise<void> {
     await this.h.db.update(this.t.identities).set(patch).where(eq(this.t.identities.id, id));

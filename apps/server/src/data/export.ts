@@ -1,4 +1,5 @@
 import { listSecurityKeys } from '../accounts/keys.ts';
+import { listHits } from '../breaches/hits.ts';
 import type { AppContext } from '../context.ts';
 import { identityAad } from '../repos/identities.ts';
 import type { UserRow } from '../repos/users.ts';
@@ -52,6 +53,7 @@ export async function exportUser(ctx: AppContext, user: UserRow, now = Date.now(
       firstSeen: link.firstSeen,
       history: link.history,
     })),
+    infostealerHits: await listHits(ctx, user),
     accounts,
     securityKeys: await listSecurityKeys(ctx, user),
     recoveryDrills: await ctx.drillService.list(user, now),

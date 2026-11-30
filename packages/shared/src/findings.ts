@@ -33,6 +33,7 @@ export const FINDING_KINDS = [
   'drill_overdue',
   'drill_failed',
   'breach_unresolved',
+  'infostealer_hit',
   'service_breached',
   'checklist_item',
 ] as const;
@@ -46,6 +47,7 @@ export const SUBJECT_TYPES = [
   'identity_breach',
   'account_breach',
   'checklist_item',
+  'infostealer_hit',
 ] as const;
 export type SubjectType = (typeof SUBJECT_TYPES)[number];
 

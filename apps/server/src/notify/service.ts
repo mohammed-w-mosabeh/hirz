@@ -125,6 +125,8 @@ export class NotifyService {
       const breach = typeof f.detailsJson.breach === 'string' ? f.detailsJson.breach : undefined;
       return { site: acc?.domain, breaches: breach ? [breach] : [] };
     }
+    // Never names sites, devices or the address, whatever the channel's detail level (ADR 0023).
+    if (event === 'infostealer_hit') return {};
     if (event === 'identity_breach' && 'linkIds' in refs) {
       const ids = new Set(refs.linkIds);
       const links = (await this.d.identities.breachesForUser(user.id)).filter((l) => ids.has(l.link.id));

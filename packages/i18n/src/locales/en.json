@@ -229,7 +229,10 @@
     "keySet": "API key saved — enter a new one to replace it",
     "keyMissing": "API key (required)",
     "saveKey": "Save key",
-    "removeKey": "Remove key"
+    "removeKey": "Remove key",
+    "termsUnverified": "Hirz couldn’t verify this provider’s terms of use. Read them before turning it on.",
+    "sharedKey": "Uses the API key of {provider}.",
+    "sharedKeyMissing": "Set the API key of {provider} first."
   },
   "providers": {
     "pwned_passwords": {
@@ -281,6 +284,21 @@
       "name": "Email (SMTP)",
       "purpose": "Sends alerts by email through the mail server your administrator configured.",
       "sends": "Alert subjects and short summaries to the address each user chooses, via your SMTP server."
+    },
+    "hibp_stealer": {
+      "name": "Have I Been Pwned — stealer logs",
+      "purpose": "Finds websites where malware on someone’s computer captured the login for your email address. Only for addresses on domains verified on the server’s HIBP account. Needs an HIBP Pro plan.",
+      "sends": "Your full email address and the server’s HIBP API key."
+    },
+    "hibp_domains": {
+      "name": "Have I Been Pwned — domain search",
+      "purpose": "Lets the administrator monitor every address on domains they own and have verified on HIBP.",
+      "sends": "The verified domain names and the server’s HIBP API key."
+    },
+    "hudson_rock": {
+      "name": "Hudson Rock — infostealer lookup",
+      "purpose": "Free check for whether your email address appears in infostealer malware logs.",
+      "sends": "Your full email address."
     }
   },
   "identities": {
@@ -318,7 +336,8 @@
     "typePhone": "Phone",
     "phone": "Phone number",
     "phoneHelp": "Stored encrypted and used only for the SMS single-point-of-failure report. Never sent to any provider.",
-    "phoneNotChecked": "Used for SIM-swap risk; not checked against breaches"
+    "phoneNotChecked": "Used for SIM-swap risk; not checked against breaches",
+    "hibpAttribution": "Breach and stealer log data from"
   },
   "breaches": {
     "title": "Breaches",
@@ -860,6 +879,12 @@
         "fix": "Follow the steps on the Identities & breaches page, then mark it resolved.",
         "short": "Unresolved breach"
       },
+      "infostealer_hit": {
+        "title": "Malware captured your logins on a device",
+        "why": "Infostealer logs hold saved passwords and session cookies. Cookies let attackers skip your password and 2FA until the sessions end.",
+        "fix": "Clean the device, sign out all sessions, change passwords from a clean device, revoke tokens. The Identities page lists the steps.",
+        "short": "Infostealer exposure"
+      },
       "service_breached": {
         "title": "{name}: the site reported a breach ({breach})",
         "why": "A service you use was breached. Your details may be in it, even before your email shows up in a search.",
@@ -1171,6 +1196,11 @@
       "titleFull": "Hirz: new breach found ({breaches})",
       "body": "Open Hirz to see what was exposed and what to do."
     },
+    "infostealer_hit": {
+      "title": "Hirz: your login data was found in infostealer logs",
+      "titleFull": "Hirz: your login data was found in infostealer logs",
+      "body": "Malware on a device captured logins for one of your addresses. Open Hirz now for the steps."
+    },
     "test": {
       "title": "Hirz: test notification",
       "titleFull": "Hirz: test notification",
@@ -1457,6 +1487,27 @@
       "lastSeen": "last used {date}",
       "never": "never used",
       "revoke": "Revoke"
+    }
+  },
+  "infostealer": {
+    "title": "Infostealer exposure",
+    "intro": "Infostealer malware copies saved logins and session cookies from an infected computer. If your address shows up in these logs, someone may be able to sign in as you right now, even with a strong password.",
+    "none": "No infostealer logs found for your monitored addresses.",
+    "allResolved": "All infostealer findings are resolved.",
+    "hitTitle": "Malware captured logins for this address",
+    "observed": "Device infected around {date}",
+    "firstSeen": "First found {date}",
+    "device": "Device:",
+    "services": "Logins captured on this device: {user, number} personal, {corporate, number} work.",
+    "sites": "{count, plural, one {# website whose login was captured:} other {# websites whose logins were captured:}}",
+    "inInventory": "{count, plural, one {# of them is in your accounts (highlighted).} other {# of them are in your accounts (highlighted).}}",
+    "playbookTitle": "What to do, in this order",
+    "steps": {
+      "clean": "Clean or reinstall the infected device. Until it is clean, anything you type on it can be stolen again.",
+      "sessions": "Sign out of all sessions on your important accounts (email first). Stolen cookies stop working when sessions end.",
+      "passwords": "From a clean device, change the passwords of the sites listed above, then the rest.",
+      "tokens": "Revoke app passwords, API tokens and connected apps you don’t recognise.",
+      "twofa": "Turn on two-factor authentication, ideally a passkey or security key."
     }
   }
 }

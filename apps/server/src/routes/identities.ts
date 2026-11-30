@@ -12,11 +12,13 @@ import {
   identityListSchema,
   identitySchema,
   identityUpdateSchema,
+  infostealerHitListSchema,
   normalizeEmail,
   normalizePhone,
   type Identity,
   type UserBreach,
 } from '@hirz/shared';
+import { listHits } from '../breaches/hits.ts';
 import { planFor } from '../breaches/playbooks.ts';
 import { META_CATALOG_SYNCED } from '../breaches/service.ts';
 import type { AppContext } from '../context.ts';
@@ -38,6 +40,9 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
     lastCheckedAt: row.lastCheckedAt,
     lastCheckProvider: row.lastCheckProvider,
     lastCheckError: row.lastCheckError,
+    stealerCheckedAt: row.stealerCheckedAt,
+    stealerCheckProvider: row.stealerCheckProvider,
+    stealerCheckError: row.stealerCheckError,
     createdAt: row.createdAt,
     openBreaches: open,
   });
@@ -60,6 +65,7 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
       return {
         identities: await Promise.all(rows.map((x) => toApi(auth, x, counts.get(x.id) ?? 0))),
         checkProvider: await ctx.breachService.checkProvider(),
+        stealerCheck: await ctx.infostealer.anyEnabled(),
       };
     },
   );
@@ -90,6 +96,9 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
         lastCheckedAt: null,
         lastCheckProvider: null,
         lastCheckError: null,
+        stealerCheckedAt: null,
+        stealerCheckProvider: null,
+        stealerCheckError: null,
         verifiedAt: null,
         createdAt: Date.now(),
       };
@@ -100,10 +109,9 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
         throw e;
       }
       await ctx.audit.append({ action: 'identity.add', actor: auth.user.id, target: id });
-      if (row.monitor && (await ctx.breachService.checkProvider())) {
-        await ctx.breachService.requestCheck(id);
-        kick();
-      }
+      if (row.monitor && (await ctx.breachService.checkProvider())) await ctx.breachService.requestCheck(id);
+      if (row.monitor) await ctx.infostealer.requestCheck(id);
+      kick();
       return toApi(auth, row, 0);
     },
   );
@@ -158,8 +166,12 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
       const auth = req.auth!;
       const row = await owned(auth, req.params.id);
       if (row.type !== 'email') throw new HirzError('validation');
-      if (!(await ctx.breachService.checkProvider())) throw new HirzError('provider_disabled');
-      const queued = await ctx.breachService.requestCheck(row.id);
+      const breach = !!(await ctx.breachService.checkProvider());
+      const stealer = await ctx.infostealer.anyEnabled();
+      if (!breach && !stealer) throw new HirzError('provider_disabled');
+      const queued =
+        (breach && (await ctx.breachService.requestCheck(row.id))) ||
+        (stealer && (await ctx.infostealer.requestCheck(row.id)));
       kick();
       return reply.status(202).send({ queued });
     },
@@ -225,6 +237,38 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
         action: 'breach.status',
         actor: auth.user.id,
         target: link.id,
+        meta: { status: req.body.status },
+      });
+      return reply.status(204).send();
+    },
+  );
+
+  // ---- Infostealer hits (ADR 0023) ----
+
+  r.get(
+    '/api/v1/infostealer-hits',
+    {
+      config: { policy: 'user' },
+      schema: { tags: ['breaches'], response: { 200: infostealerHitListSchema } },
+    },
+    async (req) => ({ hits: await listHits(ctx, req.auth!.user) }),
+  );
+
+  r.patch(
+    '/api/v1/infostealer-hits/:id',
+    {
+      config: { policy: 'user' },
+      schema: { tags: ['breaches'], params: idParams, body: breachStatusUpdateSchema },
+    },
+    async (req, reply) => {
+      const auth = req.auth!;
+      const row = await ctx.infostealerHits.ownedBy(auth.user.id, req.params.id);
+      if (!row) throw new HirzError('not_found');
+      await ctx.infostealerHits.setStatus(row, req.body.status);
+      await ctx.audit.append({
+        action: 'infostealer.status',
+        actor: auth.user.id,
+        target: row.id,
         meta: { status: req.body.status },
       });
       return reply.status(204).send();

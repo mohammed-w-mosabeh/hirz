@@ -223,6 +223,21 @@ describe('identity rules', () => {
   });
 });
 
+describe('infostealer rule (ADR 0023)', () => {
+  it('open and acknowledged hits are findings; resolved ones are not; each adds identity capacity', () => {
+    const f = facts({
+      stealerHits: [
+        { id: 'ish_a', status: 'open', changedAt: NOW - DAY },
+        { id: 'ish_b', status: 'acknowledged', changedAt: NOW },
+        { id: 'ish_c', status: 'resolved', changedAt: NOW },
+      ],
+    });
+    expect(kinds(f)).toEqual(['infostealer_hit:ish_a', 'infostealer_hit:ish_b']);
+    expect(deriveFindings(f)[0]!.factsAt).toBe(NOW - DAY);
+    expect(pillarCaps(f).identity).toBe(4);
+  });
+});
+
 describe('checklist rule', () => {
   const items = [
     { key: 'a', weight: 3, applicable: true, state: 'todo' as const },

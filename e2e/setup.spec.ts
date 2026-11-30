@@ -316,6 +316,10 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await expect(page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible();
   await expect(page.getByText('No notification channel is turned on yet.', { exact: false })).toBeVisible();
   await page.getByRole('link', { name: 'Privacy & providers', exact: true }).first().click();
+  // Providers whose terms Hirz couldn't verify say so (ADR 0023); the stealer-log one needs the HIBP key.
+  await expect(page.getByTestId('terms-unverified-hudson_rock')).toBeVisible();
+  await expect(page.getByTestId('terms-unverified-hibp_stealer')).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Have I Been Pwned — stealer logs' })).toBeDisabled();
   const ntfySwitch = page.getByRole('switch', { name: 'ntfy' });
   await ntfySwitch.click();
   await expect(ntfySwitch).toBeChecked();
