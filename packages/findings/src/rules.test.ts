@@ -86,6 +86,16 @@ describe('password rules', () => {
     expect(reused.factsAt).toBe(NOW - 2 * DAY);
   });
 
+  it('household reuse: one finding per account with the number of other members (ADR 0019)', () => {
+    const f = facts({
+      accounts: [account()],
+      entries: [entry({ householdReuse: 2 }), entry({ id: 'ven_2', accountId: null, householdReuse: 0 })],
+    });
+    const found = deriveFindings(f).filter((x) => x.kind === 'pw_household_reused');
+    expect(found.map((x) => [x.subjectId, x.details])).toEqual([['acc_a', { members: 2 }]]);
+    expect(found[0]!.pillar).toBe('passwords');
+  });
+
   it('one finding per account even with several entries; worst wins; entries without account use the entry', () => {
     const f = facts({
       accounts: [account()],

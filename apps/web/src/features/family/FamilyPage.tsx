@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Check, Copy, UserPlus } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   HOUSEHOLD_ROLES,
@@ -23,6 +23,7 @@ import { Input } from '../../components/ui/input.tsx';
 import { Select } from '../../components/ui/select.tsx';
 import { ReauthPanel } from '../settings/ReauthPanel.tsx';
 import { MemberSummaryPanel } from './MemberSummary.tsx';
+import { fingerprint } from './householdSync.ts';
 
 export const householdQuery = {
   queryKey: keys.household,
@@ -156,6 +157,8 @@ function HouseholdView({ h, myId, run }: { h: Household; myId: string; run: Run 
         </ul>
       </Card>
 
+      <HouseholdKeys h={h} myId={myId} run={run} />
+
       {admin && <Invites h={h} run={run} />}
 
       <Card>
@@ -217,6 +220,8 @@ function MemberRow({
         <span className="block text-sm text-fg-muted">
           {t(`family.role.${m.role}`)}
           {!m.active && ` · ${t('family.members.onboarding')}`}
+          {m.active &&
+            ` · ${t(m.hasHrk ? 'family.keys.hasKey' : m.boxPublicKey ? 'family.keys.pending' : 'family.keys.noKey')}`}
         </span>
       </div>
       {admin && (
@@ -371,6 +376,79 @@ function Invites({ h, run }: { h: Household; run: Run }) {
             </li>
           ))}
         </ul>
+      )}
+    </Card>
+  );
+}
+
+/** Household key status and fingerprints (ADR 0019). */
+function HouseholdKeys({ h, myId, run }: { h: Household; myId: string; run: Run }) {
+  const { t } = useTranslation();
+  const [prints, setPrints] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    void Promise.all(
+      h.members
+        .filter((m) => m.boxPublicKey)
+        .map(async (m) => [m.userId, await fingerprint(m.boxPublicKey!)] as const),
+    ).then((pairs) => live && setPrints(Object.fromEntries(pairs)));
+    return () => {
+      live = false;
+    };
+  }, [h.members]);
+  const me = h.members.find((m) => m.userId === myId);
+  return (
+    <Card data-testid="household-keys">
+      <CardTitle>{t('family.keys.title')}</CardTitle>
+      <CardDescription>{t('family.keys.intro')}</CardDescription>
+      <div className="mt-3 space-y-2">
+        {h.hrkRotationRecommended && h.myRole === 'admin' && (
+          <Alert tone="warn">{t('family.keys.rotateRecommended')}</Alert>
+        )}
+        {!h.myBoxPublicKey ? (
+          <Alert tone="info">
+            <Link to="/passwords" className="underline">
+              {t('family.keys.unlock')}
+            </Link>
+          </Alert>
+        ) : me?.hasHrk ? (
+          <Alert tone="ok">{t('family.keys.ready')}</Alert>
+        ) : (
+          <Alert tone="info">{t('family.keys.waiting')}</Alert>
+        )}
+        {h.myUntaggedEntries > 0 && <Alert tone="warn">{t('family.keys.reimport')}</Alert>}
+        {prints[myId] && (
+          <p className="text-sm" data-testid="my-fingerprint">
+            {t('family.keys.fingerprint', { fp: '' })}
+            <code dir="ltr" className="font-mono">
+              {prints[myId]}
+            </code>
+          </p>
+        )}
+      </div>
+      {Object.keys(prints).length > 1 && (
+        <div className="mt-4">
+          <p className="text-sm text-fg-muted">{t('family.keys.verify')}</p>
+          <ul className="mt-2 space-y-1 text-sm">
+            {h.members
+              .filter((m) => prints[m.userId] && m.userId !== myId)
+              .map((m) => (
+                <li key={m.userId} className="flex flex-wrap justify-between gap-2">
+                  <span>{m.displayName}</span>
+                  <code dir="ltr" className="font-mono" aria-label={t('family.keys.memberFingerprint')}>
+                    {prints[m.userId]}
+                  </code>
+                </li>
+              ))}
+          </ul>
+        </div>
+      )}
+      {h.myRole === 'admin' && h.members.some((m) => m.hasHrk) && (
+        <div className="mt-4">
+          <Button variant="secondary" onClick={() => void run(() => api.post('/household/hrk/rotate'))}>
+            {t('family.keys.rotate')}
+          </Button>
+        </div>
       )}
     </Card>
   );

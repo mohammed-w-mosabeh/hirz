@@ -33,6 +33,8 @@ export interface FindingsServiceDeps {
   playbooks: Playbook[];
   checklist: ChecklistRepo;
   catalog: readonly CatalogItem[];
+  /** household tag → other members holding it (ADR 0019); absent outside households. */
+  householdReuse?: (userId: string) => Promise<Map<string, number>>;
 }
 
 export interface Evaluation {
@@ -70,6 +72,7 @@ export class FindingsService {
     const links = await this.d.identities.breachesForUser(user.id);
     const imports = await this.d.vault.imports(user.id);
     const importedAt = new Map(imports.map((i) => [i.id, i.importedAt]));
+    const shared = (await this.d.householdReuse?.(user.id)) ?? new Map<string, number>();
     const checklist = await this.checklistView(user, {
       imports: imports.length,
       reuseGroups: merged.map((e) => e.reuseGroup),
@@ -99,6 +102,7 @@ export class FindingsService {
         strength: e.strength,
         pwnedCount: e.pwnedCount,
         reuseGroup: e.reuseGroup,
+        householdReuse: e.householdReuseTag ? (shared.get(e.householdReuseTag) ?? 0) : 0,
         urlInsecure: e.urlInsecure,
         pwModifiedAt: e.pwModifiedAt,
         importedAt: importedAt.get(e.importId) ?? now,

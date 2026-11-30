@@ -7,6 +7,14 @@ versioning: SemVer.
 
 ### Added
 
+- Household mode, part 2 (ADR 0019): cross-member password reuse without the server seeing passwords.
+  Each member's browser derives an X25519 key from their Client Secret; the first unlocked household
+  admin creates a Household Reuse Key and seals it to each member (libsodium sealed boxes, in the import
+  worker). Imports add a household tag next to the personal one, and a password shared with another
+  member becomes a "Password shared in the household" finding, without saying who. The Family page shows
+  key status, key fingerprints for in-person verification, a re-import hint, and HRK rotation
+  (recommended when a key holder leaves).
+
 - Household (family) mode, part 1 (ADR 0019): the instance admin creates a household; household
   admins invite people by one-time link (optionally emailed), with roles admin / member / dependent.
   Invitees create their own account and passkey (or password + TOTP); signed-in users can join with

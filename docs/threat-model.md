@@ -59,12 +59,15 @@ Living document; extended every phase as features add assets and boundaries.
 | **E**levation of privilege | Non-admin reaches admin routes                 | Policy per route, enforced before validation, authz matrix test (P0)                                                                                                                         |
 |                            | Malicious household admin reads member secrets | Summaries only (score, counts, task kinds); details only for dependents (disclosed at join) or members who opt in; never identifiers, notes or reuse tags; every view audited (ADR 0019, P2) |
 |                            | Household member reaches another member's data | Membership + household role checked in every handler; household-role authz matrix test (ADR 0019, P2)                                                                                        |
+|                            | Server learns household passwords via tags     | Household tags are HMACs under an HRK only members' clients hold (X25519 sealed boxes); the server stores public keys and sealed boxes only (ADR 0019, P2)                                   |
 |                            | Leaked invite link                             | 32-byte token, SHA-256 stored, single use, 7-day expiry, revocable, rate-limited; re-auth to create (ADR 0019, P2)                                                                           |
 
 ## Abuse cases to revisit
 
-- Malicious household admin (summaries in P2a; HRK key substitution by a malicious server is mitigated only by optional
-  fingerprint comparison, ADR 0019), compromised agent (P2), malicious dataset update (P1, mitigated in ADR 0013),
+- HRK key substitution by a malicious server (it could swap a member's public key and receive the HRK): mitigated
+  only by optional in-person fingerprint comparison on the Family page (ADR 0019). A removed member still knows
+  the old HRK until an admin rotates it (the UI recommends rotation).
+- Compromised agent (P2), malicious dataset update (P1, mitigated in ADR 0013),
   LAN notification targets (refused today; possible admin CIDR allowlist), SSRF via user-supplied domains (P2), legacy contact abuse (P3).
 
 ## Known limitations (P0)

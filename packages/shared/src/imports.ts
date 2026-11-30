@@ -35,6 +35,8 @@ export const derivedEntrySchema = z
     /** null = not checked (provider off or failed). */
     pwnedCount: z.number().int().min(0).max(2_000_000_000).nullable(),
     reuseGroup: tag96.nullable(),
+    /** HMAC(household reuse key, password), only while the member holds the HRK (ADR 0019). */
+    householdReuseTag: tag96.nullable().optional(),
     urlInsecure: z.boolean(),
     hasTotp: z.boolean(),
     hasPasskey: z.boolean(),

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 import { addVirtualAuthenticator, SETUP_CODE, startServer, watchViolations, type Server } from './server.ts';
 
 let server: Server;
@@ -96,4 +96,75 @@ test('household admin invites a member who joins in Arabic with a passkey (ADR 0
 
   expect(violations).toEqual([]);
   expect(inviteeViolations).toEqual([]);
+});
+
+/** Accept an invite as a new English-speaking user with a passkey; returns the invitee page. */
+async function joinAs(browser: Browser, link: string, handle: string) {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await addVirtualAuthenticator(page);
+  await page.goto(link);
+  await page.getByRole('radio', { name: 'English' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Your name').fill(handle);
+  await page.getByLabel('Username').fill(handle);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Create passkey' }).click();
+  await expect(page.getByText('Passkey created.')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page).toHaveURL(/\/family$/);
+  return page;
+}
+
+async function importChromium(page: Page) {
+  await page.getByLabel('Export file').setInputFiles('packages/importers/fixtures/chromium.csv');
+  await page.getByRole('button', { name: 'Analyse in this browser' }).click();
+  await page.getByRole('button', { name: 'Save results' }).click();
+  await expect(page.getByText('3 entries analysed and saved.')).toBeVisible();
+}
+
+test('household key is shared through browsers and cross-member reuse is found (ADR 0019)', async ({
+  page,
+  browser,
+}) => {
+  const violations = watchViolations(page);
+  await setupAdmin(page);
+  await page.goto(`${server.url}/family`);
+  await page.getByLabel('Household name').fill('Our home');
+  await page.getByRole('button', { name: 'Create household' }).click();
+  await page.getByRole('button', { name: 'Create invite link' }).click();
+  const link = (await page.getByTestId('invite-link').textContent())!.trim();
+
+  // The member unlocks first: their public key is published, and they wait for the key.
+  const member = await joinAs(browser, link, 'omar');
+  const memberViolations = watchViolations(member);
+  await member.goto(`${server.url}/passwords`);
+  await member.getByRole('button', { name: 'Create with my passkey' }).click();
+  await expect(member.getByTestId('household-key-status')).toContainText('Waiting for a household admin');
+
+  // The admin unlocks: creates the HRK, seals it to the member, imports.
+  await page.goto(`${server.url}/passwords`);
+  await page.getByRole('button', { name: 'Create with my passkey' }).click();
+  await expect(page.getByTestId('household-key-status')).toContainText(
+    'Shared the household key with 1 member.',
+  );
+  await importChromium(page);
+
+  // The member unlocks again, now holding the key, and imports the same passwords.
+  await member.reload();
+  await member.getByRole('button', { name: 'Unlock with passkey' }).click();
+  await expect(member.getByTestId('household-key-status')).toContainText('You hold the household key.');
+  await importChromium(member);
+  await member.goto(`${server.url}/findings`);
+  await expect(member.getByText(/same password as another household member/).first()).toBeVisible();
+
+  // Both see each other's key fingerprint on the Family page.
+  await member.goto(`${server.url}/family`);
+  await expect(member.getByTestId('household-keys')).toContainText('You hold the household key.');
+  const memberPrint = (await member.getByTestId('my-fingerprint').locator('code').textContent())!;
+  await page.goto(`${server.url}/family`);
+  await expect(page.getByTestId('household-keys')).toContainText(memberPrint);
+
+  expect(violations).toEqual([]);
+  expect(memberViolations).toEqual([]);
 });

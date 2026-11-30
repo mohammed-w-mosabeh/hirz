@@ -23,6 +23,7 @@ import { Select } from '../../components/ui/select.tsx';
 import { ReauthPanel } from '../settings/ReauthPanel.tsx';
 import type { WorkerResult } from './protocol.ts';
 import { evaluatePrf, VaultError, vaultWorker } from './vaultClient.ts';
+import { syncHousehold, type SyncResult } from '../family/householdSync.ts';
 
 type Analysed = Extract<WorkerResult, { payload: ImportCreate }>;
 
@@ -34,6 +35,7 @@ export function PasswordsPage() {
   const [unlocked, setUnlocked] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [needReauth, setNeedReauth] = useState(false);
+  const [household, setHousehold] = useState<SyncResult | null>(null);
   const wraps = useQuery({
     queryKey: keys.csWraps,
     queryFn: () => api.get<{ wraps: CsWrap[] }>('/me/client-secret'),
@@ -94,6 +96,12 @@ export function PasswordsPage() {
         </Alert>
       )}
 
+      {unlocked && household && !household.skipped && (
+        <Alert tone={household.hasHrk ? 'ok' : 'info'} data-testid="household-key-status">
+          {household.hasHrk ? t('family.keys.ready') : t('family.keys.waiting')}
+          {household.shared > 0 && ` ${t('family.keys.shared', { count: household.shared })}`}
+        </Alert>
+      )}
       {!unlocked ? (
         <UnlockCard
           wraps={wraps.data.wraps}
@@ -102,6 +110,13 @@ export function PasswordsPage() {
           onUnlocked={async () => {
             setUnlocked(true);
             await refresh();
+            // Household key upkeep (ADR 0019); failures don't block importing.
+            try {
+              setHousehold(await syncHousehold());
+              await qc.invalidateQueries({ queryKey: keys.household });
+            } catch (e) {
+              setError(e);
+            }
           }}
           userId={userId}
         />

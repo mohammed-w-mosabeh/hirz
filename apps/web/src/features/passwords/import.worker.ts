@@ -10,7 +10,15 @@ import {
   wrapClientSecret,
   type WrapKind,
 } from '@hirz/analysis';
-import { fromBase64Url, toBase64Url } from '@hirz/crypto';
+import {
+  fromBase64Url,
+  householdBoxKeyPair,
+  newHrk,
+  openHrk,
+  sealHrk,
+  toBase64Url,
+  type BoxKeyPair,
+} from '@hirz/crypto';
 import { ImportError, parseExport, type SourceType } from '@hirz/importers';
 import type { ImportCreate } from '@hirz/shared';
 import type { WorkerRequest, WorkerResponse } from './protocol.ts';
@@ -22,6 +30,16 @@ import type { WorkerRequest, WorkerResponse } from './protocol.ts';
 declare const self: DedicatedWorkerGlobalScope;
 
 let cs: Uint8Array | undefined;
+/** Household box key pair and HRK (ADR 0019); cleared on lock with the CS. */
+let box: BoxKeyPair | undefined;
+let hrk: Uint8Array | undefined;
+
+function forget(): void {
+  cs?.fill(0);
+  box?.secretKey.fill(0);
+  hrk?.fill(0);
+  cs = box = hrk = undefined;
+}
 
 async function wrappingKey(
   kind: WrapKind,
@@ -64,16 +82,44 @@ async function handle(req: WorkerRequest): Promise<WorkerResponse['result']> {
       return { wrapped, salt: req.kind === 'passphrase' ? toBase64Url(salt) : null };
     }
     case 'lock':
-      cs?.fill(0);
-      cs = undefined;
+      forget();
       return { unlocked: false };
+    case 'household': {
+      if (!cs) throw new Error('locked');
+      box ??= await householdBoxKeyPair(cs);
+      hrk?.fill(0);
+      hrk = undefined;
+      let hrkUnreadable = false;
+      if (req.sealedHrk) {
+        try {
+          hrk = await openHrk(req.sealedHrk, box);
+        } catch {
+          hrkUnreadable = true; // sealed to an older key: the server clears it when the new key is set
+        }
+      }
+      return { publicKey: toBase64Url(box.publicKey), hasHrk: !!hrk, hrkUnreadable };
+    }
+    case 'createHrk': {
+      if (!box) throw new Error('locked');
+      if (hrk) throw new Error('failed');
+      hrk = await newHrk();
+      const forKey = toBase64Url(box.publicKey);
+      return { sealed: await sealHrk(hrk, forKey), forKey };
+    }
+    case 'sealFor': {
+      if (!hrk) throw new Error('locked');
+      const seals = [];
+      for (const m of req.members)
+        seals.push({ userId: m.userId, sealed: await sealHrk(hrk, m.publicKey), forKey: m.publicKey });
+      return { seals };
+    }
     case 'import': {
       if (!cs) throw new Error('locked');
       const parsed = await parseExport(
         new Uint8Array(req.file),
         (req.source ?? undefined) as SourceType | undefined,
       );
-      const keys = await analysisKeys(cs);
+      const keys = await analysisKeys(cs, hrk);
       const result = await analyze(parsed.items, {
         keys,
         fetchRange: req.checkPwned
@@ -88,6 +134,7 @@ async function handle(req: WorkerRequest): Promise<WorkerResponse['result']> {
       });
       keys.reuse.fill(0);
       keys.username.fill(0);
+      keys.household?.fill(0);
       const payload: ImportCreate = {
         sourceType: parsed.source,
         via: 'web',

@@ -49,6 +49,11 @@ export const householdSchema = z.object({
   name: z.string(),
   myRole: z.enum(HOUSEHOLD_ROLES),
   myShareDetails: z.boolean(),
+  /** The caller's own public key and sealed HRK (opened in the worker). */
+  myBoxPublicKey: z.string().nullable(),
+  mySealedHrk: z.string().nullable(),
+  /** Entries in my current vault without a household tag while I hold the HRK (re-import hint). */
+  myUntaggedEntries: z.number(),
   hrkRotationRecommended: z.boolean(),
   members: z.array(memberSchema),
   /** Pending invites; only listed for household admins. */
@@ -109,7 +114,8 @@ export const inviteAcceptedSchema = z.object({
 export const memberUpdateSchema = z.object({ role: z.enum(HOUSEHOLD_ROLES) }).strict();
 export const shareDetailsSchema = z.object({ shareDetails: z.boolean() }).strict();
 export const boxKeySchema = z.object({ publicKey: boxPublicKeySchema }).strict();
-export const hrkWrapSchema = z.object({ sealed: sealedHrkSchema }).strict();
+/** `forKey`: the public key the HRK was sealed to (must still be the member's current key). */
+export const hrkWrapSchema = z.object({ sealed: sealedHrkSchema, forKey: boxPublicKeySchema }).strict();
 
 /** What a household admin sees about one member (ADR 0019 table). */
 export const memberSummarySchema = z.object({

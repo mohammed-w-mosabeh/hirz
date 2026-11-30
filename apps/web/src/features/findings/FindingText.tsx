@@ -19,7 +19,8 @@ export function useSubjectName() {
 export function FindingTitle({ f }: { f: Finding }) {
   const { t } = useTranslation();
   const name = useSubjectName()(f);
-  const count = typeof f.details.count === 'number' ? f.details.count : 0;
+  const raw = f.details.count ?? f.details.members; // members: pw_household_reused (ADR 0019)
+  const count = typeof raw === 'number' ? raw : 0;
   const breach = typeof f.details.breach === 'string' ? `\u2068${f.details.breach}\u2069` : '';
   return <>{t(`findings.kind.${f.kind}.title`, { name, count, breach })}</>;
 }

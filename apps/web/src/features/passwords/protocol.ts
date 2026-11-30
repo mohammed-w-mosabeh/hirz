@@ -16,12 +16,21 @@ export type WorkerRequest = { id: number } & (
   | { op: 'wrap'; kind: WrapKind; secret: string | Uint8Array; userId: string }
   | { op: 'lock' }
   | { op: 'import'; file: ArrayBuffer; source: string | null; checkPwned: boolean }
+  /** Household keys (ADR 0019): derive the box key pair from the CS; open the sealed HRK if given. */
+  | { op: 'household'; sealedHrk: string | null }
+  /** First HRK of the household, sealed to the caller's own key. */
+  | { op: 'createHrk' }
+  /** Seal the held HRK to each member's public key. */
+  | { op: 'sealFor'; members: { userId: string; publicKey: string }[] }
 );
 
 export type WorkerResult =
   | { unlocked: boolean }
   | { wrapped: string; salt: string | null }
-  | { payload: ImportCreate; prefixesSent: number; pwnedChecked: boolean };
+  | { payload: ImportCreate; prefixesSent: number; pwnedChecked: boolean }
+  | { publicKey: string; hasHrk: boolean; hrkUnreadable: boolean }
+  | { sealed: string; forKey: string }
+  | { seals: { userId: string; sealed: string; forKey: string }[] };
 
 export interface WorkerResponse {
   id: number;

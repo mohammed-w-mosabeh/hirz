@@ -11,6 +11,7 @@ import type { CredentialsRepo } from '../repos/credentials.ts';
 import type { FindingsRepo } from '../repos/findings.ts';
 import type { HouseholdRow, HouseholdsRepo, InviteRow, MemberRow } from '../repos/households.ts';
 import type { UserRow, UsersRepo } from '../repos/users.ts';
+import type { VaultRepo } from '../repos/vault.ts';
 import type { FindingsService } from '../findings/service.ts';
 import type { WeekService } from '../findings/week.ts';
 import { localDate } from '../findings/time.ts';
@@ -28,6 +29,7 @@ export interface HouseholdDeps {
   findings: FindingsService;
   findingsRepo: FindingsRepo;
   week: WeekService;
+  vault: VaultRepo;
 }
 
 export interface Membership {
@@ -148,6 +150,13 @@ export class HouseholdService {
       name: m.household.name,
       myRole: m.me.role,
       myShareDetails: m.me.shareDetails,
+      myBoxPublicKey: m.me.boxPublicKey,
+      mySealedHrk: m.me.hrkWrapped,
+      myUntaggedEntries: m.me.hrkWrapped
+        ? (await this.d.vault.mergedEntries(m.me.userId)).merged.filter(
+            (e) => e.reuseGroup && !e.householdReuseTag,
+          ).length
+        : 0,
       hrkRotationRecommended: m.household.hrkRotationRecommended,
       // Members see who is in the household and their roles; scores only for admins (ADR 0019).
       members: isAdmin
@@ -210,10 +219,74 @@ export class HouseholdService {
     if (all.length > 1) await this.assertKeepsAdmin(m.household.id, userId);
     const leaving = all.find((x) => x.userId === userId);
     await this.d.repo.removeMember(userId);
+    await this.d.vault.clearHouseholdTags([userId]);
     const left = await this.d.repo.members(m.household.id);
     if (left.length === 0) await this.d.repo.delete(m.household.id);
     // They knew the HRK (ADR 0019): recommend rotation for the remaining members.
-    else if (leaving?.hrkWrapped) await this.d.repo.update(m.household.id, { hrkRotationRecommended: true });
+    else if (leaving?.hrkWrapped) {
+      await this.d.repo.update(m.household.id, { hrkRotationRecommended: true });
+      await this.forgetIfNoHolder(m.household.id);
+    }
+  }
+
+  // ---- HRK distribution (ADR 0019). The server only stores opaque client-made values. ----
+
+  /** Publish the caller's X25519 public key. A new key can't open the old wrap, so the wrap goes. */
+  async setBoxKey(m: Membership, publicKey: string): Promise<void> {
+    if (m.me.boxPublicKey === publicKey) return;
+    await this.d.repo.updateMember(m.me.userId, { boxPublicKey: publicKey, hrkWrapped: null });
+    if (m.me.hrkWrapped) await this.forgetIfNoHolder(m.household.id);
+  }
+
+  /** Nobody can open the HRK any more: its tags can never match new ones, so drop them all. */
+  private async forgetIfNoHolder(householdId: string): Promise<void> {
+    const members = await this.d.repo.members(householdId);
+    if (members.some((x) => x.hrkWrapped)) return;
+    await this.d.vault.clearHouseholdTags(members.map((x) => x.userId));
+  }
+
+  /**
+   * Store a sealed HRK for a member. Only household admins seal. The first HRK must be sealed by an
+   * admin to themselves; after that only admins who already hold it can hand it on. `forKey` must be
+   * the target's current public key, so a key change in between can't leave an unopenable wrap.
+   */
+  async setHrk(m: Membership, target: MemberRow, sealed: string, forKey: string): Promise<void> {
+    if (m.me.role !== 'admin') throw new HirzError('forbidden');
+    if (!target.boxPublicKey || target.boxPublicKey !== forKey)
+      throw new HirzError('conflict', 'member key changed; reload');
+    const members = await this.d.repo.members(m.household.id);
+    const anyHolder = members.some((x) => x.hrkWrapped);
+    if (anyHolder && !m.me.hrkWrapped) throw new HirzError('conflict', 'you do not hold the household key');
+    if (!anyHolder && target.userId !== m.me.userId)
+      throw new HirzError('conflict', 'create the household key for yourself first');
+    if (target.hrkWrapped && target.userId === m.me.userId)
+      throw new HirzError('conflict', 'already holding the household key');
+    await this.d.repo.updateMember(target.userId, { hrkWrapped: sealed });
+  }
+
+  /** New HRK: every wrap and household tag goes; the next unlocked admin creates a fresh key. */
+  async rotateHrk(m: Membership): Promise<void> {
+    const members = await this.d.repo.members(m.household.id);
+    for (const x of members) await this.d.repo.updateMember(x.userId, { hrkWrapped: null });
+    await this.d.vault.clearHouseholdTags(members.map((x) => x.userId));
+    await this.d.repo.update(m.household.id, { hrkRotationRecommended: false });
+  }
+
+  /** household tag → number of *other* members whose current vault holds it (cross-member reuse). */
+  async reuseCounts(userId: string): Promise<Map<string, number>> {
+    const out = new Map<string, number>();
+    const me = await this.d.repo.membership(userId);
+    if (!me?.hrkWrapped) return out;
+    for (const other of await this.d.repo.members(me.householdId)) {
+      if (other.userId === userId || !other.hrkWrapped) continue;
+      const tags = new Set(
+        (await this.d.vault.mergedEntries(other.userId)).merged
+          .map((e) => e.householdReuseTag)
+          .filter((t): t is string => !!t),
+      );
+      for (const t of tags) out.set(t, (out.get(t) ?? 0) + 1);
+    }
+    return out;
   }
 
   readonly handlers: Record<string, JobHandler> = {

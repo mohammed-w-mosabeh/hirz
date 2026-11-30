@@ -18,6 +18,7 @@ export const FINDING_KINDS = [
   'pw_breached',
   'pw_changed_since_breach',
   'pw_reused',
+  'pw_household_reused',
   'pw_weak',
   'pw_insecure_url',
   'pw_stale',

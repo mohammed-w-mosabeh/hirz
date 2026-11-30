@@ -5,7 +5,9 @@ import { z } from 'zod';
 import { resources } from '@hirz/i18n';
 import { newId } from '@hirz/db';
 import {
+  boxKeySchema,
   HirzError,
+  hrkWrapSchema,
   householdCreateSchema,
   householdStateSchema,
   householdUpdateSchema,
@@ -221,6 +223,61 @@ export function householdRoutes(app: FastifyInstance, ctx: AppContext): void {
         await audit(auth, 'household.share_details_changed', auth.user.id, {
           shareDetails: req.body.shareDetails,
         });
+      return state(auth);
+    },
+  );
+
+  // ---- HRK distribution (ADR 0019): opaque client-made values, membership and role checked here. ----
+
+  r.put(
+    '/api/v1/household/me/box-key',
+    {
+      config: { policy: 'user' },
+      schema: { tags: ['household'], body: boxKeySchema, response: { 200: householdStateSchema } },
+    },
+    async (req) => {
+      const auth = req.auth!;
+      const m = await H.require(auth.user.id);
+      if (m.me.boxPublicKey !== req.body.publicKey) {
+        await H.setBoxKey(m, req.body.publicKey);
+        await audit(auth, 'household.box_key_set', auth.user.id, { replaced: !!m.me.boxPublicKey });
+      }
+      return state(auth);
+    },
+  );
+
+  r.put(
+    '/api/v1/household/members/:id/hrk',
+    {
+      config: { policy: 'user' },
+      schema: {
+        tags: ['household'],
+        params: idParams,
+        body: hrkWrapSchema,
+        response: { 200: householdStateSchema },
+      },
+    },
+    async (req) => {
+      const auth = req.auth!;
+      const m = await H.require(auth.user.id, { admin: true });
+      const target = await H.memberOf(m, req.params.id);
+      await H.setHrk(m, target, req.body.sealed, req.body.forKey);
+      await audit(auth, 'household.hrk_shared', target.userId);
+      return state(auth);
+    },
+  );
+
+  r.post(
+    '/api/v1/household/hrk/rotate',
+    {
+      config: { policy: 'user', reauth: true },
+      schema: { tags: ['household'], response: { 200: householdStateSchema } },
+    },
+    async (req) => {
+      const auth = req.auth!;
+      const m = await H.require(auth.user.id, { admin: true });
+      await H.rotateHrk(m);
+      await audit(auth, 'household.hrk_rotated', m.household.id);
       return state(auth);
     },
   );

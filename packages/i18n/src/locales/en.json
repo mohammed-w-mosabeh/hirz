@@ -755,6 +755,12 @@
         "why": "This step applies to your threat profile and isn’t done yet.",
         "fix": "See the checklist.",
         "short": "Checklist item"
+      },
+      "pw_household_reused": {
+        "title": "{name}: same password as {count, plural, one {another household member} other {# other household members}}",
+        "why": "If either account leaks, attackers will try that password on everyone in the household. Hirz can't tell you who — only that it matches.",
+        "fix": "Give this account its own password from your password manager, and talk with your household about not sharing passwords.",
+        "short": "Password shared in the household"
       }
     }
   },
@@ -1278,6 +1284,23 @@
     "inviteEmail": {
       "subject": "{inviter} invited you to “{household}” on Hirz",
       "body": "{inviter} invited you to join the household “{household}” on Hirz, a self-hosted security tracker. Open this link to create your account (it works once and expires in 7 days):"
+    },
+    "keys": {
+      "title": "Household key",
+      "intro": "Your household finds shared passwords without Hirz ever seeing them: each member's browser holds a key the server can't open.",
+      "unlock": "Unlock on the Passwords page to set up or receive the household key.",
+      "ready": "You hold the household key. New imports are checked for passwords shared with other members.",
+      "waiting": "Waiting for a household admin to unlock Hirz and share the key with you.",
+      "reimport": "Re-import your vault to include it in the household check — earlier imports were made without the key.",
+      "fingerprint": "Your key fingerprint: {fp}",
+      "memberFingerprint": "Key fingerprint",
+      "verify": "To be sure nobody swapped a key, compare fingerprints with each member in person.",
+      "rotate": "Rotate household key",
+      "rotateRecommended": "A member who held the household key has left. Rotate it, then ask everyone to re-import.",
+      "shared": "Shared the household key with {count, plural, one {# member} other {# members}}.",
+      "noKey": "no key yet",
+      "hasKey": "has the key",
+      "pending": "key pending"
     }
   }
 }

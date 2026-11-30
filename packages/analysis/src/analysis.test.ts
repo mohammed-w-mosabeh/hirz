@@ -105,6 +105,21 @@ describe('analyze (zero-knowledge boundary)', () => {
     for (const e of [...a.entries, ...b.entries]) expect(derivedEntrySchema.parse(e)).toEqual(e);
   });
 
+  it('household tags match across members holding the same HRK (ADR 0019)', async () => {
+    const hrk = new Uint8Array(32).fill(7);
+    const chrome = await parseExport(fixture('chromium.csv'));
+    const chrome2 = await parseExport(fixture('chromium.csv'));
+    const a = await analyze(chrome.items, { keys: await analysisKeys(CS, hrk) });
+    const b = await analyze(chrome2.items, { keys: await analysisKeys(CS2, hrk) });
+    expect(a.entries[0]!.householdReuseTag).toMatch(/^[A-Za-z0-9_-]{16}$/);
+    expect(b.entries[0]!.householdReuseTag).toBe(a.entries[0]!.householdReuseTag);
+    expect(b.entries[0]!.reuseGroup).not.toBe(a.entries[0]!.reuseGroup); // personal tags stay personal
+    const none = await analyze((await parseExport(fixture('chromium.csv'))).items, {
+      keys: await analysisKeys(CS),
+    });
+    expect(none.entries.every((e) => e.householdReuseTag === null)).toBe(true);
+  });
+
   it('the payload never contains plaintext passwords, usernames or their unsalted hashes', async () => {
     const keys = await analysisKeys(CS);
     const all = [];

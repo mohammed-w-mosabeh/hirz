@@ -72,9 +72,14 @@ toward each member's score through the account owner.
   after creating the household, and seals it to its own public key. Whenever an unlocked admin client
   sees a member with a public key but no `hrk_wrapped`, it seals the HRK to that key (`crypto_box_seal`)
   and stores it (`PUT /api/v1/household/members/:id/hrk`). The server only checks shape and membership;
-  it can't open sealed boxes.
-- Members open their HRK on unlock and compute `household_reuse_tag = HMAC(HRK, password)` truncated to
-  96 bits during import, next to the personal `reuse_group`. Entries imported before the member had the
+  it can't open sealed boxes. It enforces three ordering rules: the first HRK must be sealed by an admin
+  to themselves; after that only an admin who already holds it can hand it on; and each wrap names the
+  public key it was sealed to (`forKey`), which must still be the member's current key.
+- Publishing a new public key (the member's CS was reset) drops their wrap. If nobody holds the HRK any
+  more, every household tag is dropped too, because no new tag could ever match them.
+- Members open their HRK on unlock and compute `household_reuse_tag = HMAC(K, password)` truncated to
+  96 bits, where `K = HKDF(HRK, "hirz-household-reuse-v1")` (domain separation from the raw HRK), during
+  import, next to the personal `reuse_group`. Entries imported before the member had the
   HRK have no household tag. The Family page says so and offers re-import.
 - **Key-substitution mitigation.** A malicious server could swap a member's public key for its own
   and receive the HRK. Each side can compare a short fingerprint (the first 10 bytes of
@@ -85,11 +90,11 @@ toward each member's score through the account owner.
   recommended". Rotating creates a new HRK, clears every household tag, and asks members to re-import.
 
 **Cross-member reuse.** The server groups the latest merged vault entries of all household members by
-`household_reuse_tag`. A tag held by two or more _different_ members creates a `household_reuse`
+`household_reuse_tag`. A tag held by two or more _different_ members creates a `pw_household_reused`
 finding for each involved member, on their own account. The member sees their own domain and "the same
 password is used by N other household member(s)". Other members' names, domains and usernames are never
 shown. Admins see the count in summaries. Reuse within a single member's vault stays the existing
-`password_reused` finding.
+`pw_reused` finding. Imports keep household tags only from members who currently hold the HRK.
 
 **Shared household accounts.** Accounts with `household_id` set (router, ISP, streaming, utilities) are
 visible to every member and have one owning member (`user_id`). The owner gets their findings like any

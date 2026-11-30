@@ -77,8 +77,8 @@ export class VaultRepo {
           importId: row.id,
           userId,
           accountId: null,
-          householdReuseTag: null,
           ...e,
+          householdReuseTag: e.householdReuseTag ?? null,
         })),
       );
     }
@@ -102,6 +102,13 @@ export class VaultRepo {
 
   async deleteImport(id: string): Promise<void> {
     await this.h.db.delete(this.t.vaultImports).where(eq(this.t.vaultImports.id, id));
+  }
+
+  /** Drop a member's household reuse tags (left the household, lost or rotated HRK — ADR 0019). */
+  async clearHouseholdTags(userIds: string[]): Promise<void> {
+    if (userIds.length === 0) return;
+    const t = this.t.vaultEntries;
+    await this.h.db.update(t).set({ householdReuseTag: null }).where(inArray(t.userId, userIds));
   }
 
   async deleteAllImports(userId: string): Promise<void> {

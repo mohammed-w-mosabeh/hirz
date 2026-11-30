@@ -174,6 +174,15 @@ describe('household authz matrix', () => {
     ['DELETE', '/api/v1/household/members/ADMIN', {}, ADMIN_ONLY],
     ['GET', '/api/v1/household/members/ADMIN/summary', undefined, ADMIN_ONLY],
     ['PUT', '/api/v1/household/me/share', { shareDetails: false }, MEMBERS],
+    ['PUT', '/api/v1/household/me/box-key', { publicKey: 'A'.repeat(43) }, MEMBERS],
+    // forKey never matches the admin's key, so even the allowed call stores nothing.
+    [
+      'PUT',
+      '/api/v1/household/members/ADMIN/hrk',
+      { sealed: 'S'.repeat(107), forKey: 'B'.repeat(43) },
+      ADMIN_ONLY,
+    ],
+    ['POST', '/api/v1/household/hrk/rotate', {}, ADMIN_ONLY],
   ];
 
   it('covers every household route', () => {

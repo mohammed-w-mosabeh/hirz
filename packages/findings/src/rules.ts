@@ -44,6 +44,8 @@ export interface EntryFact {
   strength: number | null;
   pwnedCount: number | null;
   reuseGroup: string | null;
+  /** Other household members whose vault holds the same password (ADR 0019); 0 outside households. */
+  householdReuse?: number;
   urlInsecure: boolean;
   pwModifiedAt: number | null;
   /** When the import holding this entry was made. */
@@ -164,6 +166,13 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
         kind: 'pw_reused',
         severity: sev('pw_reused'),
         details: { count: reused, group: e.reuseGroup },
+      });
+    if ((e.householdReuse ?? 0) > 0)
+      add({
+        ...base,
+        kind: 'pw_household_reused',
+        severity: sev('pw_household_reused'),
+        details: { members: e.householdReuse! },
       });
     if (e.strength !== null && e.strength <= 2)
       add({ ...base, kind: 'pw_weak', severity: sev('pw_weak'), details: { strength: e.strength } });

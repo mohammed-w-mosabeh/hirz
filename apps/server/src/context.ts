@@ -240,6 +240,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       playbooks,
       checklist: ctx.checklist,
       catalog: ctx.checklistCatalog,
+      householdReuse: (userId) => ctx.householdService.reuseCounts(userId),
     });
     ctx.weekService = new WeekService(ctx.findingsService);
     ctx.householdService = new HouseholdService({
@@ -249,6 +250,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       findings: ctx.findingsService,
       findingsRepo: ctx.findings,
       week: ctx.weekService,
+      vault,
     });
     ctx.notify = new NotifyService({
       repo: ctx.notifications,

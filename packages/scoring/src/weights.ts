@@ -36,6 +36,8 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   pw_breached: { pillar: 'passwords', severity: 1.0, effortMinutes: 10 },
   pw_changed_since_breach: { pillar: 'passwords', severity: 0.9, effortMinutes: 10 },
   pw_reused: { pillar: 'passwords', severity: 0.7, effortMinutes: 10 },
+  // Same password as another household member (ADR 0019): a leak of either account exposes both.
+  pw_household_reused: { pillar: 'passwords', severity: 0.6, effortMinutes: 10 },
   pw_weak: { pillar: 'passwords', severity: 0.6, effortMinutes: 5 },
   pw_insecure_url: { pillar: 'passwords', severity: 0.3, effortMinutes: 5 },
   pw_stale: { pillar: 'passwords', severity: 0.2, effortMinutes: 5 },

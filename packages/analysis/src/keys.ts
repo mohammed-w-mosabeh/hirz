@@ -1,4 +1,13 @@
-import { CS_BYTES, CryptoError, hkdf, hmacSha256, reuseTag, toBase64Url, utf8 } from '@hirz/crypto';
+import {
+  CS_BYTES,
+  CryptoError,
+  hkdf,
+  hmacSha256,
+  householdReuseKey,
+  reuseTag,
+  toBase64Url,
+  utf8,
+} from '@hirz/crypto';
 
 /**
  * Keys derived from the Client Secret in the client (ADR 0012). The CS and these keys never leave the
@@ -7,13 +16,16 @@ import { CS_BYTES, CryptoError, hkdf, hmacSha256, reuseTag, toBase64Url, utf8 } 
 export interface AnalysisKeys {
   reuse: Uint8Array;
   username: Uint8Array;
+  /** Household reuse key (ADR 0019), only while the member holds the HRK. */
+  household?: Uint8Array;
 }
 
-export async function analysisKeys(cs: Uint8Array): Promise<AnalysisKeys> {
+export async function analysisKeys(cs: Uint8Array, hrk?: Uint8Array): Promise<AnalysisKeys> {
   if (cs.length !== CS_BYTES) throw new CryptoError('invalid client secret');
   return {
     reuse: await hkdf(cs, 'hirz-reuse-v1'),
     username: await hkdf(cs, 'hirz-username-v1'),
+    ...(hrk ? { household: await householdReuseKey(hrk) } : {}),
   };
 }
 

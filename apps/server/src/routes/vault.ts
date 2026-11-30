@@ -119,7 +119,12 @@ export function vaultRoutes(app: FastifyInstance, ctx: AppContext): void {
       const auth = req.auth!;
       // Tags are keyed by the Client Secret: without one there's nothing to correlate them with.
       if ((await ctx.vault.wraps(auth.user.id)).length === 0) throw new HirzError('conflict');
-      const row = await ctx.vault.createImport(auth.user.id, req.body);
+      // Household tags only count from a member who holds the current HRK (ADR 0019).
+      const holdsHrk = !!(await ctx.households.membership(auth.user.id))?.hrkWrapped;
+      const body = holdsHrk
+        ? req.body
+        : { ...req.body, entries: req.body.entries.map((e) => ({ ...e, householdReuseTag: null })) };
+      const row = await ctx.vault.createImport(auth.user.id, body);
       await ctx.accountService.syncFromVault(auth.user.id);
       await ctx.audit.append({
         action: 'vault.import',

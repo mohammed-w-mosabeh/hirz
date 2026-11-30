@@ -2,6 +2,7 @@ import { parse as parseDomain } from 'tldts';
 import type { VaultItem } from '@hirz/importers';
 import type { DerivedEntry } from '@hirz/shared';
 import { lengthBucket } from './buckets.ts';
+import { reuseTag } from '@hirz/crypto';
 import { passwordReuseTag, usernameIndex, type AnalysisKeys } from './keys.ts';
 import { PwnedChecker, type RangeFetcher } from './pwned.ts';
 import { strength } from './strength.ts';
@@ -66,6 +67,8 @@ export async function analyze(items: VaultItem[], opts: AnalyzeOptions): Promise
       lengthBucket: password !== null ? lengthBucket(password) : null,
       pwnedCount,
       reuseGroup: password !== null ? await passwordReuseTag(opts.keys, password) : null,
+      householdReuseTag:
+        password !== null && opts.keys.household ? await reuseTag(opts.keys.household, password) : null,
       urlInsecure: it.urls.some((u) => /^http:\/\//i.test(u)),
       hasTotp: it.hasTotp,
       hasPasskey: it.hasPasskey,
