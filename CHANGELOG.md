@@ -7,6 +7,18 @@ versioning: SemVer.
 
 ### Added
 
+- `hirz` CLI (ADR 0020, `docs/cli.md`): `login` (one-time enrolment code, device file `0600`), `import
+<file>`, `sync bitwarden|keepassxc|1password` (runs `bw` / `keepassxc-cli` / `op` with argument arrays,
+  output kept in memory), `score`, `logout`. It analyses locally with the web app's code and sends derived
+  facts only. It unlocks with the device key or the analysis passphrase, opens the household key if
+  held, and publishes the member's household box key. Includes scheduling docs for a systemd timer and
+  cron. No new dependencies.
+
+### Fixed
+
+- The Origin check now accepts cookieless CLI requests (device token or enrolment) that carry no
+  `Origin` header. Cookie requests and wrong origins are still refused.
+
 - CLI devices (ADR 0020), server and web part: Settings → Command line creates a one-time enrolment
   code that carries a device key generated in the browser. The key wraps the Client Secret (new `device`
   wrap kind) and never reaches the server, so scheduled CLI syncs need no passphrase. Device tokens

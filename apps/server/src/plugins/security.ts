@@ -47,6 +47,12 @@ export function registerSecurity(app: FastifyInstance, config: HirzConfig): void
   app.addHook('onRequest', async (req) => {
     if (!UNSAFE.has(req.method) || !req.url.startsWith('/api/')) return;
     const origin = req.headers.origin;
+    // The CLI (ADR 0020) sends no Origin. Without cookies there is no ambient credential to forge, and
+    // browsers can't attach an Authorization header cross-origin without a CORS preflight we never allow.
+    if (origin === undefined && req.headers.cookie === undefined) {
+      const auth = req.headers.authorization;
+      if (auth?.startsWith('Bearer hirz_dev_') || req.url === '/api/v1/cli/enroll') return;
+    }
     if (origin !== config.origin) throw new HirzError('origin_invalid');
   });
 }

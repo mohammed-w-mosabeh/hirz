@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test",
-    "changeset": "changeset"
+    "changeset": "changeset",
+    "hirz": "node apps/cli/src/main.ts"
   },
   "devDependencies": {
     "@changesets/cli": "3.0.3",

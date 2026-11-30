@@ -16,6 +16,7 @@ FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
+COPY apps/cli/package.json apps/cli/
 COPY packages/shared/package.json packages/shared/
 COPY packages/crypto/package.json packages/crypto/
 COPY packages/db/package.json packages/db/

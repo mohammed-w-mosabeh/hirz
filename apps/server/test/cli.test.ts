@@ -126,4 +126,35 @@ describe('device token auth', () => {
     await asDevice(token, 'GET', '/api/v1/cli/me');
     expect(h.logs.join('')).not.toContain(token.slice('hirz_dev_'.length));
   });
+
+  it('Origin: CLI requests may omit it; cookies or a wrong Origin still need the real one', async () => {
+    const { token } = await enrolled();
+    const body = { sourceType: 'bitwarden', via: 'cli', skipped: 0, entries: [] };
+    const inject = (headers: Record<string, string>) =>
+      h.app.inject({ method: 'POST', url: '/api/v1/imports', headers, payload: body });
+    expect((await inject({ authorization: `Bearer ${token}` })).statusCode).toBe(200);
+    expect(
+      (await inject({ authorization: `Bearer ${token}`, origin: 'https://evil.example' })).json().code,
+    ).toBe('origin_invalid');
+    expect((await inject({ authorization: `Bearer ${token}`, cookie: 'hirz_sid=x' })).json().code).toBe(
+      'origin_invalid',
+    );
+    // A cookie session without Origin is still refused.
+    const cookie = [...c.cookies].map(([k, v]) => `${k}=${v}`).join('; ');
+    expect((await inject({ cookie, 'x-csrf-token': c.csrf! })).json().code).toBe('origin_invalid');
+    // Enrolment works without Origin; other public POSTs don't.
+    const d = await createDevice({ name: 'NoOrigin' });
+    expect(
+      (
+        await h.app.inject({
+          method: 'POST',
+          url: '/api/v1/cli/enroll',
+          payload: { enrollToken: d.enrollToken },
+        })
+      ).statusCode,
+    ).toBe(200);
+    expect(
+      (await h.app.inject({ method: 'POST', url: '/api/v1/auth/password/login', payload: {} })).json().code,
+    ).toBe('origin_invalid');
+  });
 });

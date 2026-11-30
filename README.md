@@ -14,7 +14,8 @@ home network and domains are — and what to fix next.
 > (ntfy, webhook, Telegram, email), export / delete-everything, encrypted backups with restore tests, a
 > self-audit page and a read-only demo mode. Phase 2 so far: household (family) mode with invites, roles,
 > admin summaries that never show secrets, cross-member password reuse through a key only members' browsers
-> hold, and shared household accounts. The CLI, the network agent and domain monitoring are next. See
+> hold, shared household accounts, and the `hirz` CLI for local import and scheduled Bitwarden / KeePassXC /
+> 1Password sync ([`docs/cli.md`](docs/cli.md)). The network agent and domain monitoring are next. See
 > [`PLAN.md`](PLAN.md).
 
 ## Quick start

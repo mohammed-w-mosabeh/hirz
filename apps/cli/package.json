@@ -1,0 +1,22 @@
+{
+  "name": "@hirz/cli",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "hirz": "./src/main.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "start": "node src/main.ts"
+  },
+  "dependencies": {
+    "@hirz/analysis": "workspace:*",
+    "@hirz/crypto": "workspace:*",
+    "@hirz/importers": "workspace:*",
+    "@hirz/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "fast-check": "4.10.2"
+  }
+}
