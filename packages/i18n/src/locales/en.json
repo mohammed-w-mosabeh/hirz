@@ -456,7 +456,8 @@
       "invalid_file": "The file is damaged or not in the expected format.",
       "too_large": "The file is too large.",
       "too_many_items": "The file has too many entries (limit 20,000).",
-      "failed": "Something went wrong while reading the file."
+      "failed": "Something went wrong while reading the file.",
+      "invalid_mapping": "Choose a column for the address and for the password, and use each column only once."
     },
     "history": "Imports",
     "setupTitle": "Create your analysis key",
@@ -526,7 +527,21 @@
     "methodPassphrase": "Analysis passphrase",
     "methodPasskey": "Passkey: {name}",
     "addPasskey": "Add passkey \"{name}\"",
-    "addPassphrase": "Add a backup passphrase"
+    "addPassphrase": "Add a backup passphrase",
+    "mapping": {
+      "title": "Match the columns",
+      "notDetected": "This CSV isn't a format Hirz recognises. Tell it which column holds what.",
+      "body": "The worker read only the column names and counted {count, plural, one {# row} other {# rows}}. No values leave it.",
+      "none": "— not in this file —",
+      "fields": {
+        "url": "Website address",
+        "password": "Password",
+        "username": "Username or email",
+        "name": "Name",
+        "totp": "Two-factor code / secret",
+        "modified": "Last changed"
+      }
+    }
   },
   "accounts": {
     "title": "Accounts",

@@ -37,7 +37,7 @@ export interface ParseResult {
 }
 
 export type ImportErrorCode =
-  'unknown_format' | 'encrypted_export' | 'invalid_file' | 'too_large' | 'too_many_items';
+  'unknown_format' | 'encrypted_export' | 'invalid_file' | 'too_large' | 'too_many_items' | 'invalid_mapping';
 
 export class ImportError extends Error {
   readonly code: ImportErrorCode;

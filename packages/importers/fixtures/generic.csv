@@ -1,0 +1,4 @@
+Site Name,Web Address,Login,Secret,One-Time Code,Changed On,Notes
+Example Shop,https://shop.example.com,alice@example.com,Fixture-Reused-Pw1!,,2025-04-01T10:00:00Z,synthetic
+Example Bank,bank.example.org,alice,Fixture-Bank-Pw-2,otpauth://totp/x?secret=AAAA,,
+Just a note,,,,,,no url and no password

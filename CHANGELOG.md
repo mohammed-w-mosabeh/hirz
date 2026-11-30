@@ -7,6 +7,9 @@ versioning: SemVer.
 
 ### Added
 
+- Generic CSV import with column mapping (ADR 0021): the worker reads only the header and suggests a
+  mapping; an unrecognised CSV opens the mapper. CLI: `hirz import <file> --map url=…,password=…`.
+
 - Importers (ADR 0021): LastPass CSV, Dashlane CSV, NordPass CSV, KeePass 2 XML and Enpass JSON, with
   synthetic fixtures. A restricted XML reader for the worker refuses DOCTYPE and entities.
 

@@ -101,7 +101,15 @@ async function fixtureSecrets(): Promise<string[]> {
     for (const i of p.items)
       out.push(...[i.password, i.username].filter((v): v is string => !!v && v.length >= 6));
   }
-  return [...out, 'Op-Fixture-Secret-9', 'op-user-fixture', PASSPHRASE, KP_PASSWORD];
+  return [
+    ...out,
+    'Fixture-Bank-Pw-2',
+    'alice@example.com',
+    'Op-Fixture-Secret-9',
+    'op-user-fixture',
+    PASSPHRASE,
+    KP_PASSWORD,
+  ];
 }
 
 let cs: Uint8Array;
@@ -171,6 +179,22 @@ describe('hirz CLI end to end', () => {
     expect(JSON.parse(readFileSync(env.HIRZ_DEVICE_FILE!, 'utf8')).deviceKey).toBe(code.key);
 
     expect(await run('import', join(FIX, 'chromium.csv'), '--no-pwned'), err.join('\n')).toBe(0);
+    expect(await run('import', join(FIX, 'generic.csv'), '--no-pwned')).toBe(1);
+    expect(err.at(-1)).toContain('--map');
+    expect(
+      await run('import', join(FIX, 'generic.csv'), '--no-pwned', '--map', 'url=Web Address,password=Nope'),
+    ).toBe(1);
+    expect(err.at(-1)).toContain("don't match");
+    expect(
+      await run(
+        'import',
+        join(FIX, 'generic.csv'),
+        '--no-pwned',
+        '--map',
+        'url=Web Address,password=Secret,username=Login',
+      ),
+      err.join('\n'),
+    ).toBe(0);
     expect(await run('sync', 'bitwarden', '--no-pwned'), err.join('\n')).toBe(0);
     expect(
       await run(
@@ -189,6 +213,7 @@ describe('hirz CLI end to end', () => {
       '1password:cli',
       'bitwarden:cli',
       'chromium:cli',
+      'generic:cli',
       'keepassxc:cli',
     ]);
     expect(await run('score'), err.join('\n')).toBe(0);

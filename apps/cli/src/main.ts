@@ -9,6 +9,7 @@ export const USAGE = `hirz — Hirz command line (your vault is analysed on this
 
   hirz login --server <url> [--code-file <file>] [--allow-http]
   hirz import <file> [--source <type>] [--no-pwned] [--dry-run] [--passphrase-file <file>]
+           any CSV: --map url=<column>,password=<column>[,username=…,name=…,totp=…,modified=…]
   hirz sync bitwarden|keepassxc|1password [--dry-run] [--no-pwned] [--passphrase-file <file>]
            keepassxc: --database <file.kdbx> [--key-file <file>] [--no-password] [--password-file <file>]
   hirz score [--json]
@@ -31,6 +32,7 @@ const OPTIONS = {
   'no-password': { type: 'boolean' },
   'password-file': { type: 'string' },
   json: { type: 'boolean' },
+  map: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
 } as const;
 

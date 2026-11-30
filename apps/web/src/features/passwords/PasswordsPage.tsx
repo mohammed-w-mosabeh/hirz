@@ -26,6 +26,10 @@ import { evaluatePrf, VaultError, vaultWorker } from './vaultClient.ts';
 import { syncHousehold, type SyncResult } from '../family/householdSync.ts';
 
 type Analysed = Extract<WorkerResult, { payload: ImportCreate }>;
+type Columns = Extract<WorkerResult, { columns: string[] }>;
+/** Mirrors MAPPING_FIELDS in @hirz/importers (kept local so the importers stay out of the main bundle). */
+const MAP_FIELDS = ['url', 'password', 'username', 'name', 'totp', 'modified'] as const;
+const REQUIRED = new Set(['url', 'password']);
 
 /** Passwords: zero-knowledge vault import (PLAN §5.1, ADR 0012). */
 export function PasswordsPage() {
@@ -322,10 +326,36 @@ function ImportCard({
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<Analysed | null>(null);
   const [done, setDone] = useState<number | null>(null);
+  const [columns, setColumns] = useState<Columns | null>(null);
+  const [mapping, setMapping] = useState<Record<string, string>>({});
+  const [notDetected, setNotDetected] = useState(false);
+  const generic = source === 'generic';
+
+  /** Generic CSV (ADR 0021): the worker reads the header; the page sees column names only. */
+  const loadColumns = (f: File) =>
+    busyRun(async () => {
+      setColumns(null);
+      const c = await vaultWorker.call<Columns>({ op: 'csvColumns', file: await f.arrayBuffer() });
+      setColumns(c);
+      setMapping(c.guess);
+    });
+  const pickSource = (s: string) => {
+    setSource(s);
+    setNotDetected(false);
+    if (s === 'generic' && file) void loadColumns(file);
+    else setColumns(null);
+  };
+  const pickFile = (f: File | null) => {
+    setFile(f);
+    setColumns(null);
+    setNotDetected(false);
+    if (f && generic) void loadColumns(f);
+  };
+  const mappingReady = !generic || (!!columns && !!mapping.url && !!mapping.password);
 
   const analyse = (e: FormEvent) => {
     e.preventDefault();
-    if (!file) return;
+    if (!file || !mappingReady) return;
     void busyRun(async () => {
       setResult(null);
       setDone(null);
@@ -333,10 +363,33 @@ function ImportCard({
       try {
         const buf = await file.arrayBuffer();
         const r = await vaultWorker.call<Analysed>(
-          { op: 'import', file: buf, source: source || null, checkPwned: pwnedOn && checkPwned },
+          {
+            op: 'import',
+            file: buf,
+            source: source || null,
+            checkPwned: pwnedOn && checkPwned,
+            ...(generic ? { mapping } : {}),
+          },
           (d, tot) => setProgress({ done: d, total: tot }),
         );
         setResult(r);
+      } catch (err) {
+        // An unrecognised CSV: offer the column mapper instead of a dead end.
+        if (
+          err instanceof VaultError &&
+          err.code === 'unknown_format' &&
+          !source &&
+          /\.csv$/i.test(file.name)
+        ) {
+          setSource('generic');
+          setNotDetected(true);
+          setProgress(null);
+          const c = await vaultWorker.call<Columns>({ op: 'csvColumns', file: await file.arrayBuffer() });
+          setColumns(c);
+          setMapping(c.guess);
+          return;
+        }
+        throw err;
       } finally {
         setProgress(null);
       }
@@ -350,6 +403,7 @@ function ImportCard({
       setDone(result.payload.entries.length);
       setResult(null);
       setFile(null);
+      setColumns(null);
       await onImported();
     });
 
@@ -375,9 +429,9 @@ function ImportCard({
       <form onSubmit={analyse} className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t('passwords.source')}>
-            <Select value={source} onChange={(e) => setSource(e.target.value)}>
+            <Select value={source} onChange={(e) => pickSource(e.target.value)}>
               <option value="">{t('passwords.sourceAuto')}</option>
-              {IMPORT_SOURCES.filter((s) => s !== 'generic').map((s) => (
+              {IMPORT_SOURCES.map((s) => (
                 <option key={s} value={s}>
                   {t(`passwords.sources.${s}`)}
                 </option>
@@ -388,11 +442,14 @@ function ImportCard({
             <Input
               type="file"
               accept=".csv,.json,.1pux,.xml,text/csv,application/json,text/xml,application/xml"
-              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+              onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
               required
             />
           </Field>
         </div>
+        {generic && columns && (
+          <ColumnMapper columns={columns} mapping={mapping} notDetected={notDetected} onChange={setMapping} />
+        )}
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -403,7 +460,7 @@ function ImportCard({
           />
           {t(pwnedOn ? 'passwords.checkPwned' : 'passwords.pwnedOff')}
         </label>
-        <Button type="submit" disabled={!file || progress !== null}>
+        <Button type="submit" disabled={!file || !mappingReady || progress !== null}>
           {progress
             ? t('passwords.analysing', { done: progress.done, total: progress.total })
             : t('passwords.analyse')}
@@ -438,6 +495,54 @@ function ImportCard({
         </div>
       )}
     </Card>
+  );
+}
+
+function ColumnMapper({
+  columns,
+  mapping,
+  notDetected,
+  onChange,
+}: {
+  columns: Columns;
+  mapping: Record<string, string>;
+  notDetected: boolean;
+  onChange: (m: Record<string, string>) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <fieldset className="space-y-3 rounded-xl border border-border p-4" data-testid="column-mapper">
+      <legend className="px-1 font-medium">{t('passwords.mapping.title')}</legend>
+      {notDetected && <Alert tone="info">{t('passwords.mapping.notDetected')}</Alert>}
+      <p className="text-sm text-fg-muted">{t('passwords.mapping.body', { count: columns.rows })}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {MAP_FIELDS.map((f) => (
+          <Field key={f} label={`${t(`passwords.mapping.fields.${f}`)}${REQUIRED.has(f) ? ' *' : ''}`}>
+            <Select
+              value={mapping[f] ?? ''}
+              required={REQUIRED.has(f)}
+              onChange={(e) => {
+                const next = { ...mapping };
+                if (e.target.value) next[f] = e.target.value;
+                else delete next[f];
+                onChange(next);
+              }}
+            >
+              <option value="">{t('passwords.mapping.none')}</option>
+              {columns.columns.map((c) => (
+                <option
+                  key={c}
+                  value={c}
+                  disabled={Object.entries(mapping).some(([k, v]) => v === c && k !== f)}
+                >
+                  {c}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        ))}
+      </div>
+    </fieldset>
   );
 }
 

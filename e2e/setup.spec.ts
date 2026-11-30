@@ -210,11 +210,24 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await page.getByLabel('Analysis passphrase').fill('a long analysis passphrase');
   await page.getByRole('button', { name: 'Unlock', exact: true }).click();
   await expect(page.getByLabel('Export file')).toBeVisible();
+  // An unrecognised CSV opens the column mapper (ADR 0021); analyse, then cancel without saving.
+  await page.getByLabel('Export file').setInputFiles(`${FIXTURES}/generic.csv`);
+  await page.getByRole('button', { name: 'Analyse in this browser' }).click();
+  const mapper = page.getByTestId('column-mapper');
+  await expect(mapper).toContainText("isn't a format Hirz recognises");
+  await expect(mapper).toContainText('counted 3 rows');
+  await expect(mapper.getByLabel('Password *')).toHaveValue('secret');
+  await mapper.getByLabel('Website address *').selectOption('web address');
+  await page.getByRole('button', { name: 'Analyse in this browser' }).click();
+  await expect(preview).toContainText('Other (CSV with column mapping)');
+  await expect(preview).toContainText('2 entries');
+  await preview.getByRole('button', { name: 'Cancel' }).click();
   const leaked = fixtureSecrets('chromium.csv', ['username', 'password']).filter((v) =>
     sent.some((r) => r.includes(v)),
   );
   expect(leaked).toEqual([]);
   expect(sent.some((r) => r.includes('a long analysis passphrase'))).toBe(false);
+  expect(sent.some((r) => r.includes('Fixture-Bank-Pw-2') || r.includes('alice@example.com'))).toBe(false);
 
   // Account inventory (Phase 1 step 4): imports become accounts; SMS on one phone shows up as a SPOF.
   await page.getByRole('link', { name: 'Identities & breaches' }).click();

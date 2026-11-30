@@ -2,7 +2,12 @@ import { readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
+  csvHeader,
   csvRecords,
+  guessMapping,
+  parseGenericCsv,
+  parseMappingArg,
+  validateMapping,
   ImportError,
   parseCsv,
   parseExport,
@@ -233,5 +238,98 @@ describe('more importers (ADR 0021)', () => {
       ],
     };
     expect((await parseExport(new TextEncoder().encode(JSON.stringify(d)))).source).toBe('bitwarden');
+  });
+});
+
+describe('generic CSV mapping (ADR 0021)', () => {
+  const text = new TextDecoder().decode(fixture('generic.csv'));
+  const mapping = {
+    url: 'Web Address',
+    name: 'site name',
+    username: 'login',
+    password: 'secret',
+    totp: 'one-time code',
+    modified: 'changed on',
+  };
+
+  it('reads only column names and the row count', () => {
+    const h = csvHeader(text);
+    expect(h).toEqual({
+      columns: ['site name', 'web address', 'login', 'secret', 'one-time code', 'changed on', 'notes'],
+      rows: 3,
+    });
+    expect(JSON.stringify(h)).not.toContain(REUSED);
+  });
+
+  it('guesses common headers and leaves unknown ones unmapped', () => {
+    expect(guessMapping(['url', 'username', 'password', 'title', 'totp'])).toEqual({
+      url: 'url',
+      username: 'username',
+      password: 'password',
+      name: 'title',
+      totp: 'totp',
+    });
+    expect(guessMapping(csvHeader(text).columns)).toEqual({ username: 'login', password: 'secret' });
+  });
+
+  it('parses with a mapping through parseExport', async () => {
+    const r = await parseExport(fixture('generic.csv'), 'generic', mapping);
+    expect(r.source).toBe('generic');
+    expect(r.items).toHaveLength(2);
+    expect(r.skipped).toBe(1);
+    expect(r.items[0]).toMatchObject({
+      name: 'Example Shop',
+      urls: ['https://shop.example.com'],
+      username: 'alice@example.com',
+      password: REUSED,
+      hasTotp: false,
+      modifiedAt: Date.parse('2025-04-01T10:00:00Z'),
+    });
+    expect(r.items[1]).toMatchObject({ urls: ['bank.example.org'], hasTotp: true, modifiedAt: null });
+  });
+
+  it('rejects missing, unknown, duplicate and non-string mappings', async () => {
+    const bad: unknown[] = [
+      undefined,
+      null,
+      [],
+      { url: 'web address' },
+      { password: 'secret' },
+      { url: 'web address', password: 'nope' },
+      { url: 'secret', password: 'secret' },
+      { url: 'web address', password: 'secret', notes: 'notes' },
+      { url: 'web address', password: 'secret', name: 5 },
+    ];
+    for (const m of bad)
+      expect(await code(parseExport(fixture('generic.csv'), 'generic', m))).toBe('invalid_mapping');
+    expect(() =>
+      validateMapping(
+        JSON.parse('{"url":"web address","password":"secret","__proto__":"login"}'),
+        csvHeader(text).columns,
+      ),
+    ).toThrow(ImportError);
+  });
+
+  it('parses the CLI --map form', () => {
+    expect(parseMappingArg('url=Web Address, password = Secret,username=Login')).toEqual({
+      url: 'Web Address',
+      password: 'Secret',
+      username: 'Login',
+    });
+    for (const a of ['', 'url', '=x', 'url=a,url=b', '__proto__=a,__proto__=b'])
+      expect(() => parseMappingArg(a)).toThrow(ImportError);
+  });
+
+  it('never throws anything but ImportError on random input', () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 300 }), fc.dictionary(fc.string(), fc.string()), (s, m) => {
+        try {
+          parseGenericCsv(s, m);
+          csvHeader(s);
+        } catch (e) {
+          if (!(e instanceof ImportError)) throw e;
+        }
+      }),
+    );
   });
 });

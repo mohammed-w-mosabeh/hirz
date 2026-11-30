@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { parseExport, ImportError, type SourceType } from '@hirz/importers';
+import { parseExport, parseMappingArg, ImportError, type SourceType } from '@hirz/importers';
 import { unwrapClientSecret, deviceWrappingKey } from '@hirz/analysis';
 import { fromBase64Url } from '@hirz/crypto';
 import type { CliEnrolled, CliMe, Score } from '@hirz/shared';
@@ -25,6 +25,7 @@ export interface Flags {
   'no-password'?: boolean;
   'password-file'?: string;
   json?: boolean;
+  map?: string;
 }
 
 const CODE_RE = /^([A-Za-z0-9_-]{43})\.([A-Za-z0-9_-]{43})$/;
@@ -106,7 +107,21 @@ function report(deps: Deps, f: Flags, r: PushResult): void {
 }
 
 export async function importFile(deps: Deps, file: string | undefined, f: Flags): Promise<void> {
-  if (!file) throw new CliError('usage', EXIT.usage, 'Usage: hirz import <file> [--source <type>]');
+  if (!file)
+    throw new CliError('usage', EXIT.usage, 'Usage: hirz import <file> [--source <type>] [--map <mapping>]');
+  if (f.map && f.source && f.source !== 'generic')
+    throw new CliError('usage', EXIT.usage, '--map only works with --source generic (or no --source).');
+  let mapping: Record<string, string> | undefined;
+  try {
+    mapping = f.map ? parseMappingArg(f.map) : undefined;
+  } catch {
+    throw new CliError(
+      'usage',
+      EXIT.usage,
+      'Use --map url=<column>,password=<column>[,username=…,name=…,totp=…,modified=…].',
+    );
+  }
+  const source = (mapping ? 'generic' : f.source) as SourceType | undefined;
   const { device, api } = await session(deps);
   let bytes: Uint8Array;
   try {
@@ -116,12 +131,19 @@ export async function importFile(deps: Deps, file: string | undefined, f: Flags)
   }
   let parsed;
   try {
-    parsed = await parseExport(bytes, f.source as SourceType | undefined);
+    parsed = await parseExport(bytes, source, mapping);
   } catch (e) {
+    const code = e instanceof ImportError ? e.code : null;
     throw new CliError(
       'parse',
       EXIT.usage,
-      e instanceof ImportError ? `Can't import this file (${e.code}).` : "Can't import this file.",
+      code === 'invalid_mapping'
+        ? "The --map columns don't match this file's header (url and password are required)."
+        : code === 'unknown_format' && /\.csv$/i.test(file)
+          ? "Can't recognise this CSV. Map its columns with --map url=<column>,password=<column>,…"
+          : code
+            ? `Can't import this file (${code}).`
+            : "Can't import this file.",
     );
   } finally {
     bytes.fill(0);

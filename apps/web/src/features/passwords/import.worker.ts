@@ -20,7 +20,7 @@ import {
   toBase64Url,
   type BoxKeyPair,
 } from '@hirz/crypto';
-import { ImportError, parseExport, type SourceType } from '@hirz/importers';
+import { csvHeader, guessMapping, ImportError, parseExport, type SourceType } from '@hirz/importers';
 import type { ImportCreate } from '@hirz/shared';
 import type { WorkerRequest, WorkerResponse } from './protocol.ts';
 
@@ -115,11 +115,22 @@ async function handle(req: WorkerRequest): Promise<WorkerResponse['result']> {
         seals.push({ userId: m.userId, sealed: await sealHrk(hrk, m.publicKey), forKey: m.publicKey });
       return { seals };
     }
+    case 'csvColumns': {
+      let text: string;
+      try {
+        text = new TextDecoder('utf-8', { fatal: true }).decode(req.file);
+      } catch {
+        throw new ImportError('invalid_file');
+      }
+      const { columns, rows } = csvHeader(text);
+      return { columns, rows, guess: guessMapping(columns) };
+    }
     case 'import': {
       if (!cs) throw new Error('locked');
       const parsed = await parseExport(
         new Uint8Array(req.file),
         (req.source ?? undefined) as SourceType | undefined,
+        req.mapping,
       );
       const keys = await analysisKeys(cs, hrk);
       const result = await analyze(parsed.items, {

@@ -37,7 +37,10 @@ It fails only with `ImportError` (property-tested).
 **Generic CSV.** The `generic` source takes a mapping
 `{ url, name?, username?, password, totp?, modified? }` → column names, chosen in the UI from the file's
 header. The header is read in the worker; the page only ever sees column names and the row count,
-never values. The CLI accepts the same mapping as `--map url=Website,password=Pass,…`.
+never values. The CLI accepts the same mapping as `--map url=Website,password=Pass,…`. The worker
+suggests a mapping from common header names, and a CSV that auto-detection doesn't recognise opens the
+mapper instead of failing. A mapping is checked against the header (known fields only, each column used
+once, `url` and `password` required) and fails with `invalid_mapping`.
 
 **Re-import diffing.** When an import is saved, the server compares the merged view of the vault
 (latest import per source, ADR 0012) **before** and **after** it, keyed by `(domain, username_bidx)`.

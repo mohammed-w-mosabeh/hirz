@@ -39,7 +39,7 @@ class VaultWorker {
     return new Promise<T>((resolve, reject) => {
       this.pending.set(id, { resolve: resolve as (r: WorkerResult) => void, reject, progress });
       // The file buffer is transferred, not copied: the page no longer holds it afterwards.
-      const transfer = req.op === 'import' ? [req.file] : [];
+      const transfer = req.op === 'import' || req.op === 'csvColumns' ? [req.file] : [];
       this.w.postMessage({ ...req, id }, transfer);
     });
   }

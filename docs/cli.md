@@ -43,6 +43,15 @@ hirz import ~/Downloads/bitwarden_export.json          # format is detected
 hirz import passwords.csv --source chromium --dry-run   # analyse only, send nothing
 ```
 
+Any other CSV can be imported by naming its columns (case doesn't matter; `url` and `password` are
+required, the rest optional):
+
+```bash
+hirz import other.csv --map "url=Web Address,password=Secret,username=Login,name=Site Name,totp=OTP,modified=Changed On"
+```
+
+Column names may contain spaces but not commas.
+
 ## Sync from a password manager
 
 | Manager   | What `hirz sync` runs                                                                             | Non-interactive session                                                                                                    |

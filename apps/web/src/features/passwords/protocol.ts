@@ -15,7 +15,16 @@ export type WorkerRequest = { id: number } & (
   | { op: 'create'; kind: WrapKind; secret: string | Uint8Array; userId: string }
   | { op: 'wrap'; kind: WrapKind; secret: string | Uint8Array; userId: string }
   | { op: 'lock' }
-  | { op: 'import'; file: ArrayBuffer; source: string | null; checkPwned: boolean }
+  | {
+      op: 'import';
+      file: ArrayBuffer;
+      source: string | null;
+      checkPwned: boolean;
+      /** Column mapping for the generic CSV source (ADR 0021). */
+      mapping?: Record<string, string>;
+    }
+  /** Generic CSV: the header's column names and the row count. Never cell values. */
+  | { op: 'csvColumns'; file: ArrayBuffer }
   /** Household keys (ADR 0019): derive the box key pair from the CS; open the sealed HRK if given. */
   | { op: 'household'; sealedHrk: string | null }
   /** First HRK of the household, sealed to the caller's own key. */
@@ -30,7 +39,8 @@ export type WorkerResult =
   | { payload: ImportCreate; prefixesSent: number; pwnedChecked: boolean }
   | { publicKey: string; hasHrk: boolean; hrkUnreadable: boolean }
   | { sealed: string; forKey: string }
-  | { seals: { userId: string; sealed: string; forKey: string }[] };
+  | { seals: { userId: string; sealed: string; forKey: string }[] }
+  | { columns: string[]; rows: number; guess: Record<string, string> };
 
 export interface WorkerResponse {
   id: number;

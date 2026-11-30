@@ -63,7 +63,7 @@ export function csvRecords(text: string): { header: string[]; records: Record<st
   const rows = parseCsv(text);
   const header = (rows[0] ?? []).map((h) => h.trim().toLowerCase());
   const records = rows.slice(1).map((r) => {
-    const rec: Record<string, string> = {};
+    const rec = Object.create(null) as Record<string, string>;
     header.forEach((h, idx) => {
       if (h) rec[h] = r[idx] ?? '';
     });
