@@ -541,6 +541,23 @@
         "totp": "Two-factor code / secret",
         "modified": "Last changed"
       }
+    },
+    "diff": {
+      "title": "Since your last import",
+      "basis": "Compared with your vault before this import.",
+      "added": "{count, plural, one {# new entry} other {# new entries}}",
+      "removed": "{count, plural, one {# entry no longer in your vault} other {# entries no longer in your vault}}",
+      "changed": "{count, plural, one {# password changed} other {# passwords changed}}",
+      "fixed": "Fixed",
+      "regressed": "New problems",
+      "nothing": "No change in breached, weak, reused or non-HTTPS passwords.",
+      "flag": {
+        "breached": "breached {count}",
+        "weak": "weak {count}",
+        "reused": "reused {count}",
+        "insecure": "not HTTPS {count}"
+      },
+      "short": "{fixed} fixed, {regressed} new problems"
     }
   },
   "accounts": {

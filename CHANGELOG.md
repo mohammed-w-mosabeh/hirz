@@ -7,6 +7,10 @@ versioning: SemVer.
 
 ### Added
 
+- Re-import diffing (ADR 0021): each import records what was fixed and what regressed (breached, weak,
+  reused, non-HTTPS) plus new, removed and changed entries, compared with the merged vault before it.
+  Shown after saving, in the import history, and in `hirz import`/`sync` output. Counts only.
+
 - Generic CSV import with column mapping (ADR 0021): the worker reads only the header and suggests a
   mapping; an unrecognised CSV opens the mapper. CLI: `hirz import <file> --map url=…,password=…`.
 

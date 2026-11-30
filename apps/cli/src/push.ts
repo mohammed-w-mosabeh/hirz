@@ -1,6 +1,6 @@
 import { analysisKeys, analyze } from '@hirz/analysis';
 import type { VaultItem } from '@hirz/importers';
-import type { ImportSummary } from '@hirz/shared';
+import type { ImportDiff, ImportSummary } from '@hirz/shared';
 import type { Api } from './api.ts';
 import type { Unlocked } from './unlock.ts';
 
@@ -10,6 +10,8 @@ export interface PushResult {
   pwnedChecked: boolean;
   householdTags: boolean;
   importId: string | null;
+  /** Re-import diff (ADR 0021); null on a dry run or the first import. */
+  diff: ImportDiff | null;
 }
 
 /**
@@ -29,6 +31,7 @@ export async function analyseAndPush(
       fetchRange: opts.pwned ? (prefix) => api.text(`/pwned/range/${prefix}`) : undefined,
     });
     let importId: string | null = null;
+    let diff: ImportDiff | null = null;
     if (!opts.dryRun) {
       const summary = await api.json<ImportSummary>('POST', '/imports', {
         sourceType: parsed.source,
@@ -37,6 +40,7 @@ export async function analyseAndPush(
         skipped: parsed.skipped,
       });
       importId = summary.id;
+      diff = summary.summary.diff?.previous ? summary.summary.diff : null;
     }
     return {
       entries: result.entries.length,
@@ -44,6 +48,7 @@ export async function analyseAndPush(
       pwnedChecked: result.pwnedChecked,
       householdTags: !!k.household,
       importId,
+      diff,
     };
   } finally {
     k.reuse.fill(0);

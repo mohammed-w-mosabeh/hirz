@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, inArray, ne } from 'drizzle-orm';
 import { newId, type HirzDb, type sqliteSchema } from '@hirz/db';
-import type { DerivedEntry, ImportCreate, ImportSummary, VaultOverview } from '@hirz/shared';
+import type { DerivedEntry, ImportCreate, ImportDiff, ImportSummary, VaultOverview } from '@hirz/shared';
 
 export type VaultImportRow = typeof sqliteSchema.vaultImports.$inferSelect;
 export type VaultEntryRow = typeof sqliteSchema.vaultEntries.$inferSelect;
@@ -49,6 +49,55 @@ export function mergeLatest(imports: VaultImportRow[], entries: VaultEntryRow[])
   return [...out.values()].map(({ _at: _, ...e }) => e);
 }
 
+type DiffEntry = Pick<
+  VaultEntryRow,
+  'domain' | 'usernameBidx' | 'strength' | 'pwnedCount' | 'reuseGroup' | 'urlInsecure'
+>;
+type Flag = keyof ImportDiff['fixed'];
+
+/**
+ * Re-import diff (ADR 0021): compare two merged views by (domain, username index). Entries without both
+ * can't be matched and are left out. A flag is compared only when both sides know it (a skipped breach
+ * check is not a fix). Derived facts only, so nothing new is learnt.
+ */
+export function diffMerged(before: DiffEntry[], after: DiffEntry[], previous: string | null): ImportDiff {
+  const index = (list: DiffEntry[]) => {
+    const counts = new Map<string, number>();
+    for (const e of list) if (e.reuseGroup) counts.set(e.reuseGroup, (counts.get(e.reuseGroup) ?? 0) + 1);
+    const flags = (e: DiffEntry): Record<Flag, boolean | null> => ({
+      breached: e.pwnedCount === null ? null : e.pwnedCount > 0,
+      weak: e.strength === null ? null : isWeak(e),
+      reused: e.reuseGroup === null ? null : (counts.get(e.reuseGroup) ?? 0) > 1,
+      insecure: e.urlInsecure,
+    });
+    const out = new Map<string, { e: DiffEntry; f: Record<Flag, boolean | null> }>();
+    for (const e of list)
+      if (e.domain && e.usernameBidx) out.set(`${e.domain}|${e.usernameBidx}`, { e, f: flags(e) });
+    return out;
+  };
+  const b = index(before);
+  const a = index(after);
+  const zero = (): Record<Flag, number> => ({ breached: 0, weak: 0, reused: 0, insecure: 0 });
+  const diff: ImportDiff = { previous, added: 0, removed: 0, changed: 0, fixed: zero(), regressed: zero() };
+  for (const k of b.keys()) if (!a.has(k)) diff.removed++;
+  for (const [k, now] of a) {
+    const was = b.get(k);
+    if (!was) {
+      diff.added++;
+      continue;
+    }
+    if (was.e.reuseGroup && now.e.reuseGroup && was.e.reuseGroup !== now.e.reuseGroup) diff.changed++;
+    for (const f of Object.keys(now.f) as Flag[]) {
+      const x = was.f[f];
+      const y = now.f[f];
+      if (x === null || y === null || x === y) continue;
+      if (x) diff.fixed[f]++;
+      else diff.regressed[f]++;
+    }
+  }
+  return diff;
+}
+
 export class VaultRepo {
   private readonly h: HirzDb;
   constructor(h: HirzDb) {
@@ -59,6 +108,8 @@ export class VaultRepo {
   }
 
   async createImport(userId: string, body: ImportCreate, now = Date.now()): Promise<VaultImportRow> {
+    const previous = (await this.imports(userId))[0]?.id ?? null;
+    const before = (await this.mergedEntries(userId)).merged;
     const row: VaultImportRow = {
       id: newId('imp'),
       userId,
@@ -82,6 +133,12 @@ export class VaultRepo {
         })),
       );
     }
+    const after = (await this.mergedEntries(userId)).merged;
+    row.summaryJson = { ...row.summaryJson, diff: diffMerged(before, after, previous) };
+    await this.h.db
+      .update(this.t.vaultImports)
+      .set({ summaryJson: row.summaryJson })
+      .where(eq(this.t.vaultImports.id, row.id));
     return row;
   }
 

@@ -222,6 +222,15 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await expect(preview).toContainText('Other (CSV with column mapping)');
   await expect(preview).toContainText('2 entries');
   await preview.getByRole('button', { name: 'Cancel' }).click();
+  // Re-importing the same export shows a diff against the vault before it (ADR 0021).
+  await page.getByLabel('Password manager').selectOption('');
+  await page.getByLabel('Export file').setInputFiles(`${FIXTURES}/chromium.csv`);
+  await page.getByRole('button', { name: 'Analyse in this browser' }).click();
+  await page.getByRole('button', { name: 'Save results' }).click();
+  const diff = page.getByTestId('import-diff');
+  await expect(diff).toContainText('Since your last import');
+  await expect(diff).toContainText('No change in breached, weak, reused or non-HTTPS passwords.');
+  await expect(page.getByText('0 fixed, 0 new problems')).toBeVisible();
   const leaked = fixtureSecrets('chromium.csv', ['username', 'password']).filter((v) =>
     sent.some((r) => r.includes(v)),
   );

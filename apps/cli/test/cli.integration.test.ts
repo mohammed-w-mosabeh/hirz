@@ -195,6 +195,7 @@ describe('hirz CLI end to end', () => {
       ),
       err.join('\n'),
     ).toBe(0);
+    expect(out.join('\n')).toContain('Since the last import:');
     expect(await run('sync', 'bitwarden', '--no-pwned'), err.join('\n')).toBe(0);
     expect(
       await run(

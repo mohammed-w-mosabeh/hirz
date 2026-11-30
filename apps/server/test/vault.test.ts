@@ -176,6 +176,61 @@ describe('imports', () => {
   });
 });
 
+describe('re-import diffing (ADR 0021)', () => {
+  const u = (ch: string) => ch.repeat(16);
+  it('compares the merged vault before and after each import, counts only', async () => {
+    await c.post('/api/v1/me/client-secret/wraps', WRAP);
+    const first = (
+      await post([
+        entry({ domain: 'a.com', strength: 1, reuseGroup: u('x') }),
+        entry({ domain: 'b.com', pwnedCount: 5, reuseGroup: u('x') }),
+        entry({ domain: 'c.com', urlInsecure: true, reuseGroup: u('c') }),
+        entry({ domain: 'd.com', reuseGroup: u('d') }),
+        entry({ domain: null, reuseGroup: u('n') }),
+      ])
+    ).json() as ImportSummary;
+    expect(first.summary.diff).toEqual({
+      previous: null,
+      added: 4,
+      removed: 0,
+      changed: 0,
+      fixed: { breached: 0, weak: 0, reused: 0, insecure: 0 },
+      regressed: { breached: 0, weak: 0, reused: 0, insecure: 0 },
+    });
+    // a.com: new strong unique password (weak + reused fixed); b.com: same password, breach check skipped;
+    // c.com: https now; d.com gone; e.com new and reuses d.com's old password with f.com.
+    const second = (
+      await post([
+        entry({ domain: 'a.com', strength: 4, reuseGroup: u('y') }),
+        entry({ domain: 'b.com', pwnedCount: null, reuseGroup: u('x') }),
+        entry({ domain: 'c.com', urlInsecure: false, reuseGroup: u('c'), strength: 2 }),
+        entry({ domain: 'e.com', reuseGroup: u('z') }),
+        entry({ domain: 'f.com', reuseGroup: u('z') }),
+      ])
+    ).json() as ImportSummary;
+    expect(second.summary.diff).toEqual({
+      previous: first.id,
+      added: 2,
+      removed: 1,
+      changed: 1,
+      fixed: { breached: 0, weak: 1, reused: 2, insecure: 1 },
+      regressed: { breached: 0, weak: 1, reused: 0, insecure: 0 },
+    });
+    const listed = (await c.get('/api/v1/imports')).json().imports as ImportSummary[];
+    expect(listed[0]!.summary.diff).toEqual(second.summary.diff);
+    // Another manager only adds to the merged view; a re-check that finds a breach is a regression.
+    const third = (
+      await post(
+        [entry({ domain: 'e.com', reuseGroup: u('z'), pwnedCount: 3, pwModifiedAt: Date.now() })],
+        'firefox',
+      )
+    ).json() as ImportSummary;
+    expect(third.summary.diff).toMatchObject({ previous: second.id, added: 0, removed: 0, changed: 0 });
+    expect(third.summary.diff!.regressed.breached).toBe(1); // e.com: checked clean before, breached now
+    expect(JSON.stringify(third.summary.diff)).not.toMatch(/\.com|uuuu|zzzz/);
+  });
+});
+
 describe('pwned passwords proxy', () => {
   it('is off until the provider is enabled, then forwards only the prefix with padding and caches', async () => {
     expect((await c.get('/api/v1/pwned/range/5BAA6')).json().code).toBe('provider_disabled');

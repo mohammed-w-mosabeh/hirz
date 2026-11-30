@@ -3,10 +3,13 @@ import { FileUp, KeyRound, Lock, ShieldCheck, Trash2, Unlock } from 'lucide-reac
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  DIFF_FLAGS,
   IMPORT_SOURCES,
   type CsWrap,
   type ImportCreate,
+  type ImportDiff,
   type ImportList,
+  type ImportSummary,
   type VaultOverview,
 } from '@hirz/shared';
 import { api, ApiError } from '../../lib/api.ts';
@@ -326,6 +329,7 @@ function ImportCard({
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [result, setResult] = useState<Analysed | null>(null);
   const [done, setDone] = useState<number | null>(null);
+  const [diff, setDiff] = useState<ImportDiff | null>(null);
   const [columns, setColumns] = useState<Columns | null>(null);
   const [mapping, setMapping] = useState<Record<string, string>>({});
   const [notDetected, setNotDetected] = useState(false);
@@ -359,6 +363,7 @@ function ImportCard({
     void busyRun(async () => {
       setResult(null);
       setDone(null);
+      setDiff(null);
       setProgress({ done: 0, total: 0 });
       try {
         const buf = await file.arrayBuffer();
@@ -399,8 +404,9 @@ function ImportCard({
   const upload = () =>
     busyRun(async () => {
       if (!result) return;
-      await api.post('/imports', result.payload);
+      const saved = await api.post<ImportSummary>('/imports', result.payload);
       setDone(result.payload.entries.length);
+      setDiff(saved.summary.diff?.previous ? saved.summary.diff : null);
       setResult(null);
       setFile(null);
       setColumns(null);
@@ -426,6 +432,7 @@ function ImportCard({
         </Button>
       </div>
       {done !== null && <Alert tone="ok">{t('passwords.uploaded', { count: done })}</Alert>}
+      {diff && <DiffView diff={diff} />}
       <form onSubmit={analyse} className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t('passwords.source')}>
@@ -546,6 +553,42 @@ function ColumnMapper({
   );
 }
 
+const total = (f: ImportDiff['fixed']) => DIFF_FLAGS.reduce((a, k) => a + f[k], 0);
+
+/** Re-import diff (ADR 0021): counts only, from derived facts. */
+function DiffView({ diff }: { diff: ImportDiff }) {
+  const { t } = useTranslation();
+  const flags = (f: ImportDiff['fixed']) =>
+    DIFF_FLAGS.filter((k) => f[k] > 0)
+      .map((k) => t(`passwords.diff.flag.${k}`, { count: f[k] }))
+      .join(' · ');
+  const fixed = total(diff.fixed);
+  const regressed = total(diff.regressed);
+  const moves = (['added', 'removed', 'changed'] as const).filter((k) => diff[k] > 0);
+  return (
+    <div className="space-y-2 rounded-xl border border-border p-4 text-sm" data-testid="import-diff">
+      <h3 className="font-medium">{t('passwords.diff.title')}</h3>
+      {fixed > 0 && (
+        <p className="text-ok">
+          <strong>{t('passwords.diff.fixed')}:</strong> {flags(diff.fixed)}
+        </p>
+      )}
+      {regressed > 0 && (
+        <p className="text-warn">
+          <strong>{t('passwords.diff.regressed')}:</strong> {flags(diff.regressed)}
+        </p>
+      )}
+      {fixed === 0 && regressed === 0 && <p>{t('passwords.diff.nothing')}</p>}
+      {moves.length > 0 && (
+        <p className="text-fg-muted">
+          {moves.map((k) => t(`passwords.diff.${k}`, { count: diff[k] })).join(' · ')}
+        </p>
+      )}
+      <p className="text-xs text-fg-muted">{t('passwords.diff.basis')}</p>
+    </div>
+  );
+}
+
 function OverviewCard({ o }: { o: VaultOverview }) {
   const { t } = useTranslation();
   const reusedEntries = o.reusedGroups.reduce((a, g) => a + g.domains.length, 0);
@@ -601,6 +644,14 @@ function ImportHistory({ list, onDelete }: { list: ImportList; onDelete: (id: st
           <span className="font-medium">{t(`passwords.sources.${i.sourceType}`)}</span>
           <span className="text-fg-muted">{fmt.dateTime(i.importedAt)}</span>
           <span className="text-fg-muted">{t('passwords.stat.entries', { count: i.entryCount })}</span>
+          {i.summary.diff?.previous && (
+            <span className="text-fg-muted" title={t('passwords.diff.basis')}>
+              {t('passwords.diff.short', {
+                fixed: total(i.summary.diff.fixed),
+                regressed: total(i.summary.diff.regressed),
+              })}
+            </span>
+          )}
           <Button
             variant="ghost"
             size="sm"

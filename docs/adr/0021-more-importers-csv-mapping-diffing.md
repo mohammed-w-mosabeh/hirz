@@ -48,8 +48,12 @@ Entries without both are left out. For each key it compares four flags (breached
 insecure URL) plus whether the password changed (a different `reuse_group`). The result goes in the
 import's `summary_json.diff`:
 `{ previous: <import id|null>, added, removed, changed, fixed: {breached, weak, reused, insecure},
-regressed: {…} }`, counts only. The Passwords page shows it after each import and in the history. Only
-derived facts are compared, so nothing new is learnt.
+regressed: {…} }`, counts only. A flag is compared only when both sides know it: a re-import with the
+breach check skipped (`pwned_count` null) or without a strength doesn't count as a fix. "Reused" is
+personal reuse within each merged view. `previous` is the newest import before this one, of any source;
+the UI and the CLI show the diff only when it is set. The Passwords page shows it after each import and
+a "N fixed, M new problems" line in the history; `hirz import`/`sync` print it. Only derived facts are
+compared, so nothing new is learnt.
 
 ## Consequences
 

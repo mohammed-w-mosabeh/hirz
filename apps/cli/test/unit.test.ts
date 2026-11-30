@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { diffLines } from '../src/commands.ts';
 import { checkServerUrl, devicePath, loadDevice, saveDevice } from '../src/config.ts';
 import { firstLine, redact } from '../src/errors.ts';
 import { mapOpItems, parseJsonStream } from '../src/onepassword.ts';
@@ -94,5 +95,25 @@ describe('device file and server URL', () => {
   it('redacts token-like strings from vendor errors', () => {
     expect(redact('session abcdefghijklmnopqrstuvwxyz0123 expired')).toBe('session [redacted] expired');
     expect(firstLine('\n  \nError: vault locked\nmore')).toBe('Error: vault locked');
+  });
+});
+
+describe('re-import diff output', () => {
+  it('prints counts only', () => {
+    const z = { breached: 0, weak: 0, reused: 0, insecure: 0 };
+    expect(
+      diffLines({
+        previous: 'imp_x',
+        added: 2,
+        removed: 1,
+        changed: 3,
+        fixed: { ...z, weak: 1, insecure: 2 },
+        regressed: z,
+      }),
+    ).toEqual([
+      'Since the last import: 2 new, 1 gone, 3 passwords changed.',
+      '  Fixed: weak 1, not HTTPS 2.',
+      '  New problems: none.',
+    ]);
   });
 });

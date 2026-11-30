@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { parseExport, parseMappingArg, ImportError, type SourceType } from '@hirz/importers';
 import { unwrapClientSecret, deviceWrappingKey } from '@hirz/analysis';
 import { fromBase64Url } from '@hirz/crypto';
-import type { CliEnrolled, CliMe, Score } from '@hirz/shared';
+import { DIFF_FLAGS, type CliEnrolled, type CliMe, type ImportDiff, type Score } from '@hirz/shared';
 import { Api } from './api.ts';
 import { checkServerUrl, deleteDevice, devicePath, loadDevice, saveDevice, type Device } from './config.ts';
 import type { Deps } from './deps.ts';
@@ -104,6 +104,22 @@ function report(deps: Deps, f: Flags, r: PushResult): void {
   );
   deps.out(r.pwnedChecked ? 'Breached-password check: done.' : 'Breached-password check: skipped.');
   if (r.householdTags) deps.out('Household reuse check: included.');
+  if (r.diff) for (const line of diffLines(r.diff)) deps.out(line);
+}
+
+/** Re-import diff (ADR 0021), compared with the merged vault before this import. */
+export function diffLines(d: ImportDiff): string[] {
+  const flags = (f: ImportDiff['fixed']) =>
+    DIFF_FLAGS.filter((k) => f[k] > 0)
+      .map((k) => `${k === 'insecure' ? 'not HTTPS' : k} ${f[k]}`)
+      .join(', ');
+  const fixed = flags(d.fixed);
+  const regressed = flags(d.regressed);
+  return [
+    `Since the last import: ${d.added} new, ${d.removed} gone, ${d.changed} passwords changed.`,
+    `  Fixed: ${fixed || 'none'}.`,
+    `  New problems: ${regressed || 'none'}.`,
+  ];
 }
 
 export async function importFile(deps: Deps, file: string | undefined, f: Flags): Promise<void> {

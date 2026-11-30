@@ -62,6 +62,26 @@ export const importCreateSchema = z
   .strict();
 export type ImportCreate = z.infer<typeof importCreateSchema>;
 
+/** Re-import diff (ADR 0021): the merged vault before vs after an import. Counts only. */
+const diffFlags = z.object({
+  breached: z.number(),
+  weak: z.number(),
+  reused: z.number(),
+  insecure: z.number(),
+});
+export const DIFF_FLAGS = ['breached', 'weak', 'reused', 'insecure'] as const;
+export const importDiffSchema = z.object({
+  /** The newest import that existed before this one (any source), null for the first. */
+  previous: z.string().nullable(),
+  added: z.number(),
+  removed: z.number(),
+  /** Same account, different password. */
+  changed: z.number(),
+  fixed: diffFlags,
+  regressed: diffFlags,
+});
+export type ImportDiff = z.infer<typeof importDiffSchema>;
+
 export const importSummarySchema = z.object({
   id: z.string(),
   sourceType: z.enum(IMPORT_SOURCES),
@@ -77,6 +97,8 @@ export const importSummarySchema = z.object({
     reusedEntries: z.number(),
     insecure: z.number(),
     withTotp: z.number(),
+    /** Absent on imports saved before diffing existed. */
+    diff: importDiffSchema.optional(),
   }),
 });
 export type ImportSummary = z.infer<typeof importSummarySchema>;
