@@ -17,6 +17,8 @@ export const ERROR_CODES = {
   setup_already_complete: 409,
   setup_required: 409,
   conflict: 409,
+  household_last_admin: 409,
+  already_in_household: 409,
   webauthn_failed: 400,
   challenge_expired: 400,
   provider_key_required: 400,

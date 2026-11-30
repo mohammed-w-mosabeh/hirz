@@ -31,6 +31,7 @@ export const keys = {
   week: ['week'] as const,
   activity: ['activity'] as const,
   history: ['score-history'] as const,
+  household: ['household'] as const,
 };
 
 export async function fetchStatus(): Promise<SetupStatus> {

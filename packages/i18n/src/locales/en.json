@@ -72,7 +72,9 @@
     "provider_key_required": "This provider needs an API key before it can be turned on.",
     "provider_disabled": "This provider is turned off. An administrator can enable it under Privacy & providers.",
     "upstream_failed": "The external service did not respond correctly. Please try again later.",
-    "demo_read_only": "The demo is read-only. Install Hirz yourself to make changes."
+    "demo_read_only": "The demo is read-only. Install Hirz yourself to make changes.",
+    "household_last_admin": "A household needs at least one admin. Make someone else an admin first.",
+    "already_in_household": "This account is already in a household. Leave it first to join another."
   },
   "setup": {
     "title": "Set up Hirz",
@@ -1198,5 +1200,84 @@
     },
     "restoreOk": "Restore test passed",
     "restoreFailed": "Restore test failed ({code})"
+  },
+  "family": {
+    "title": "Family",
+    "intro": "Secure the whole household from one server. Admins see scores and summaries — never passwords or members' email addresses.",
+    "notInHousehold": "You're not in a household yet. Ask the person who runs this Hirz server for an invite link.",
+    "leave": "Leave household",
+    "role": {
+      "admin": "Household admin",
+      "member": "Member",
+      "dependent": "Dependent"
+    },
+    "create": {
+      "title": "Create your household",
+      "intro": "Invite family members and see how secure everyone is. Each member keeps their own vault and findings private.",
+      "name": "Household name",
+      "submit": "Create household"
+    },
+    "score": {
+      "none": "No household score yet — members need to import a vault or add accounts.",
+      "total": "Household score: {score} out of 100 ({coverage}% of members scored)",
+      "memberNone": "No score yet"
+    },
+    "members": {
+      "title": "Members",
+      "you": "(you)",
+      "onboarding": "still setting up",
+      "role": "Role of {name}",
+      "view": "View summary",
+      "remove": "Remove"
+    },
+    "privacy": {
+      "title": "What household admins see",
+      "member": "Admins see your score, how many findings of each kind you have, and what kind of tasks are in your weekly plan. They never see your passwords, email addresses, usernames or notes.",
+      "dependent": "You joined as a dependent: household admins can see your findings and weekly tasks in detail. They never see your passwords, email addresses, usernames or notes.",
+      "share": "Share details (sites and breach names) with household admins so they can help me"
+    },
+    "invite": {
+      "title": "Invite someone",
+      "intro": "The link works once and expires in 7 days. Send it privately — anyone with the link can join.",
+      "role": "Role",
+      "nameHint": "Their name (optional)",
+      "email": "Email (optional)",
+      "emailHelp": "Sent only if email notifications are set up.",
+      "submit": "Create invite link",
+      "created": "Invite link created. Copy it now — it won't be shown again.",
+      "createdEmailed": "Invite emailed. You can also copy the link now — it won't be shown again.",
+      "emailFailed": "The email couldn't be sent. Copy the link and send it yourself — it won't be shown again.",
+      "unnamed": "Unnamed invite",
+      "expires": "expires {date}",
+      "revoke": "Revoke"
+    },
+    "join": {
+      "title": "Join a household",
+      "invalid": "This invite link isn't valid. It may have expired or already been used — ask for a new one.",
+      "intro": "{inviter} invited you to join “{household}” as: {role}.",
+      "existing": "You're signed in. Join with your current account?",
+      "accept": "Join household",
+      "accountIntro": "Create your account. Your vault and findings stay yours.",
+      "dependentNotice": "As a dependent, household admins can see your findings and weekly tasks in detail (for example, which sites need 2FA). They can never see your passwords, email addresses, usernames or notes.",
+      "dependentAck": "I understand what household admins can see."
+    },
+    "summary": {
+      "detailed": "Detailed view: this member is a dependent or shares details with admins.",
+      "limited": "Summary view: this member keeps details private.",
+      "pillars": "Score by area",
+      "counts": "Open findings",
+      "week": "This week's tasks",
+      "noTasks": "No tasks this week.",
+      "findings": "Findings",
+      "task": {
+        "open": "to do",
+        "done": "done",
+        "skipped": "skipped"
+      }
+    },
+    "inviteEmail": {
+      "subject": "{inviter} invited you to “{household}” on Hirz",
+      "body": "{inviter} invited you to join the household “{household}” on Hirz, a self-hosted security tracker. Open this link to create your account (it works once and expires in 7 days):"
+    }
   }
 }

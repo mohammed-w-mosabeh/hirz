@@ -2,7 +2,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateKey, wrapKey } from '@hirz/crypto';
 import { newId } from '@hirz/db';
 import type { Policy } from '../src/plugins/auth.ts';
-import { completeSetup, makeHarness, setupAdmin, type Client, type Harness } from './harness.ts';
+import {
+  completeSetup,
+  makeHarness,
+  registerPasskey,
+  setupAdmin,
+  type Client,
+  type Harness,
+} from './harness.ts';
 
 /**
  * Authorization matrix (PLAN §15, §18.8): every API route × every role.
@@ -105,6 +112,90 @@ describe('authz matrix', () => {
         if (!expected && ['unauthenticated', 'forbidden', 'setup_required'].includes(code)) {
           failures.push(`${route.method} ${route.url} as ${role}: unexpectedly denied (${code})`);
         }
+      }
+    }
+    expect(failures).toEqual([]);
+  });
+});
+
+/**
+ * Household-role matrix (ADR 0019): every household route × household admin / member / dependent /
+ * outsider. Requests are valid but change nothing for the allowed role (same name, same role, the last
+ * admin leaving, deleting a household that still has members).
+ */
+describe('household authz matrix', () => {
+  type HRole = 'hadmin' | 'member' | 'dependent' | 'outsider';
+  let hh: Harness;
+  const hc = {} as Record<HRole, Client>;
+  let adminId: string;
+
+  beforeAll(async () => {
+    hh = await makeHarness();
+    const setup = await completeSetup(hh);
+    hc.hadmin = setup.c;
+    adminId = setup.userId;
+    await hc.hadmin.post('/api/v1/household', { name: 'Home' });
+    for (const role of ['member', 'dependent'] as const) {
+      const token = (await hc.hadmin.post('/api/v1/household/invites', { role })).json().token as string;
+      hc[role] = hh.client();
+      await hc[role].post(`/api/v1/invites/${token}/accept`, {
+        displayName: role,
+        handle: role,
+        locale: 'en',
+        acknowledgeDependent: true,
+      });
+      await registerPasskey(hh, hc[role]);
+    }
+    // Outsider: joins, then leaves.
+    const token = (await hc.hadmin.post('/api/v1/household/invites', { role: 'member' })).json()
+      .token as string;
+    hc.outsider = hh.client();
+    const id = (
+      await hc.outsider.post(`/api/v1/invites/${token}/accept`, {
+        displayName: 'O',
+        handle: 'outsider',
+        locale: 'en',
+      })
+    ).json().userId as string;
+    await registerPasskey(hh, hc.outsider);
+    await hc.outsider.req('DELETE', `/api/v1/household/members/${id}`);
+  });
+  afterAll(async () => hh.close());
+
+  const ADMIN_ONLY = { member: 'forbidden', dependent: 'forbidden', outsider: 'not_found' } as const;
+  const MEMBERS = { outsider: 'not_found' } as const;
+  const cases: [string, string, object | undefined, Partial<Record<HRole, string>>][] = [
+    ['GET', '/api/v1/household', undefined, {}],
+    ['PATCH', '/api/v1/household', { name: 'Home' }, ADMIN_ONLY],
+    ['DELETE', '/api/v1/household', {}, ADMIN_ONLY],
+    ['POST', '/api/v1/household/invites', { role: 'member' }, ADMIN_ONLY],
+    ['DELETE', '/api/v1/household/invites/x', {}, ADMIN_ONLY],
+    ['PATCH', '/api/v1/household/members/ADMIN', { role: 'admin' }, ADMIN_ONLY],
+    ['DELETE', '/api/v1/household/members/ADMIN', {}, ADMIN_ONLY],
+    ['GET', '/api/v1/household/members/ADMIN/summary', undefined, ADMIN_ONLY],
+    ['PUT', '/api/v1/household/me/share', { shareDetails: false }, MEMBERS],
+  ];
+
+  it('covers every household route', () => {
+    const covered = new Set(cases.map(([m, u]) => `${m} ${u.replace('/x', '/:id').replace('ADMIN', ':id')}`));
+    const routes = hh.app.hirzRoutes
+      .filter((r) => r.url.startsWith('/api/v1/household'))
+      .filter((r) => !(r.method === 'POST' && r.url === '/api/v1/household')) // instance-admin policy
+      .map((r) => `${r.method} ${r.url}`);
+    expect(routes.filter((r) => !covered.has(r))).toEqual([]);
+  });
+
+  it('enforces household roles', async () => {
+    const failures: string[] = [];
+    for (const [method, url, body, deny] of cases) {
+      for (const role of ['member', 'dependent', 'outsider', 'hadmin'] as HRole[]) {
+        const res = await hc[role].req(method, url.replace('ADMIN', adminId), body);
+        const code = res.headers['content-type']?.toString().includes('json') ? res.json().code : undefined;
+        const expected = deny[role];
+        if (expected && code !== expected)
+          failures.push(`${method} ${url} as ${role}: expected ${expected}, got ${code}`);
+        if (!expected && (code === 'forbidden' || code === 'unauthenticated'))
+          failures.push(`${method} ${url} as ${role}: unexpectedly denied (${code})`);
       }
     }
     expect(failures).toEqual([]);

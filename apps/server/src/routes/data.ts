@@ -12,6 +12,11 @@ import { META } from '../repos/meta.ts';
 /** Export, delete-everything, backups and self-audit (PLAN §2.12, ADR 0017). */
 export function dataRoutes(app: FastifyInstance, ctx: AppContext): void {
   const r = app.withTypeProvider<ZodTypeProvider>();
+  /** Deleting data also leaves the household (ADR 0019); the last admin of a shared household can't. */
+  const leaveHousehold = async (userId: string) => {
+    const m = await ctx.householdService.membershipOf(userId);
+    if (m) await ctx.householdService.leave(m, userId);
+  };
 
   r.get(
     '/api/v1/me/export',
@@ -40,6 +45,7 @@ export function dataRoutes(app: FastifyInstance, ctx: AppContext): void {
     async (req, reply) => {
       const auth = req.auth!;
       if (req.body.confirm !== auth.user.handle) throw new HirzError('validation');
+      await leaveHousehold(auth.user.id);
       await purgeUserData(ctx.h, auth.user.id);
       await ctx.audit.append({ action: 'me.delete_data', actor: auth.user.id });
       return reply.status(204).send();
@@ -54,6 +60,7 @@ export function dataRoutes(app: FastifyInstance, ctx: AppContext): void {
       if (req.body.confirm !== auth.user.handle) throw new HirzError('validation');
       // The last admin can't leave: nobody could manage the instance afterwards.
       if (auth.user.role === 'admin' && (await ctx.users.adminCount()) <= 1) throw new HirzError('conflict');
+      await leaveHousehold(auth.user.id);
       await purgeUserData(ctx.h, auth.user.id);
       await ctx.users.delete(auth.user.id); // sessions, credentials and the rest cascade
       await ctx.audit.append({ action: 'me.delete_account', actor: auth.user.id });

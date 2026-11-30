@@ -75,7 +75,7 @@ export function SetupWizard() {
   );
 }
 
-function LanguageStep({ onNext }: { onNext: () => void }) {
+export function LanguageStep({ onNext }: { onNext: () => void }) {
   const { t, i18n } = useTranslation();
   const options: { value: Locale; label: string }[] = [
     { value: 'ar', label: 'العربية' },
@@ -181,7 +181,7 @@ function AccountStep({ onNext }: { onNext: () => void }) {
   );
 }
 
-function SignInStep({ status, onNext }: { status: SetupStatus | undefined; onNext: () => void }) {
+export function SignInStep({ status, onNext }: { status: SetupStatus | undefined; onNext: () => void }) {
   const { t } = useTranslation();
   const qc = useQueryClient();
   const canPasskey = passkeysAvailable() && status?.secureContext !== false;

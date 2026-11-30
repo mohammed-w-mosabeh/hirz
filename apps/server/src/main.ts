@@ -81,6 +81,7 @@ async function main(): Promise<void> {
   const cleanup = setInterval(() => {
     void ctx.sessions.purgeExpired().catch(() => {});
     void ctx.jobs.purgeDone().catch(() => {});
+    void ctx.households.deleteExpiredInvites(Date.now()).catch(() => {});
   }, 60 * 60_000);
   cleanup.unref();
 

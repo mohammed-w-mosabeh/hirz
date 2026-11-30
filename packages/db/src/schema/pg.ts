@@ -478,3 +478,52 @@ export const backups = pgTable('backups', {
   restoreTestedAt: ts('restore_tested_at'),
   restoreResult: text('restore_result'),
 });
+
+/** Households (ADR 0019). One per user in v1. */
+export const households = pgTable('households', {
+  id: text('id').primaryKey(),
+  name: text('name').notNull(),
+  hrkRotationRecommended: bool('hrk_rotation_recommended').notNull(),
+  createdBy: text('created_by').notNull(),
+  createdAt: ts('created_at').notNull(),
+});
+
+/** Membership + role. `boxPublicKey`/`hrkWrapped` are client-made (X25519 public key, sealed HRK). */
+export const householdMembers = pgTable(
+  'household_members',
+  {
+    householdId: text('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    role: text('role', { enum: ['admin', 'member', 'dependent'] }).notNull(),
+    shareDetails: bool('share_details').notNull(),
+    boxPublicKey: text('box_public_key'),
+    hrkWrapped: text('hrk_wrapped'),
+    joinedAt: ts('joined_at').notNull(),
+  },
+  (t) => [index('household_members_household_idx').on(t.householdId)],
+);
+
+/** Invites (ADR 0019): only SHA-256(token) is stored; email encrypted under the inviter's DEK. */
+export const invites = pgTable(
+  'invites',
+  {
+    id: text('id').primaryKey(),
+    householdId: text('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull().unique(),
+    role: text('role', { enum: ['admin', 'member', 'dependent'] }).notNull(),
+    nameHint: text('name_hint'),
+    emailEnc: bytes('email_enc'),
+    createdBy: text('created_by').notNull(),
+    expiresAt: ts('expires_at').notNull(),
+    acceptedAt: ts('accepted_at'),
+    acceptedBy: text('accepted_by'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('invites_household_idx').on(t.householdId)],
+);

@@ -15,6 +15,8 @@ import { DashboardPage } from './features/dashboard/DashboardPage.tsx';
 import { PrivacyPage } from './features/settings/PrivacyPage.tsx';
 import { SettingsPage } from './features/settings/SettingsPage.tsx';
 import { SetupWizard } from './features/setup/SetupWizard.tsx';
+import { FamilyPage } from './features/family/FamilyPage.tsx';
+import { JoinPage } from './features/family/JoinPage.tsx';
 import { meQuery, queryClient, statusQuery } from './lib/queries.ts';
 
 const rootRoute = createRootRoute({ component: Outlet });
@@ -38,6 +40,16 @@ const loginRoute = createRoute({
     if (await queryClient.fetchQuery(meQuery)) throw redirect({ to: '/' });
   },
   component: LoginPage,
+});
+
+const joinRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/join/$token',
+  beforeLoad: async () => {
+    const status = await queryClient.ensureQueryData(statusQuery);
+    if (!status.setupComplete) throw redirect({ to: '/setup' });
+  },
+  component: JoinPage,
 });
 
 const appRoute = createRoute({
@@ -119,6 +131,11 @@ const dataRoute = createRoute({
   path: '/settings/data',
   component: DataPage,
 });
+const familyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/family',
+  component: FamilyPage,
+});
 const selfAuditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/self-audit',
@@ -129,6 +146,7 @@ const selfAuditRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
+  joinRoute,
   appRoute.addChildren([
     dashboardRoute,
     passwordsRoute,
@@ -136,6 +154,7 @@ const routeTree = rootRoute.addChildren([
     accountsRoute,
     findingsRoute,
     checklistRoute,
+    familyRoute,
     notificationsRoute,
     dataRoute,
     selfAuditRoute,

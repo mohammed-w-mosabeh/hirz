@@ -7,6 +7,15 @@ versioning: SemVer.
 
 ### Added
 
+- Household (family) mode, part 1 (ADR 0019): the instance admin creates a household; household
+  admins invite people by one-time link (optionally emailed), with roles admin / member / dependent.
+  Invitees create their own account and passkey (or password + TOTP); signed-in users can join with
+  their account. Admins see each member's score, finding counts and task kinds. They see details only
+  for dependents (disclosed and acknowledged at join) or members who choose to share, and never
+  identifiers, notes or reuse tags; every view is audited. Household score (mean of members) with
+  nightly snapshots; last-admin protection; leaving and account deletion clean up membership. New Family
+  and Join pages (en + ar).
+
 - Demo mode (ADR 0018): `HIRZ_DEMO_MODE=true` seeds a fictional user (identities, invented
   breaches, derived vault facts, accounts, checklist, findings, ten weeks of history), skips setup,
   offers "Explore the demo" on the login page, rejects every write with `demo_read_only`, keeps

@@ -20,6 +20,8 @@ import { DatasetSync } from './accounts/dataset-sync.ts';
 import { loadTierTable } from './accounts/tiers.ts';
 import { BreachService } from './breaches/service.ts';
 import { FindingsService } from './findings/service.ts';
+import { HouseholdService } from './households/service.ts';
+import { HouseholdsRepo } from './repos/households.ts';
 import { loadChecklist, type CatalogItem } from './checklist/catalog.ts';
 import { ChecklistRepo } from './repos/checklist.ts';
 import { NotificationsRepo } from './repos/notifications.ts';
@@ -72,6 +74,8 @@ export interface AppContext {
   backups: BackupService;
   checklistCatalog: readonly CatalogItem[];
   findingsService: FindingsService;
+  households: HouseholdsRepo;
+  householdService: HouseholdService;
   weekService: WeekService;
   jobs: JobQueue;
   /** Created stopped; main.ts starts it. Tests call `worker.runDue()`. */
@@ -173,6 +177,8 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       backups: new BackupService(h, config, keys.kek, { scryptLogN: opts.scryptLogN }),
       checklistCatalog: loadChecklist(),
       findingsService: undefined as unknown as FindingsService,
+      households: new HouseholdsRepo(h),
+      householdService: undefined as unknown as HouseholdService,
       weekService: undefined as unknown as WeekService,
       jobs,
       playbooks,
@@ -236,6 +242,14 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       catalog: ctx.checklistCatalog,
     });
     ctx.weekService = new WeekService(ctx.findingsService);
+    ctx.householdService = new HouseholdService({
+      repo: ctx.households,
+      users,
+      credentials,
+      findings: ctx.findingsService,
+      findingsRepo: ctx.findings,
+      week: ctx.weekService,
+    });
     ctx.notify = new NotifyService({
       repo: ctx.notifications,
       users,
@@ -293,6 +307,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.breachService.handlers,
         ...ctx.datasetSync.handlers,
         ...ctx.findingsService.handlers,
+        ...ctx.householdService.handlers,
         ...ctx.notify.handlers,
         ...ctx.backups.handlers,
         ...(config.demoMode ? { 'demo-reset': async () => void (await seedDemo(ctx)) } : {}),
@@ -301,6 +316,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.breachService.schedules,
         ...ctx.datasetSync.schedules,
         ...ctx.findingsService.schedules,
+        ...ctx.householdService.schedules,
         ...ctx.backups.schedules,
         // Demo data resets nightly (ADR 0018).
         ...(config.demoMode

@@ -17,10 +17,20 @@ export async function exportUser(ctx: AppContext, user: UserRow, now = Date.now(
   const channels = await ctx.notifications.forUser(user.id);
   const history = await ctx.weekService.history(user, 730, now);
   const breaches = await ctx.identities.breachesForUser(user.id);
+  const membership = await ctx.householdService.membershipOf(user.id);
   return {
     format: 'hirz-export-v1',
     exportedAt: new Date(now).toISOString(),
     user: toApiUser(user),
+    // Own membership only — never other members' data (ADR 0019).
+    household: membership
+      ? {
+          name: membership.household.name,
+          role: membership.me.role,
+          shareDetails: membership.me.shareDetails,
+          joinedAt: membership.me.joinedAt,
+        }
+      : null,
     identities: await Promise.all(
       identities.map(async (i) => ({
         id: i.id,

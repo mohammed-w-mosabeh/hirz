@@ -73,7 +73,14 @@ export async function wipe(ctx: AppContext): Promise<void> {
   const { h } = ctx;
   const t = h.t;
   // Jobs stay: a reset can run inside a job, and job payloads only hold ids that no longer resolve.
-  for (const table of [t.findings, t.notificationChannels, t.scoreSnapshots, t.identityBreaches, t.breaches])
+  for (const table of [
+    t.findings,
+    t.notificationChannels,
+    t.scoreSnapshots,
+    t.identityBreaches,
+    t.breaches,
+    t.households, // members and invites cascade
+  ])
     await h.db.delete(table);
   await h.db.delete(t.users);
 }

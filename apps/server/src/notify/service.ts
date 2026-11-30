@@ -134,25 +134,25 @@ export class NotifyService {
     return {};
   }
 
+  /** Send one email through SMTP (email provider must be on). Throws JobError. */
+  async sendEmail(to: string, subject: string, text: string): Promise<void> {
+    if (this.d.demoMode) throw new JobError('egress_disabled', { permanent: true });
+    if (!this.d.mailer || !this.d.smtpFrom) throw new JobError('smtp_not_configured', { permanent: true });
+    if (!(await this.d.providers.get('email'))?.enabled)
+      throw new JobError('provider_disabled', { permanent: true });
+    try {
+      await this.d.mailer.send({ from: this.d.smtpFrom, to, subject, text });
+      await this.d.providers.recordUse('email', null);
+    } catch {
+      await this.d.providers.recordUse('email', 'smtp_failed');
+      throw new JobError('smtp_failed');
+    }
+  }
+
   /** Deliver one message. Throws JobError (permanent for 4xx and disabled providers). */
   async deliver(config: ChannelConfig, msg: Message, now = Date.now()): Promise<void> {
     if (config.type === 'email') {
-      if (this.d.demoMode) throw new JobError('egress_disabled', { permanent: true });
-      if (!this.d.mailer || !this.d.smtpFrom) throw new JobError('smtp_not_configured', { permanent: true });
-      if (!(await this.d.providers.get('email'))?.enabled)
-        throw new JobError('provider_disabled', { permanent: true });
-      try {
-        await this.d.mailer.send({
-          from: this.d.smtpFrom,
-          to: config.to,
-          subject: msg.title,
-          text: `${msg.message}\n\n${msg.url}\n`,
-        });
-        await this.d.providers.recordUse('email', null);
-      } catch {
-        await this.d.providers.recordUse('email', 'smtp_failed');
-        throw new JobError('smtp_failed');
-      }
+      await this.sendEmail(config.to, msg.title, `${msg.message}\n\n${msg.url}\n`);
       return;
     }
     const req = buildRequest(config, msg, now);

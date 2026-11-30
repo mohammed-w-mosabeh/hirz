@@ -9,6 +9,7 @@ import {
   HirzError,
   setupRequestSchema,
   setupStatusSchema,
+  type Locale,
   type SetupStatus,
 } from '@hirz/shared';
 import type { AppContext } from '../context.ts';
@@ -20,6 +21,35 @@ function codeMatches(expected: string | undefined, given: string): boolean {
   const a = Buffer.from(expected.toUpperCase());
   const b = Buffer.from(given.trim().toUpperCase());
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** Insert a user with a fresh wrapped DEK (setup wizard, invites). Returns the new id. */
+export async function createUser(
+  ctx: AppContext,
+  u: { handle: string; displayName: string; locale: Locale; timezone?: string; role: 'admin' | 'user' },
+): Promise<string> {
+  const id = newId('usr');
+  const dek = await generateKey();
+  const dekWrapped = Buffer.from(await wrapKey(ctx.keys.kek, dek, { table: 'users', rowId: id }));
+  await zeroize(dek);
+  await ctx.users.insert({
+    id,
+    handle: u.handle,
+    displayName: u.displayName,
+    role: u.role,
+    locale: u.locale,
+    timezone: u.timezone ?? 'UTC',
+    theme: 'system',
+    numerals: 'latn',
+    threatProfile: 'everyday',
+    dekWrapped,
+    csSalt: null,
+    csMode: 'none',
+    settingsJson: {},
+    createdAt: Date.now(),
+    lastActiveAt: Date.now(),
+  });
+  return id;
 }
 
 export async function setupStatus(ctx: AppContext): Promise<SetupStatus> {
@@ -67,27 +97,7 @@ export function setupRoutes(app: FastifyInstance, ctx: AppContext): void {
         await ctx.users.delete(existing.id);
         await ctx.audit.append({ action: 'setup.admin_replaced', target: existing.id });
       }
-      const id = newId('usr');
-      const dek = await generateKey();
-      const dekWrapped = Buffer.from(await wrapKey(ctx.keys.kek, dek, { table: 'users', rowId: id }));
-      await zeroize(dek);
-      await ctx.users.insert({
-        id,
-        handle: req.body.handle,
-        displayName: req.body.displayName,
-        role: 'admin',
-        locale: req.body.locale,
-        timezone: req.body.timezone ?? 'UTC',
-        theme: 'system',
-        numerals: 'latn',
-        threatProfile: 'everyday',
-        dekWrapped,
-        csSalt: null,
-        csMode: 'none',
-        settingsJson: {},
-        createdAt: Date.now(),
-        lastActiveAt: Date.now(),
-      });
+      const id = await createUser(ctx, { ...req.body, role: 'admin' });
       req.auth = null;
       const session = await startSession(ctx, req, reply, id);
       await ctx.audit.append({
