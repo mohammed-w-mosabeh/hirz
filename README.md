@@ -6,9 +6,14 @@ Hirz is a self-hosted, open-source personal & family security posture tracker: o
 your data stays on your server, and over time it shows how secure your accounts, passwords, identities,
 home network and domains are — and what to fix next.
 
-> **Status: Phase 0 (foundation).** Encryption, sign-in (passkeys / password + TOTP), the setup wizard,
-> English + Arabic (RTL) UI and the tamper-evident audit log work today. Password health, breach
-> monitoring, scoring and the weekly plan arrive in Phase 1. See [`PLAN.md`](PLAN.md).
+> **Status: Phase 1 (MVP).** Working today: passkey / password + TOTP sign-in, English + Arabic (RTL),
+> the tamper-evident audit log, zero-knowledge vault import (Bitwarden, Chrome/Edge/Brave, Firefox,
+> 1Password, KeePassXC, Apple, Proton Pass), breach monitoring (HIBP, XposedOrNot) with "a service you
+> use was breached" alerts, account inventory with 2FA/passkey coverage and an SMS single-point-of-failure
+> report, findings with a score explanation and a 5-task weekly plan, the security checklist, notifications
+> (ntfy, webhook, Telegram, email), export / delete-everything, encrypted backups with restore tests, a
+> self-audit page and a read-only demo mode. Household mode, the CLI, the network agent and domain
+> monitoring come in Phase 2. See [`PLAN.md`](PLAN.md).
 
 ## Quick start
 
@@ -43,7 +48,7 @@ Open <http://localhost:8080>, choose your language, enter the setup code, create
 | `HIRZ_SESSION_IDLE_SECONDS` / `_ABSOLUTE_SECONDS` | 7 d / 30 d                     |                                                                                        |
 | `HIRZ_SETUP_TOKEN`                                | random, logged                 | Pin the first-run setup code (automation).                                             |
 | `HIRZ_DEMO_MODE`                                  | `false`                        | Public read-only demo with fake data; **wipes all users on boot** (ADR 0018).          |
-| `HIRZ_UPDATE_CHECK`                               | `false`                        | Reserved (Phase 1).                                                                    |
+| `HIRZ_UPDATE_CHECK`                               | `false`                        | Reserved. Shown on the self-audit page; the check itself isn't implemented yet.        |
 | `HIRZ_SMTP_HOST` / `_PORT` / `_SECURE`            | — / 587 / `starttls`           | SMTP relay for email notifications (`_SECURE`: `starttls`, `tls` or `none`).           |
 | `HIRZ_SMTP_USER` / `_PASSWORD` / `_PASSWORD_FILE` | —                              | Optional SMTP login. `_FILE` works with Docker secrets.                                |
 | `HIRZ_SMTP_FROM`                                  | —                              | Sender address; required when `HIRZ_SMTP_HOST` is set.                                 |

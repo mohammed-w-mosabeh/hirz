@@ -2,7 +2,9 @@ packages:
   - apps/*
   - packages/*
 allowBuilds:
-  better-sqlite3: true
+  # v13 ships prebuilt binaries for every platform and loads them at runtime; letting pnpm run its
+  # implicit node-gyp rebuild only adds a Python + C++ toolchain requirement.
+  better-sqlite3: false
   esbuild: true
 minimumReleaseAgeExclude:
   - '@types/node@22.20.6'

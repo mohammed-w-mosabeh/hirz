@@ -87,6 +87,13 @@ versioning: SemVer.
 - Settings → Privacy & providers page (en + ar): what each provider receives, toggles for admins, last
   use / last error, onboarding review step with a dashboard reminder. Demo mode disables all egress.
 
+### Fixed
+
+- Docker image build: pnpm settings are passed as `pnpm_config_*` (pnpm 11 ignores `npm_config_*`, so
+  the longer fetch timeout and retries never applied); the registry metadata cache used by pnpm's
+  supply-chain policy check is now a BuildKit cache mount; `better-sqlite3` uses its bundled prebuilt
+  binary instead of an implicit `node-gyp` rebuild that needed Python and a C++ toolchain.
+
 ## [0.0.1] — 2026-11-25 — Phase 0: foundation
 
 ### Added
