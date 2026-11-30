@@ -251,6 +251,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       findingsRepo: ctx.findings,
       week: ctx.weekService,
       vault,
+      accounts,
     });
     ctx.notify = new NotifyService({
       repo: ctx.notifications,

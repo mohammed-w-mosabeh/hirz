@@ -120,6 +120,16 @@ export function accountRoutes(app: FastifyInstance, ctx: AppContext): void {
       if (b.recovery !== undefined) patch.recovery = b.recovery;
       if (b.status !== undefined) patch.status = b.status;
       if (b.reviewed) patch.lastReviewedAt = now;
+      if (b.shared !== undefined && b.shared !== (row.householdId !== null)) {
+        // Only into your own household (ADR 0019); unsharing is always allowed.
+        const m = b.shared ? await ctx.householdService.require(auth.user.id) : undefined;
+        patch.householdId = m ? m.household.id : null;
+        await ctx.audit.append({
+          action: b.shared ? 'account.shared' : 'account.unshared',
+          actor: auth.user.id,
+          target: row.id,
+        });
+      }
       if (b.notes !== undefined || b.codesLocation !== undefined) {
         const cur = await ctx.accountService.readPrivate(auth.user, row);
         patch.notesEnc = await ctx.accountService.sealPrivate(auth.user, row.id, {

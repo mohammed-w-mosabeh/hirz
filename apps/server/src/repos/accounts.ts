@@ -41,6 +41,30 @@ export class AccountsRepo {
     await this.h.db.update(this.t).set(patch).where(eq(this.t.id, id));
   }
 
+  /** Shared accounts of a household (ADR 0019); callers check membership. */
+  async sharedIn(householdId: string): Promise<AccountRow[]> {
+    const t = this.t;
+    return this.h.db.select().from(t).where(eq(t.householdId, householdId)).orderBy(asc(t.domain));
+  }
+
+  /** A member left: their shared accounts become personal again. */
+  async unshareFor(userId: string): Promise<void> {
+    const t = this.t;
+    await this.h.db.update(t).set({ householdId: null }).where(eq(t.userId, userId));
+  }
+
+  /** Move a shared account to another owner (household admin, ADR 0019). */
+  async reassign(
+    id: string,
+    userId: string,
+    patch: Partial<Omit<AccountRow, 'id' | 'userId'>>,
+  ): Promise<void> {
+    await this.h.db
+      .update(this.t)
+      .set({ ...patch, userId })
+      .where(eq(this.t.id, id));
+  }
+
   async delete(ids: string[]): Promise<void> {
     for (let i = 0; i < ids.length; i += 500)
       await this.h.db.delete(this.t).where(inArray(this.t.id, ids.slice(i, i + 500)));

@@ -98,8 +98,12 @@ shown. Admins see the count in summaries. Reuse within a single member's vault s
 
 **Shared household accounts.** Accounts with `household_id` set (router, ISP, streaming, utilities) are
 visible to every member and have one owning member (`user_id`). The owner gets their findings like any
-other account. Household admins create and reassign them. They are entered manually (no vault data)
-in v1.
+other account. Household admins create and reassign them, and owners can share or unshare their own
+accounts. Other members see a read-only view: site, name, importance, 2FA methods and owner, never
+notes, identities or recovery details. Reassigning re-encrypts the notes under the new owner's DEK and
+drops the old owner's identity and recovery links. Only manually entered accounts can be reassigned:
+imported ones would come back for their old owner on the next vault sync. Leaving makes the leaver's
+shared accounts personal again.
 
 **Data lifecycle.** Leaving or being removed deletes the membership row, household tags and HRK wrap.
 The user account and personal data stay; the user can delete their account from Settings. Deleting a

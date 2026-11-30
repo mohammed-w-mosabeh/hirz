@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { displayNameSchema, handleSchema, localeSchema } from './api.ts';
+import { accountDomainSchema, TIERS, TWOFA_METHODS } from './accounts.ts';
 import { FINDING_KINDS, findingSchema, PILLARS, TASK_STATUSES, taskSchema } from './findings.ts';
 
 /** Household (family) mode API (PLAN §2.10, ADR 0019). */
@@ -134,3 +135,34 @@ export const memberSummarySchema = z.object({
   week: z.array(taskSchema).nullable(),
 });
 export type MemberSummary = z.infer<typeof memberSummarySchema>;
+
+/** Shared household accounts (ADR 0019): what other members see — no notes, identities or recovery. */
+export const sharedAccountSchema = z.object({
+  id: z.string(),
+  domain: z.string(),
+  label: z.string(),
+  tier: z.enum(TIERS),
+  status: z.string(),
+  ownerId: z.string(),
+  ownerName: z.string(),
+  effectiveMethods: z.array(z.enum(TWOFA_METHODS)),
+  /** Manually entered accounts can move to another owner; imported ones stay with their vault. */
+  reassignable: z.boolean(),
+});
+export type SharedAccount = z.infer<typeof sharedAccountSchema>;
+export const sharedAccountListSchema = z.object({ accounts: z.array(sharedAccountSchema) });
+export type SharedAccountList = z.infer<typeof sharedAccountListSchema>;
+export const sharedAccountCreateSchema = z
+  .object({
+    domain: accountDomainSchema,
+    label: z.string().trim().min(1).max(80).optional(),
+    tier: z.enum(TIERS).optional(),
+    ownerId: z.string().min(1).max(64),
+    twofaMethods: z
+      .array(z.enum(TWOFA_METHODS))
+      .max(TWOFA_METHODS.length)
+      .transform((m) => [...new Set(m)])
+      .default([]),
+  })
+  .strict();
+export const sharedAccountUpdateSchema = z.object({ ownerId: z.string().min(1).max(64) }).strict();

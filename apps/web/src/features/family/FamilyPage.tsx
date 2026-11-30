@@ -7,13 +7,12 @@ import {
   HOUSEHOLD_ROLES,
   type Household,
   type HouseholdRole,
-  type HouseholdState,
   type InviteCreated,
   type Member,
 } from '@hirz/shared';
 import { api, ApiError } from '../../lib/api.ts';
 import { useFormat } from '../../lib/format.ts';
-import { keys, useMe } from '../../lib/queries.ts';
+import { householdQuery, keys, useMe } from '../../lib/queries.ts';
 import { ErrorMessage } from '../../components/ErrorMessage.tsx';
 import { Alert } from '../../components/ui/alert.tsx';
 import { Button } from '../../components/ui/button.tsx';
@@ -24,11 +23,7 @@ import { Select } from '../../components/ui/select.tsx';
 import { ReauthPanel } from '../settings/ReauthPanel.tsx';
 import { MemberSummaryPanel } from './MemberSummary.tsx';
 import { fingerprint } from './householdSync.ts';
-
-export const householdQuery = {
-  queryKey: keys.household,
-  queryFn: () => api.get<HouseholdState>('/household'),
-};
+import { SharedAccounts } from './SharedAccounts.tsx';
 
 /** Run an action; on `reauth_required` show the re-auth panel and retry once confirmed. */
 function useGuarded() {
@@ -158,6 +153,8 @@ function HouseholdView({ h, myId, run }: { h: Household; myId: string; run: Run 
       </Card>
 
       <HouseholdKeys h={h} myId={myId} run={run} />
+
+      <SharedAccounts h={h} myId={myId} run={run} />
 
       {admin && <Invites h={h} run={run} />}
 

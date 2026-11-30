@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -11,6 +12,7 @@ import {
   type TwofaMethod,
 } from '@hirz/shared';
 import { api } from '../../lib/api.ts';
+import { householdQuery } from '../../lib/queries.ts';
 import { useFormat } from '../../lib/format.ts';
 import { ErrorMessage } from '../../components/ErrorMessage.tsx';
 import { Button } from '../../components/ui/button.tsx';
@@ -65,6 +67,8 @@ export function AccountEditor({
   const [codesLocation, setCodesLocation] = useState(a.codesLocation);
   const [notes, setNotes] = useState(a.notes);
   const [status, setStatus] = useState(a.status);
+  const [shared, setShared] = useState(a.shared);
+  const household = useQuery(householdQuery).data?.household;
   const [error, setError] = useState<unknown>(null);
 
   const emails = identities.filter((i) => i.type === 'email');
@@ -86,6 +90,7 @@ export function AccountEditor({
     if (codesLocation !== a.codesLocation) body.codesLocation = codesLocation;
     if (notes !== a.notes) body.notes = notes;
     if (status !== a.status) body.status = status;
+    if (shared !== a.shared) body.shared = shared;
     try {
       await api.patch(`/accounts/${a.id}`, body);
       await onDone();
@@ -173,6 +178,13 @@ export function AccountEditor({
         </div>
         {fromVault.size > 0 && <p className="text-xs text-fg-muted">{t('accounts.editor.fromVault')}</p>}
         <Check label={t('accounts.editor.smsFallback')} checked={smsFallback} onChange={setSmsFallback} />
+        {(household || a.shared) && (
+          <Check
+            label={t('accounts.editor.shared', { household: household?.name ?? '' })}
+            checked={shared}
+            onChange={setShared}
+          />
+        )}
         {usesSms && (
           <div className="max-w-sm">
             <Field

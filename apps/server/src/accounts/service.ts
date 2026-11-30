@@ -195,6 +195,7 @@ export class AccountService {
         const s = site(row.domain);
         return {
           id: row.id,
+          shared: row.householdId !== null,
           domain: row.domain,
           label: row.label,
           identityId: ref(row.identityId, ids),

@@ -7,6 +7,12 @@ versioning: SemVer.
 
 ### Added
 
+- Household mode, part 3 (ADR 0019): shared household accounts (router, ISP, streaming, utilities).
+  Household admins add them for any member and can reassign manually entered ones (notes re-encrypted
+  for the new owner; identity links dropped). Owners share or unshare their own accounts from the
+  account editor. Other members see a read-only list with site, importance, 2FA and owner, never notes or
+  identities. Findings and score stay with the owner.
+
 - Household mode, part 2 (ADR 0019): cross-member password reuse without the server seeing passwords.
   Each member's browser derives an X25519 key from their Client Secret; the first unlocked household
   admin creates a Household Reuse Key and seals it to each member (libsodium sealed boxes, in the import

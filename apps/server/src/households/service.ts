@@ -12,6 +12,7 @@ import type { FindingsRepo } from '../repos/findings.ts';
 import type { HouseholdRow, HouseholdsRepo, InviteRow, MemberRow } from '../repos/households.ts';
 import type { UserRow, UsersRepo } from '../repos/users.ts';
 import type { VaultRepo } from '../repos/vault.ts';
+import type { AccountsRepo } from '../repos/accounts.ts';
 import type { FindingsService } from '../findings/service.ts';
 import type { WeekService } from '../findings/week.ts';
 import { localDate } from '../findings/time.ts';
@@ -30,6 +31,7 @@ export interface HouseholdDeps {
   findingsRepo: FindingsRepo;
   week: WeekService;
   vault: VaultRepo;
+  accounts: AccountsRepo;
 }
 
 export interface Membership {
@@ -220,6 +222,7 @@ export class HouseholdService {
     const leaving = all.find((x) => x.userId === userId);
     await this.d.repo.removeMember(userId);
     await this.d.vault.clearHouseholdTags([userId]);
+    await this.d.accounts.unshareFor(userId);
     const left = await this.d.repo.members(m.household.id);
     if (left.length === 0) await this.d.repo.delete(m.household.id);
     // They knew the HRK (ADR 0019): recommend rotation for the remaining members.

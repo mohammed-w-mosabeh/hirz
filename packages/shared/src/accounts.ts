@@ -75,6 +75,8 @@ export const accountUpdateSchema = z
     codesLocation: z.string().max(120).optional(),
     /** Stamp "last reviewed" now. */
     reviewed: z.literal(true).optional(),
+    /** Share with (or stop sharing with) your household (ADR 0019). */
+    shared: z.boolean().optional(),
   })
   .strict();
 export type AccountUpdate = z.infer<typeof accountUpdateSchema>;
@@ -105,6 +107,8 @@ export type SiteSupport = z.infer<typeof siteSupportSchema>;
 
 export const accountSchema = z.object({
   id: z.string(),
+  /** Shared with the household (ADR 0019); visible read-only to other members. */
+  shared: z.boolean(),
   domain: z.string(),
   label: z.string(),
   identityId: z.string().nullable(),

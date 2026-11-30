@@ -617,7 +617,8 @@
       "markReviewed": "Save and mark reviewed",
       "lastReviewed": "Reviewed {when}",
       "neverReviewed": "Never reviewed",
-      "remove": "Remove account"
+      "remove": "Remove account",
+      "shared": "Share with my household ({household}) — others see the site and its 2FA, never notes or recovery details"
     },
     "spof": {
       "title": "SMS and phone single point of failure",
@@ -1301,6 +1302,21 @@
       "noKey": "no key yet",
       "hasKey": "has the key",
       "pending": "key pending"
+    },
+    "shared": {
+      "title": "Shared accounts",
+      "intro": "Accounts the household shares — the router, internet provider, streaming, utilities. Each has one owner who keeps it secure; everyone else can see how it's protected.",
+      "none": "No shared accounts yet.",
+      "no2fa": "No 2FA",
+      "owner": "Owner: {name}",
+      "ownerOf": "Owner of {name}",
+      "ownerLabel": "Owner",
+      "unshare": "Stop sharing",
+      "domain": "Website or service",
+      "label": "Name (optional)",
+      "tier": "Importance",
+      "tierAuto": "Suggested",
+      "add": "Add shared account"
     }
   }
 }

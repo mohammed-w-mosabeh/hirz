@@ -165,6 +165,17 @@ test('household key is shared through browsers and cross-member reuse is found (
   await page.goto(`${server.url}/family`);
   await expect(page.getByTestId('household-keys')).toContainText(memberPrint);
 
+  // Shared household accounts: the admin adds the router for the member; the member sees it.
+  const sharedCard = page.getByTestId('shared-accounts');
+  await sharedCard.getByLabel('Website or service').fill('router.example');
+  await sharedCard.getByLabel('Name (optional)').fill('Home router');
+  await sharedCard.getByLabel('Owner', { exact: true }).selectOption({ label: 'omar' });
+  await sharedCard.getByRole('button', { name: 'Add shared account' }).click();
+  await expect(sharedCard.getByLabel('Owner of Home router')).toHaveValue(/.+/);
+  await member.reload();
+  await expect(member.getByTestId('shared-accounts')).toContainText('Home router');
+  await expect(member.getByTestId('shared-accounts')).toContainText('No 2FA');
+
   expect(violations).toEqual([]);
   expect(memberViolations).toEqual([]);
 });

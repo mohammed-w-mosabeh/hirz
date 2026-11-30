@@ -25,6 +25,7 @@ import type { AuthState } from '../plugins/auth.ts';
 import { HouseholdService } from '../households/service.ts';
 import { inviteEmailAad, tokenHash, type InviteRow } from '../repos/households.ts';
 import { inviteRoutes } from './invites.ts';
+import { householdAccountRoutes } from './household-accounts.ts';
 
 const idParams = z.object({ id: z.string().min(1).max(64) });
 const MAX_PENDING_INVITES = 20;
@@ -283,4 +284,5 @@ export function householdRoutes(app: FastifyInstance, ctx: AppContext): void {
   );
 
   inviteRoutes(app, ctx);
+  householdAccountRoutes(app, ctx);
 }

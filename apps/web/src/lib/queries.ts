@@ -1,5 +1,5 @@
 import { QueryClient, useQuery } from '@tanstack/react-query';
-import type { MeResponse, ProviderList, SetupStatus } from '@hirz/shared';
+import type { HouseholdState, MeResponse, ProviderList, SetupStatus } from '@hirz/shared';
 import { api, ApiError, setCsrfToken } from './api.ts';
 
 export const queryClient = new QueryClient({
@@ -60,4 +60,8 @@ export const useMe = () => useQuery(meQuery);
 export const providersQuery = {
   queryKey: keys.providers,
   queryFn: () => api.get<ProviderList>('/providers'),
+};
+export const householdQuery = {
+  queryKey: keys.household,
+  queryFn: () => api.get<HouseholdState>('/household'),
 };

@@ -183,6 +183,11 @@ describe('household authz matrix', () => {
       ADMIN_ONLY,
     ],
     ['POST', '/api/v1/household/hrk/rotate', {}, ADMIN_ONLY],
+    ['GET', '/api/v1/household/accounts', undefined, MEMBERS],
+    // Invalid owner, unknown account: the allowed role gets not_found and nothing changes.
+    ['POST', '/api/v1/household/accounts', { domain: 'x.example', ownerId: 'usr_nope' }, ADMIN_ONLY],
+    ['PATCH', '/api/v1/household/accounts/x', { ownerId: 'usr_nope' }, ADMIN_ONLY],
+    ['DELETE', '/api/v1/household/accounts/x', {}, MEMBERS],
   ];
 
   it('covers every household route', () => {

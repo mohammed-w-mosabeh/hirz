@@ -6,14 +6,16 @@ Hirz is a self-hosted, open-source personal & family security posture tracker: o
 your data stays on your server, and over time it shows how secure your accounts, passwords, identities,
 home network and domains are — and what to fix next.
 
-> **Status: Phase 1 (MVP).** Working today: passkey / password + TOTP sign-in, English + Arabic (RTL),
+> **Status: Phase 2 in progress.** Working today: passkey / password + TOTP sign-in, English + Arabic (RTL),
 > the tamper-evident audit log, zero-knowledge vault import (Bitwarden, Chrome/Edge/Brave, Firefox,
 > 1Password, KeePassXC, Apple, Proton Pass), breach monitoring (HIBP, XposedOrNot) with "a service you
 > use was breached" alerts, account inventory with 2FA/passkey coverage and an SMS single-point-of-failure
 > report, findings with a score explanation and a 5-task weekly plan, the security checklist, notifications
 > (ntfy, webhook, Telegram, email), export / delete-everything, encrypted backups with restore tests, a
-> self-audit page and a read-only demo mode. Household mode, the CLI, the network agent and domain
-> monitoring come in Phase 2. See [`PLAN.md`](PLAN.md).
+> self-audit page and a read-only demo mode. Phase 2 so far: household (family) mode with invites, roles,
+> admin summaries that never show secrets, cross-member password reuse through a key only members' browsers
+> hold, and shared household accounts. The CLI, the network agent and domain monitoring are next. See
+> [`PLAN.md`](PLAN.md).
 
 ## Quick start
 
