@@ -46,7 +46,8 @@
     "notifications": "Notifications",
     "data": "Your data",
     "selfAudit": "Self-audit",
-    "cli": "Command line"
+    "cli": "Command line",
+    "domainBreaches": "Domain breaches"
   },
   "errors": {
     "title": "Something went wrong",
@@ -456,7 +457,11 @@
       "score-snapshot": "Daily score snapshot",
       "notify": "Notification",
       "backup": "Encrypted backup",
-      "restore-test": "Backup restore test"
+      "restore-test": "Backup restore test",
+      "infostealer-check": "Infostealer check",
+      "hibp-domains-sync": "HIBP verified domains sync",
+      "hibp-domain-check": "HIBP domain search",
+      "drill-scheduler": "Recovery drill scheduling"
     },
     "syncDatasets": "Sync 2FA and passkey data now"
   },
@@ -1201,6 +1206,11 @@
       "titleFull": "Hirz: your login data was found in infostealer logs",
       "body": "Malware on a device captured logins for one of your addresses. Open Hirz now for the steps."
     },
+    "domain_breach": {
+      "title": "Hirz: new breaches on your domains",
+      "titleFull": "Hirz: new breaches on your domains",
+      "body": "Domain search found new breached addresses. Open Hirz (administration) for details."
+    },
     "test": {
       "title": "Hirz: test notification",
       "titleFull": "Hirz: test notification",
@@ -1509,5 +1519,23 @@
       "tokens": "Revoke app passwords, API tokens and connected apps you don’t recognise.",
       "twofa": "Turn on two-factor authentication, ideally a passkey or security key."
     }
+  },
+  "hibpDomains": {
+    "title": "Domain breaches",
+    "intro": "Every address on the domains you verified with Have I Been Pwned, and the breaches and infostealer logs they appear in. Checked weekly.",
+    "ownOnly": "Only add domains you control. HIBP’s terms forbid searching domains on someone else’s behalf. These results include addresses of people who don’t use Hirz: only administrators can see them, and every view is logged.",
+    "off": "Turn on “Have I Been Pwned — domain search” on the Privacy page first.",
+    "noDomains": "No verified domains on the server’s HIBP account. Verify one in the HIBP dashboard, then check again.",
+    "checkNow": "Refresh and check now",
+    "queued": "{count, plural, one {Checking # domain.} other {Checking # domains.}}",
+    "checked": "Checked {when}",
+    "notChecked": "Not checked yet",
+    "error": "Last check failed ({code})",
+    "noBreaches": "No address on this domain appears in a known breach.",
+    "breachesCaption": "Breached addresses on {domain}",
+    "address": "Address",
+    "breaches": "Breaches",
+    "stealerTitle": "Addresses in infostealer logs (sites whose logins were captured)",
+    "howTo": "How to verify a domain:"
   }
 }

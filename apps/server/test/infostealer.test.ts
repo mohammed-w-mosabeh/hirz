@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { Finding, IdentityList, InfostealerHitList, ProviderList } from '@hirz/shared';
+import type { Finding, HibpDomainList, IdentityList, InfostealerHitList, ProviderList } from '@hirz/shared';
 import { ParseError } from '../src/breaches/parse.ts';
 import {
   parseHibpDomainBreaches,
@@ -41,6 +41,8 @@ interface Up {
   sites: Record<string, string[]>;
   hudson: Record<string, unknown>;
   domains: string[];
+  domainBreaches: Record<string, unknown>;
+  domainStealer: Record<string, unknown>;
 }
 
 function transport(u: Up) {
@@ -59,6 +61,17 @@ function transport(u: Up) {
           200,
           u.domains.map((d) => ({ DomainName: d, PwnCount: null })),
         );
+      const db = /^\/api\/v3\/breacheddomain\/(.+)$/.exec(pathname);
+      if (db) {
+        const d = decodeURIComponent(db[1]!);
+        if (!u.domains.includes(d)) return json(403);
+        return u.domainBreaches[d] ? json(200, u.domainBreaches[d]) : json(404);
+      }
+      const ds = /^\/api\/v3\/stealerlogsbyemaildomain\/(.+)$/.exec(pathname);
+      if (ds) {
+        const d = decodeURIComponent(ds[1]!);
+        return u.domainStealer[d] ? json(200, u.domainStealer[d]) : json(404);
+      }
       const m = /^\/api\/v3\/stealerlogsbyemail\/(.+)$/.exec(pathname);
       if (m) {
         const s = u.sites[decodeURIComponent(m[1]!)];
@@ -79,7 +92,14 @@ let userId: string;
 let up: Up;
 
 beforeEach(async () => {
-  up = { calls: [], sites: {}, hudson: {}, domains: ['family-domain.test'] };
+  up = {
+    calls: [],
+    sites: {},
+    hudson: {},
+    domains: ['family-domain.test'],
+    domainBreaches: {},
+    domainStealer: {},
+  };
   h = await makeHarness({}, { transport: transport(up), rateGateMs: { hibp: 0, xposedornot: 0 } });
   ({ c, userId } = await completeSetup(h));
 });
@@ -247,5 +267,63 @@ describe('infostealer checks', () => {
     const ids = (await c.get('/api/v1/identities')).json() as IdentityList;
     expect(ids.identities.find((i) => i.id === b.id)!.stealerCheckError).toBe('no_provider');
     expect(up.calls.some((x) => x.url.pathname.includes('stealerlogs'))).toBe(false);
+  });
+});
+
+describe('HIBP domain search (admin)', () => {
+  it('is admin-only, encrypted at rest, audited, and alerts admins about new pairs after the baseline', async () => {
+    await enable('hibp_account', HIBP_KEY);
+    expect((await c.post('/api/v1/admin/hibp-domains/check')).json().code).toBe('provider_disabled');
+    await enable('hibp_domains');
+    await enable('hibp_stealer');
+    await h.ctx.providers.update('ntfy', { enabled: true }, 'test');
+    await c.post('/api/v1/notifications/channels', {
+      name: 'Admin phone',
+      config: { type: 'ntfy', topic: 'marker_admin' },
+    });
+    up.domainBreaches['family-domain.test'] = { markeralias: ['Adobe'] };
+    up.domainStealer['family-domain.test'] = { markeralias: ['netflix.com'] };
+
+    expect((await c.post('/api/v1/admin/hibp-domains/check')).statusCode).toBe(202);
+    await h.ctx.worker.runDue();
+    let list = (await c.get('/api/v1/admin/hibp-domains')).json() as HibpDomainList;
+    expect(list.domains).toEqual([
+      {
+        domain: 'family-domain.test',
+        checkedAt: expect.any(Number),
+        error: null,
+        breaches: [{ alias: 'markeralias', names: ['Adobe'] }],
+        stealer: [{ alias: 'markeralias', sites: ['netflix.com'] }],
+      },
+    ]);
+    const raw = JSON.stringify(h.ctx.h.sqlite!.client.prepare('SELECT * FROM hibp_domain_results').all());
+    expect(raw).not.toMatch(/markeralias|Adobe|netflix/);
+    const notifyJobs = () =>
+      (
+        h.ctx.h.sqlite!.client.prepare("SELECT payload FROM jobs WHERE kind='notify'").all() as {
+          payload: string;
+        }[]
+      ).map((r) => r.payload);
+    expect(notifyJobs().filter((p) => p.includes('domain_breach'))).toHaveLength(0); // baseline
+
+    up.domainBreaches['family-domain.test'] = { markeralias: ['Adobe', 'Gawker'], second: ['Adobe'] };
+    await h.ctx.domainSearch.checkDomain('family-domain.test');
+    const queued = notifyJobs().filter((p) => p.includes('domain_breach'));
+    expect(queued).toHaveLength(1);
+    expect(queued.join()).not.toMatch(/markeralias|second|family-domain/);
+
+    // A domain that leaves the verified list loses its stored results.
+    up.domains = [];
+    await h.ctx.domainSearch.syncAndQueue();
+    list = (await c.get('/api/v1/admin/hibp-domains')).json() as HibpDomainList;
+    expect(list.domains).toEqual([]);
+    expect(h.ctx.h.sqlite!.client.prepare('SELECT count(*) n FROM hibp_domain_results').get()).toEqual({
+      n: 0,
+    });
+
+    const o = await addUser(h);
+    expect((await o.c.get('/api/v1/admin/hibp-domains')).json().code).toBe('forbidden');
+    const audit = (await h.ctx.audit.list({ limit: 100 })).map((e) => e.action);
+    expect(audit.filter((a) => a === 'hibp_domains.view')).toHaveLength(2);
   });
 });

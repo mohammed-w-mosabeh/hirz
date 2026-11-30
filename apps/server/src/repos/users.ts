@@ -35,6 +35,11 @@ export class UsersRepo {
   async update(id: string, patch: Partial<NewUser>): Promise<void> {
     await this.h.db.update(this.t).set(patch).where(eq(this.t.id, id));
   }
+  async adminIds(): Promise<string[]> {
+    return (await this.h.db.select({ id: this.t.id }).from(this.t).where(eq(this.t.role, 'admin'))).map(
+      (r) => r.id,
+    );
+  }
   async adminCount(): Promise<number> {
     const rows = await this.h.db.select({ id: this.t.id }).from(this.t).where(eq(this.t.role, 'admin'));
     return rows.length;

@@ -9,6 +9,7 @@ import { CliPage } from './features/settings/CliPage.tsx';
 import { SelfAuditPage } from './features/admin/SelfAuditPage.tsx';
 import { AuditPage } from './features/admin/AuditPage.tsx';
 import { JobsPage } from './features/admin/JobsPage.tsx';
+import { HibpDomainsPage } from './features/admin/HibpDomainsPage.tsx';
 import { IdentitiesPage } from './features/identities/IdentitiesPage.tsx';
 import { PasswordsPage } from './features/passwords/PasswordsPage.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
@@ -142,6 +143,12 @@ const familyRoute = createRoute({
   path: '/family',
   component: FamilyPage,
 });
+const hibpDomainsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/hibp-domains',
+  beforeLoad: adminOnly,
+  component: HibpDomainsPage,
+});
 const selfAuditRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/self-audit',
@@ -169,6 +176,7 @@ const routeTree = rootRoute.addChildren([
     privacyRoute,
     auditRoute,
     jobsRoute,
+    hibpDomainsRoute,
   ]),
 ]);
 

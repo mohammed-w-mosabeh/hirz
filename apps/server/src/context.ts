@@ -40,6 +40,8 @@ import { SecurityKeysRepo } from './repos/security-keys.ts';
 import { DrillsRepo } from './repos/drills.ts';
 import { InfostealerRepo } from './repos/infostealer.ts';
 import { InfostealerService } from './breaches/infostealer.ts';
+import { DomainSearchService } from './breaches/domains.ts';
+import { HibpDomainsRepo } from './repos/hibp-domains.ts';
 import { DrillService } from './drills/service.ts';
 import { BreachesRepo } from './repos/breaches.ts';
 import { FindingsRepo } from './repos/findings.ts';
@@ -75,6 +77,8 @@ export interface AppContext {
   drills: DrillsRepo;
   infostealerHits: InfostealerRepo;
   infostealer: InfostealerService;
+  hibpDomains: HibpDomainsRepo;
+  domainSearch: DomainSearchService;
   drillService: DrillService;
   accountService: AccountService;
   datasetSync: DatasetSync;
@@ -184,6 +188,8 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       drills: new DrillsRepo(h),
       infostealerHits: new InfostealerRepo(h),
       infostealer: undefined as unknown as InfostealerService,
+      hibpDomains: new HibpDomainsRepo(h, keys.settings),
+      domainSearch: undefined as unknown as DomainSearchService,
       drillService: undefined as unknown as DrillService,
       // Assigned below with the breach service.
       accountService: undefined as unknown as AccountService,
@@ -352,11 +358,23 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         await ctx.notify.notify(userId, 'infostealer_hit', {}, `${userId}:${[...hitIds].sort().join(',')}`);
       },
     });
+    ctx.domainSearch = new DomainSearchService({
+      repo: ctx.hibpDomains,
+      providers,
+      queue: jobs,
+      egress,
+      infostealer: ctx.infostealer,
+      onNew: async (domain, pairs) => {
+        for (const id of await users.adminIds())
+          await ctx.notify.notify(id, 'domain_breach', {}, `${domain}:${pairs}:${Date.now()}`);
+      },
+    });
     ctx.worker = new Worker({
       queue: jobs,
       handlers: {
         ...ctx.breachService.handlers,
         ...ctx.infostealer.handlers,
+        ...ctx.domainSearch.handlers,
         ...ctx.datasetSync.handlers,
         ...ctx.findingsService.handlers,
         ...ctx.drillService.handlers,
@@ -368,6 +386,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       schedules: [
         ...ctx.breachService.schedules,
         ...ctx.infostealer.schedules,
+        ...ctx.domainSearch.schedules,
         ...ctx.datasetSync.schedules,
         ...ctx.findingsService.schedules,
         ...ctx.drillService.schedules,

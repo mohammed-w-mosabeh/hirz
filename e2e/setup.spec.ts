@@ -320,6 +320,9 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await expect(page.getByTestId('terms-unverified-hudson_rock')).toBeVisible();
   await expect(page.getByTestId('terms-unverified-hibp_stealer')).toHaveCount(0);
   await expect(page.getByRole('switch', { name: 'Have I Been Pwned — stealer logs' })).toBeDisabled();
+  await page.getByRole('link', { name: 'Domain breaches', exact: true }).click();
+  await expect(page.getByText('Turn on “Have I Been Pwned — domain search”', { exact: false })).toBeVisible();
+  await page.getByRole('link', { name: 'Privacy & providers', exact: true }).first().click();
   const ntfySwitch = page.getByRole('switch', { name: 'ntfy' });
   await ntfySwitch.click();
   await expect(ntfySwitch).toBeChecked();

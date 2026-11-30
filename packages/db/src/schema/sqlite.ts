@@ -230,6 +230,18 @@ export const infostealerHits = sqliteTable(
   ],
 );
 
+/** HIBP domain search results per verified domain (ADR 0023, admin only). `data_enc` is under the settings key. */
+export const hibpDomainResults = sqliteTable('hibp_domain_results', {
+  domain: text('domain').primaryKey(),
+  checkedAt: ts('checked_at'),
+  error: text('error'),
+  aliases: int('aliases').notNull(),
+  breachPairs: int('breach_pairs').notNull(),
+  stealerPairs: int('stealer_pairs').notNull(),
+  dataEnc: bytes('data_enc'),
+  createdAt: ts('created_at').notNull(),
+});
+
 /** Background jobs (ADR 0010). Payloads carry row ids only, never secrets or plaintext identifiers. */
 export const jobs = sqliteTable(
   'jobs',

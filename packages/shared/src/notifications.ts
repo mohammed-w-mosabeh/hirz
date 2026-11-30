@@ -8,7 +8,13 @@ export type ChannelType = (typeof CHANNEL_TYPES)[number];
 export const SEVERITIES = ['info', 'warning', 'critical'] as const;
 export type Severity = (typeof SEVERITIES)[number];
 export const DETAIL_LEVELS = ['minimal', 'full'] as const;
-export const NOTIFY_EVENTS = ['service_breached', 'identity_breach', 'infostealer_hit', 'test'] as const;
+export const NOTIFY_EVENTS = [
+  'service_breached',
+  'identity_breach',
+  'infostealer_hit',
+  'domain_breach',
+  'test',
+] as const;
 export type NotifyEvent = (typeof NOTIFY_EVENTS)[number];
 
 const httpUrl = z

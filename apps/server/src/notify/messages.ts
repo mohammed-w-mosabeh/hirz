@@ -22,12 +22,14 @@ export const EVENT_SEVERITY: Record<NotifyEvent, Severity> = {
   service_breached: 'critical',
   identity_breach: 'warning',
   infostealer_hit: 'critical',
+  domain_breach: 'warning',
   test: 'info',
 };
 export const EVENT_PATH: Record<NotifyEvent, string> = {
   service_breached: '/findings',
   identity_breach: '/identities',
   infostealer_hit: '/identities',
+  domain_breach: '/admin/hibp-domains',
   test: '/settings/notifications',
 };
 const RANK: Record<Severity, number> = { info: 0, warning: 1, critical: 2 };

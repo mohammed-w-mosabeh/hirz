@@ -140,3 +140,19 @@ export const infostealerHitSchema = z.object({
 export type InfostealerHit = z.infer<typeof infostealerHitSchema>;
 export const infostealerHitListSchema = z.object({ hits: z.array(infostealerHitSchema) });
 export type InfostealerHitList = z.infer<typeof infostealerHitListSchema>;
+
+/** HIBP domain search (ADR 0023, admin only). Aliases are the part before the @. */
+export const hibpDomainSchema = z.object({
+  domain: z.string(),
+  checkedAt: z.number().nullable(),
+  error: z.string().nullable(),
+  breaches: z.array(z.object({ alias: z.string(), names: z.array(z.string()) })),
+  stealer: z.array(z.object({ alias: z.string(), sites: z.array(z.string()) })).nullable(),
+});
+export type HibpDomain = z.infer<typeof hibpDomainSchema>;
+export const hibpDomainListSchema = z.object({
+  enabled: z.boolean(),
+  stealerEnabled: z.boolean(),
+  domains: z.array(hibpDomainSchema),
+});
+export type HibpDomainList = z.infer<typeof hibpDomainListSchema>;

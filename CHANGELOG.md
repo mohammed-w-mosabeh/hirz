@@ -7,6 +7,10 @@ versioning: SemVer.
 
 ### Added
 
+- HIBP domain search (ADR 0023, `docs/hibp-domains.md`): Administration → Domain breaches lists breached
+  addresses and stealer-log sites for the operator's verified HIBP domains, checked weekly. Results are
+  encrypted with the settings key, admin-only and audited; new pairs alert admins without naming them.
+
 - Infostealer exposure (ADR 0023): HIBP stealer logs for addresses on the operator's verified domains
   (reuses the HIBP key) and Hudson Rock's free lookup for other addresses (terms unverified, flagged on
   the Privacy page). Hits are encrypted, become `infostealer_hit` findings with a clean-up playbook, and

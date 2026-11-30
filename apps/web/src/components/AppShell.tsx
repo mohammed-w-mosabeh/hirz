@@ -60,6 +60,7 @@ const NAV: NavItem[] = [
   { to: '/settings/cli', label: 'nav.cli', icon: Terminal },
   { to: '/admin/audit', label: 'nav.audit', icon: ScrollText, admin: true },
   { to: '/admin/jobs', label: 'nav.jobs', icon: ListTodo, admin: true },
+  { to: '/admin/hibp-domains', label: 'nav.domainBreaches', icon: Globe, admin: true },
   { to: '/admin/self-audit', label: 'nav.selfAudit', icon: HeartPulse, admin: true },
 ];
 
