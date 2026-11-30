@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<!-- synthetic KeePass 2 export -->
+<KeePassFile>
+  <Meta>
+    <Generator>KeePass</Generator>
+    <RecycleBinUUID>BIN-UUID</RecycleBinUUID>
+  </Meta>
+  <Root>
+    <Group>
+      <UUID>ROOT-UUID</UUID>
+      <Name>Database</Name>
+      <Entry>
+        <UUID>E1</UUID>
+        <Times><LastModificationTime>2024-02-03T04:05:06Z</LastModificationTime></Times>
+        <String><Key>Title</Key><Value>Example &amp; Co</Value></String>
+        <String><Key>UserName</Key><Value>alice@example.test</Value></String>
+        <String><Key>Password</Key><Value ProtectInMemory="True">Fixture-Reused-Pw1!</Value></String>
+        <String><Key>URL</Key><Value>https://login.example.com</Value></String>
+        <String><Key>otp</Key><Value>otpauth://totp/x?secret=ABC</Value></String>
+        <History>
+          <Entry>
+            <UUID>E1</UUID>
+            <String><Key>Password</Key><Value ProtectInMemory="True">Kp2-Old-History-Pw</Value></String>
+          </Entry>
+        </History>
+      </Entry>
+      <Group>
+        <UUID>G2</UUID>
+        <Name>Banking</Name>
+        <Entry>
+          <String><Key>Title</Key><Value>Bank</Value></String>
+          <String><Key>UserName</Key><Value>alice-bank-user</Value></String>
+          <String><Key>Password</Key><Value ProtectInMemory="True"><![CDATA[Kp2<Bank>&Pw]]></Value></String>
+          <String><Key>URL</Key><Value>https://www.bank.example.co.uk/</Value></String>
+        </Entry>
+      </Group>
+      <Group>
+        <UUID>BIN-UUID</UUID>
+        <Name>Recycle Bin</Name>
+        <Entry>
+          <String><Key>Title</Key><Value>Deleted</Value></String>
+          <String><Key>Password</Key><Value>Kp2-Deleted-Pw</Value></String>
+          <String><Key>URL</Key><Value>https://deleted.example</Value></String>
+        </Entry>
+      </Group>
+    </Group>
+  </Root>
+</KeePassFile>

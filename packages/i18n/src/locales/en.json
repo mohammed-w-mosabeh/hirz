@@ -484,10 +484,16 @@
       "firefox": "Firefox",
       "keepassxc": "KeePassXC",
       "apple": "Apple Passwords",
-      "protonpass": "Proton Pass"
+      "protonpass": "Proton Pass",
+      "lastpass": "LastPass",
+      "dashlane": "Dashlane",
+      "keepass2": "KeePass 2 (XML)",
+      "enpass": "Enpass",
+      "nordpass": "NordPass",
+      "generic": "Other (CSV with column mapping)"
     },
     "file": "Export file",
-    "fileHelp": "CSV, JSON or 1PUX. Delete the export from your device after importing.",
+    "fileHelp": "CSV, JSON, XML (KeePass 2) or 1PUX. Delete the export from your device after importing.",
     "checkPwned": "Check passwords against known breaches (only a 5-character hash prefix is sent)",
     "pwnedOff": "Breach check is off (Pwned Passwords is disabled on the Privacy page)",
     "analysing": "Analysing… {done, number}/{total, number}",

@@ -116,6 +116,61 @@ export const CSV_FORMATS: CsvFormat[] = [
     }),
   },
   {
+    // LastPass: url,username,password,totp,extra,name,grouping,fav. url "http://sn" = secure note.
+    source: 'lastpass',
+    requires: ['url', 'username', 'password', 'extra', 'name', 'grouping'],
+    map: (r) =>
+      r.url?.trim() === 'http://sn' || has(r, 'profilename')
+        ? 'skip'
+        : {
+            name: str(r.name),
+            urls: cleanUrls([r.url]),
+            username: str(r.username),
+            password: pw(r.password),
+            hasTotp: has(r, 'totp'),
+            hasPasskey: false,
+            modifiedAt: null,
+          },
+  },
+  {
+    // NordPass: name,url,additional_urls,username,password,note,cardholdername,…,type,custom_fields.
+    source: 'nordpass',
+    requires: ['name', 'url', 'username', 'password', 'type', 'cardholdername'],
+    map: (r) => {
+      if (r.type?.trim() !== 'password') return 'skip';
+      let extra: unknown[] = [];
+      try {
+        const v: unknown = r.additional_urls ? JSON.parse(r.additional_urls) : [];
+        extra = Array.isArray(v) ? v : [];
+      } catch {
+        /* not JSON: ignore */
+      }
+      return {
+        name: str(r.name),
+        urls: cleanUrls([r.url, ...extra]),
+        username: str(r.username) ?? str(r.email),
+        password: pw(r.password),
+        hasTotp: false,
+        hasPasskey: false,
+        modifiedAt: null,
+      };
+    },
+  },
+  {
+    // Dashlane credentials.csv: username,username2,username3,title,password,note,url,category,otpSecret|otpUrl
+    source: 'dashlane',
+    requires: ['username', 'title', 'password', 'url', 'note', 'category'],
+    map: (r) => ({
+      name: str(r.title),
+      urls: cleanUrls([r.url]),
+      username: str(r.username) ?? str(r.username2) ?? str(r.username3),
+      password: pw(r.password),
+      hasTotp: has(r, 'otpurl') || has(r, 'otpsecret'),
+      hasPasskey: false,
+      modifiedAt: null,
+    }),
+  },
+  {
     // Chrome / Edge / Brave: name,url,username,password[,note]
     source: 'chromium',
     requires: ['name', 'url', 'username', 'password'],

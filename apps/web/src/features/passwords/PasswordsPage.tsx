@@ -377,7 +377,7 @@ function ImportCard({
           <Field label={t('passwords.source')}>
             <Select value={source} onChange={(e) => setSource(e.target.value)}>
               <option value="">{t('passwords.sourceAuto')}</option>
-              {IMPORT_SOURCES.map((s) => (
+              {IMPORT_SOURCES.filter((s) => s !== 'generic').map((s) => (
                 <option key={s} value={s}>
                   {t(`passwords.sources.${s}`)}
                 </option>
@@ -387,7 +387,7 @@ function ImportCard({
           <Field label={t('passwords.file')} help={t('passwords.fileHelp')}>
             <Input
               type="file"
-              accept=".csv,.json,.1pux,text/csv,application/json"
+              accept=".csv,.json,.1pux,.xml,text/csv,application/json,text/xml,application/xml"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
               required
             />

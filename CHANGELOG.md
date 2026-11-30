@@ -7,6 +7,9 @@ versioning: SemVer.
 
 ### Added
 
+- Importers (ADR 0021): LastPass CSV, Dashlane CSV, NordPass CSV, KeePass 2 XML and Enpass JSON, with
+  synthetic fixtures. A restricted XML reader for the worker refuses DOCTYPE and entities.
+
 - `hirz` CLI (ADR 0020, `docs/cli.md`): `login` (one-time enrolment code, device file `0600`), `import
 <file>`, `sync bitwarden|keepassxc|1password` (runs `bw` / `keepassxc-cli` / `op` with argument arrays,
   output kept in memory), `score`, `logout`. It analyses locally with the web app's code and sends derived

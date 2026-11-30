@@ -1,0 +1,5 @@
+url,username,password,totp,extra,name,grouping,fav
+https://login.example.com,alice@example.test,Fixture-Reused-Pw1!,JBSWY3DPEHPK3PXP,,Example,Work,1
+http://sn,,,,"NoteType:Credit Card
+Number:4111",Card note,(none),0
+http://old.example.org/login,bob-fixture-user,password123,,,Old,(none),0

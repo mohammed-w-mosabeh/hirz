@@ -8,12 +8,15 @@ import {
 } from './json-formats.ts';
 import { ImportError, MAX_FILE_BYTES, type ParseResult, type SourceType } from './types.ts';
 import { isZip, readZipEntry } from './zip.ts';
+import { isEnpassJson, isKeePassXml, parseEnpassJson, parseKeePassXml } from './more-formats.ts';
 
 export * from './types.ts';
 export { parseCsv, csvRecords } from './csv.ts';
 export { CSV_FORMATS, detectCsv, parseCsvExport } from './csv-formats.ts';
 export { parseBitwardenJson, parseOnePuxData, parseProtonPassJson } from './json-formats.ts';
 export { readZipEntry } from './zip.ts';
+export { parseEnpassJson, parseKeePassXml } from './more-formats.ts';
+export { parseXml } from './xml.ts';
 
 /**
  * Parse any supported export. Detection: zip → 1PUX; JSON → Bitwarden / Proton Pass; else CSV by header.
@@ -34,9 +37,14 @@ export async function parseExport(bytes: Uint8Array, expected?: SourceType): Pro
   if (trimmed.startsWith('{')) {
     const d = parseJson(trimmed);
     if (d.encrypted === true) throw new ImportError('encrypted_export');
+    if (isEnpassJson(d)) return parseEnpassJson(d);
     if (isBitwardenJson(d)) return parseBitwardenJson(d);
     if (isProtonPassJson(d)) return parseProtonPassJson(d);
     if (Array.isArray(d.accounts)) return parseOnePuxData(d);
+    throw new ImportError('unknown_format');
+  }
+  if (trimmed.startsWith('<')) {
+    if (isKeePassXml(trimmed)) return parseKeePassXml(trimmed);
     throw new ImportError('unknown_format');
   }
   return parseCsvExport(text, expected);

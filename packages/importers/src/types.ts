@@ -8,6 +8,12 @@ export const SOURCE_TYPES = [
   'keepassxc',
   'apple',
   'protonpass',
+  'lastpass',
+  'dashlane',
+  'keepass2',
+  'enpass',
+  'nordpass',
+  'generic',
 ] as const;
 export type SourceType = (typeof SOURCE_TYPES)[number];
 

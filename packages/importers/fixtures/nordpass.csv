@@ -1,0 +1,4 @@
+name,url,additional_urls,username,password,note,cardholdername,cardnumber,cvc,pin,expirydate,zipcode,folder,full_name,phone_number,email,address1,address2,city,country,state,type,custom_fields
+Example,https://login.example.com,"[""https://www.example.com""]",alice@example.test,Fixture-Reused-Pw1!,,,,,,,,,,,,,,,,,password,
+Visa,,,,,,Alice,4111111111111111,123,,12/30,,,,,,,,,,,credit_card,
+Router,192.168.1.1,,router-owner,Np-Router-Pw-5,,,,,,,,,,,,,,,,,password,

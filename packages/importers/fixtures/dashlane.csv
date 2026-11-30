@@ -1,0 +1,3 @@
+username,username2,username3,title,password,note,url,category,otpUrl
+alice@example.test,,,Example,Fixture-Reused-Pw1!,,https://login.example.com,Business,otpauth://totp/x?secret=ABC
+,bob-dash-alt,,Bank,Dl-Bank-Pw-77,,https://www.bank.example.co.uk,Finance,

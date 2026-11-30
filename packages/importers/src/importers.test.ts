@@ -6,6 +6,7 @@ import {
   ImportError,
   parseCsv,
   parseExport,
+  parseXml,
   readZipEntry,
   toMs,
   type SourceType,
@@ -28,6 +29,11 @@ describe('format detection and parsing (synthetic fixtures)', () => {
     ['bitwarden.json', 'bitwarden', 2],
     ['keepassxc.csv', 'keepassxc', 2],
     ['1password.csv', '1password', 2],
+    ['lastpass.csv', 'lastpass', 2],
+    ['dashlane.csv', 'dashlane', 2],
+    ['nordpass.csv', 'nordpass', 2],
+    ['enpass.json', 'enpass', 2],
+    ['keepass2.xml', 'keepass2', 2],
     ['apple.csv', 'apple', 2],
     ['protonpass.csv', 'protonpass', 1],
     ['protonpass.json', 'protonpass', 1],
@@ -150,5 +156,82 @@ describe('date parsing', () => {
     expect(toMs('1700000000000')).toBe(1700000000000);
     expect(toMs('2024-01-01T00:00:00Z')).toBe(Date.parse('2024-01-01T00:00:00Z'));
     for (const v of [0, -1, 'x', '', null, 1e20, '1900-01-01']) expect(toMs(v), String(v)).toBeNull();
+  });
+});
+
+describe('more importers (ADR 0021)', () => {
+  it('skip notes, cards, form fills, trash, recycle bin and KeePass history', async () => {
+    expect((await parseExport(fixture('lastpass.csv'))).skipped).toBe(1);
+    expect((await parseExport(fixture('nordpass.csv'))).skipped).toBe(1);
+    const en = await parseExport(fixture('enpass.json'));
+    expect(en.skipped).toBe(2);
+    expect(en.items.map((i) => i.password)).toEqual([REUSED, 'En-Wiki-Pw-9']); // deleted field ignored
+    expect(en.items[1]!.username).toBe('carol@example.test');
+    const kp = await parseExport(fixture('keepass2.xml'));
+    expect(kp.items.map((i) => i.password)).toEqual([REUSED, 'Kp2<Bank>&Pw']);
+    expect(JSON.stringify(kp.items)).not.toContain('Kp2-Old-History-Pw');
+    expect(JSON.stringify(kp.items)).not.toContain('Kp2-Deleted-Pw');
+  });
+
+  it('maps TOTP, names, extra URLs and dates', async () => {
+    const lp = await parseExport(fixture('lastpass.csv'));
+    expect(lp.items[0]).toMatchObject({ name: 'Example', hasTotp: true, username: 'alice@example.test' });
+    const dl = await parseExport(fixture('dashlane.csv'));
+    expect(dl.items.map((i) => [i.username, i.hasTotp])).toEqual([
+      ['alice@example.test', true],
+      ['bob-dash-alt', false],
+    ]);
+    const np = await parseExport(fixture('nordpass.csv'));
+    expect(np.items[0]!.urls).toEqual(['https://login.example.com', 'https://www.example.com']);
+    const en = await parseExport(fixture('enpass.json'));
+    expect(en.items[0]).toMatchObject({ hasTotp: true, modifiedAt: 1717200000 * 1000 });
+    const kp = await parseExport(fixture('keepass2.xml'));
+    expect(kp.items[0]).toMatchObject({
+      name: 'Example & Co',
+      hasTotp: true,
+      modifiedAt: Date.UTC(2024, 1, 3, 4, 5, 6),
+    });
+  });
+
+  it('the XML reader refuses DOCTYPE/entities, mismatched tags and deep nesting', async () => {
+    const bomb = '<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a "aaaa">]><KeePassFile>&a;</KeePassFile>';
+    expect(await code(parseExport(new TextEncoder().encode(bomb)))).toBe('unknown_format');
+    expect(() => parseXml('<!DOCTYPE x><KeePassFile/>')).toThrow(ImportError);
+    expect(() => parseXml('<a><b></a></b>')).toThrow(ImportError);
+    expect(() => parseXml(`${'<g>'.repeat(100)}${'</g>'.repeat(100)}`)).toThrow(ImportError);
+    expect(parseXml('<a x="1 &lt; 2">t&#65;&#x42;<b/></a>')).toMatchObject({
+      name: 'a',
+      attrs: { x: '1 < 2' },
+      text: 'tAB',
+      children: [{ name: 'b' }],
+    });
+  });
+
+  it('XML property: arbitrary input only ever fails with ImportError', () => {
+    fc.assert(
+      fc.property(fc.string(), (s) => {
+        try {
+          parseXml(s);
+        } catch (e) {
+          expect(e).toBeInstanceOf(ImportError);
+        }
+      }),
+    );
+  });
+
+  it('a Bitwarden export with custom fields is still Bitwarden, not Enpass', async () => {
+    const d = {
+      encrypted: false,
+      folders: [],
+      items: [
+        {
+          type: 1,
+          name: 'x',
+          fields: [{ name: 'a', value: 'b' }],
+          login: { uris: [{ uri: 'https://x.example' }], password: 'Bw-Field-Pw-1' },
+        },
+      ],
+    };
+    expect((await parseExport(new TextEncoder().encode(JSON.stringify(d)))).source).toBe('bitwarden');
   });
 });

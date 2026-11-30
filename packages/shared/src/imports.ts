@@ -13,6 +13,12 @@ export const IMPORT_SOURCES = [
   'keepassxc',
   'apple',
   'protonpass',
+  'lastpass',
+  'dashlane',
+  'keepass2',
+  'enpass',
+  'nordpass',
+  'generic',
 ] as const;
 export const LENGTH_BUCKETS = ['lt8', '8to11', '12to15', '16to19', '20plus'] as const;
 export const CRACK_BUCKETS = ['instant', 'minutes', 'hours', 'days', 'months', 'years', 'centuries'] as const;

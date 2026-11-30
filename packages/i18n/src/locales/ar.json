@@ -484,10 +484,16 @@
       "firefox": "Firefox",
       "keepassxc": "KeePassXC",
       "apple": "Apple Passwords",
-      "protonpass": "Proton Pass"
+      "protonpass": "Proton Pass",
+      "lastpass": "LastPass",
+      "dashlane": "Dashlane",
+      "keepass2": "KeePass 2 (XML)",
+      "enpass": "Enpass",
+      "nordpass": "NordPass",
+      "generic": "أخرى (CSV مع تحديد الأعمدة)"
     },
     "file": "ملف التصدير",
-    "fileHelp": "CSV أو JSON أو 1PUX. احذف ملف التصدير من جهازك بعد الاستيراد.",
+    "fileHelp": "CSV أو JSON أو XML (KeePass 2) أو 1PUX. احذف ملف التصدير من جهازك بعد الاستيراد.",
     "checkPwned": "افحص كلمات المرور مقابل التسريبات المعروفة (تُرسَل بادئة من 5 أحرف من البصمة فقط)",
     "pwnedOff": "فحص التسريبات متوقف (خدمة Pwned Passwords معطلة في صفحة الخصوصية)",
     "analysing": "جارٍ التحليل… {done, number}/{total, number}",

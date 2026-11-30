@@ -1,0 +1,39 @@
+{
+  "folders": [],
+  "items": [
+    {
+      "title": "Example",
+      "template_type": "login.default",
+      "category": "login",
+      "updated_at": 1717200000,
+      "trashed": 0,
+      "archived": 0,
+      "fields": [
+        { "type": "username", "label": "Username", "value": "alice@example.test", "deleted": 0 },
+        { "type": "password", "label": "Password", "value": "Fixture-Reused-Pw1!", "deleted": 0 },
+        { "type": "url", "label": "Website", "value": "https://login.example.com", "deleted": 0 },
+        { "type": "totp", "label": "TOTP", "value": "JBSWY3DPEHPK3PXP", "deleted": 0 }
+      ]
+    },
+    {
+      "title": "Old trash",
+      "template_type": "login.default",
+      "trashed": 1,
+      "fields": [{ "type": "password", "value": "En-Trash-Pw-1" }]
+    },
+    {
+      "title": "Card",
+      "template_type": "creditcard.default",
+      "fields": [{ "type": "ccNumber", "value": "4111" }]
+    },
+    {
+      "title": "Wiki",
+      "template_type": "misc.default",
+      "fields": [
+        { "type": "email", "value": "carol@example.test" },
+        { "type": "password", "value": "En-Wiki-Pw-9" },
+        { "type": "password", "value": "deleted-old-pw", "deleted": 1 }
+      ]
+    }
+  ]
+}
