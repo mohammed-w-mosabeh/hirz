@@ -12,8 +12,9 @@ import { sha256Hex } from '../repos/cli-devices.ts';
  * - session: any valid session, including the admin's session during first-run setup
  * - user:    valid session and setup complete
  * - admin:   `user` + role admin
+ * - agent:   a Hirz agent token only (`Bearer hirz_agt_…`, ADR 0024); sessions and CLI tokens are refused
  */
-export type Policy = 'public' | 'session' | 'user' | 'admin';
+export type Policy = 'public' | 'session' | 'user' | 'admin' | 'agent';
 export const REAUTH_WINDOW_MS = 5 * 60_000;
 
 export interface AuthState {
@@ -22,6 +23,12 @@ export interface AuthState {
   session: SessionRow;
   /** Set when the request authenticated with a CLI device token. */
   deviceId?: string;
+}
+
+/** The agent behind an `agent`-policy request (ADR 0024). */
+export interface AgentAuth {
+  agentId: string;
+  networkId: string;
 }
 
 declare module 'fastify' {
@@ -34,6 +41,7 @@ declare module 'fastify' {
   }
   interface FastifyRequest {
     auth: AuthState | null;
+    agent: AgentAuth | null;
   }
   interface FastifyInstance {
     /** Every registered API route with its policy (used by the authz matrix test). */
@@ -84,6 +92,7 @@ export async function assertCredentialChangeAllowed(ctx: AppContext, auth: AuthS
 
 export function registerAuth(app: FastifyInstance, ctx: AppContext): void {
   app.decorateRequest('auth', null);
+  app.decorateRequest('agent', null);
   const routes: FastifyInstance['hirzRoutes'] = [];
   app.decorate('hirzRoutes', routes);
 
@@ -104,6 +113,12 @@ export function registerAuth(app: FastifyInstance, ctx: AppContext): void {
     if (!policy) return; // static files / non-API
 
     const bearer = req.headers.authorization;
+    if (policy === 'agent') {
+      // Agent routes: an agent token and nothing else (no cookies, no CLI tokens).
+      req.agent = bearer ? await ctx.networkService.agentAuth(bearer) : null;
+      if (!req.agent) throw new HirzError('unauthenticated');
+      return;
+    }
     if (bearer !== undefined) {
       // Device tokens only work on routes that opt in; everywhere else they count as no credentials.
       if (policy === 'public') return;

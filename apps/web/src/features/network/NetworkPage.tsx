@@ -1,0 +1,333 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Router, ShieldAlert, Trash2, Wifi } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import { RISKY_PORTS, type Network, type NetworkList, type NetDevice } from '@hirz/shared';
+import { api, ApiError } from '../../lib/api.ts';
+import { useFormat } from '../../lib/format.ts';
+import { keys, useMe } from '../../lib/queries.ts';
+import { ErrorMessage } from '../../components/ErrorMessage.tsx';
+import { Alert } from '../../components/ui/alert.tsx';
+import { Button } from '../../components/ui/button.tsx';
+import { Card, CardDescription, CardTitle } from '../../components/ui/card.tsx';
+import { Field } from '../../components/ui/field.tsx';
+import { Input } from '../../components/ui/input.tsx';
+import { ReauthPanel } from '../settings/ReauthPanel.tsx';
+
+/** Home network: networks, consent, agents and devices (PLAN §2.6, ADR 0024). */
+export function NetworkPage() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const me = useMe();
+  const [error, setError] = useState<unknown>(null);
+  const [pending, setPending] = useState<(() => Promise<void>) | null>(null);
+  const [code, setCode] = useState<string | null>(null);
+  const q = useQuery({ queryKey: keys.networks, queryFn: () => api.get<NetworkList>('/networks') });
+
+  const guarded = async (fn: () => Promise<void>) => {
+    setError(null);
+    try {
+      await fn();
+      await qc.invalidateQueries({ queryKey: keys.networks });
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'reauth_required') setPending(() => fn);
+      else setError(e);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">{t('network.title')}</h1>
+        <p className="mt-1 text-fg-muted">{t('network.intro')}</p>
+      </div>
+      <ErrorMessage error={error ?? q.error} />
+      {pending && me.data && (
+        <ReauthPanel
+          hasPasskey={me.data.security.passkeys.length > 0}
+          hasPassword={me.data.security.totpEnabled}
+          onDone={() => {
+            const fn = pending;
+            setPending(null);
+            void guarded(fn);
+          }}
+        />
+      )}
+      {code && (
+        <Alert tone="warn">
+          <strong className="block">{t('network.agent.codeTitle')}</strong>
+          {t('network.agent.codeBody')}
+          <code
+            dir="ltr"
+            data-testid="agent-code"
+            className="mt-2 block break-all rounded bg-surface-muted p-2 text-xs"
+          >
+            {code}
+          </code>
+          <code dir="ltr" className="mt-2 block break-all text-xs">
+            hirz-agent enroll --server {window.location.origin} --code-file ./code.txt
+          </code>
+        </Alert>
+      )}
+      {q.data?.networks.map((n) => (
+        <NetworkCard key={n.id} n={n} guarded={guarded} onCode={(c) => setCode(c)} />
+      ))}
+      {q.data && <AddNetwork guarded={guarded} first={q.data.networks.length === 0} />}
+    </div>
+  );
+}
+
+function AddNetwork({
+  guarded,
+  first,
+}: {
+  guarded: (fn: () => Promise<void>) => Promise<void>;
+  first: boolean;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState('');
+  const [cidr, setCidr] = useState('192.168.1.0/24');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void guarded(async () => {
+      await api.post('/networks', { name, cidrs: cidr.split(/[\s,]+/).filter(Boolean) });
+      setName('');
+    });
+  };
+  return (
+    <Card className="space-y-3">
+      <CardTitle>{t(first ? 'network.add.firstTitle' : 'network.add.title')}</CardTitle>
+      <CardDescription>{t('network.add.intro')}</CardDescription>
+      <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
+        <Field label={t('network.add.name')}>
+          <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} required />
+        </Field>
+        <Field label={t('network.add.cidrs')} help={t('network.add.cidrsHelp')}>
+          <Input value={cidr} onChange={(e) => setCidr(e.target.value)} dir="ltr" required />
+        </Field>
+        <div>
+          <Button type="submit" size="sm">
+            {t('network.add.submit')}
+          </Button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+function NetworkCard({
+  n,
+  guarded,
+  onCode,
+}: {
+  n: Network;
+  guarded: (fn: () => Promise<void>) => Promise<void>;
+  onCode: (code: string) => void;
+}) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const [agentName, setAgentName] = useState('');
+  const unknown = n.devices.filter((d) => d.trusted !== true).length;
+  return (
+    <Card className="space-y-4" data-network={n.name}>
+      <div className="flex flex-wrap items-start gap-2">
+        <Wifi aria-hidden className="mt-1 size-5 text-brand-700 dark:text-brand-500" />
+        <div className="flex-1">
+          <CardTitle>{n.name}</CardTitle>
+          <CardDescription>
+            <span dir="ltr">{n.cidrs.join(', ')}</span>
+            {' · '}
+            {t(n.ownerType === 'household' ? 'network.ownerHousehold' : 'network.ownerUser')}
+          </CardDescription>
+        </div>
+        {n.canManage && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={t('network.remove', { name: n.name })}
+            onClick={() => void guarded(() => api.del(`/networks/${n.id}`))}
+          >
+            <Trash2 aria-hidden className="size-4" />
+          </Button>
+        )}
+      </div>
+
+      {!n.consentAt ? (
+        <div className="space-y-2 rounded-xl border border-warn/40 p-3 text-sm" data-testid="consent">
+          <p className="font-medium">{t('network.consent.title')}</p>
+          <p>{t('network.consent.body', { cidrs: n.cidrs.join(', ') })}</p>
+          {n.canManage ? (
+            <Button
+              size="sm"
+              onClick={() => void guarded(() => api.post(`/networks/${n.id}/consent`, { confirm: true }))}
+            >
+              {t('network.consent.confirm')}
+            </Button>
+          ) : (
+            <p className="text-fg-muted">{t('network.consent.askAdmin')}</p>
+          )}
+        </div>
+      ) : (
+        <p className="text-xs text-fg-muted">
+          {t('network.consent.given', { when: fmt.dateTime(n.consentAt) })}
+        </p>
+      )}
+
+      <section className="space-y-2" aria-label={t('network.agent.title')}>
+        <h3 className="font-medium">{t('network.agent.title')}</h3>
+        {n.agents.length === 0 && <p className="text-sm text-fg-muted">{t('network.agent.none')}</p>}
+        <ul className="space-y-1 text-sm">
+          {n.agents.map((a) => (
+            <li key={a.id} className="flex flex-wrap items-center gap-2" data-agent={a.name}>
+              <Router aria-hidden className="size-4 text-fg-muted" />
+              <span className="font-medium">{a.name}</span>
+              <span className={a.offline ? 'text-warn' : 'text-fg-muted'}>
+                {!a.enrolled
+                  ? t('network.agent.waiting')
+                  : a.offline
+                    ? t('network.agent.offline')
+                    : a.lastReportAt
+                      ? t('network.agent.lastReport', { when: fmt.dateTime(a.lastReportAt) })
+                      : t('network.agent.enrolled')}
+              </span>
+              {a.version && (
+                <span className="text-xs text-fg-muted" dir="ltr">
+                  {a.version} · {a.platform}
+                </span>
+              )}
+              {n.canManage && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="ms-auto"
+                  onClick={() => void guarded(() => api.del(`/networks/${n.id}/agents/${a.id}`))}
+                >
+                  {t('network.agent.revoke')}
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+        {n.canManage && (
+          <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void guarded(async () => {
+                const r = await api.post<{ enrollCode: string }>(`/networks/${n.id}/agents`, {
+                  name: agentName,
+                });
+                onCode(r.enrollCode);
+                setAgentName('');
+              });
+            }}
+          >
+            <div className="min-w-48 flex-1">
+              <Field label={t('network.agent.name')}>
+                <Input
+                  value={agentName}
+                  onChange={(e) => setAgentName(e.target.value)}
+                  maxLength={80}
+                  required
+                />
+              </Field>
+            </div>
+            <Button type="submit" size="sm" variant="secondary">
+              {t('network.agent.add')}
+            </Button>
+          </form>
+        )}
+      </section>
+
+      {n.devices.length > 0 && (
+        <section className="space-y-2" aria-label={t('network.devices.title')}>
+          <h3 className="font-medium">
+            {t('network.devices.title')}{' '}
+            <span className="text-sm font-normal text-fg-muted">
+              {t('network.devices.summary', { count: n.devices.length, unknown })}
+            </span>
+          </h3>
+          <ul className="divide-y divide-border">
+            {n.devices.map((d) => (
+              <DeviceRow
+                key={d.id}
+                d={d}
+                canManage={n.canManage}
+                onTrust={(trusted) =>
+                  void guarded(() => api.patch(`/networks/${n.id}/devices/${d.id}`, { trusted }))
+                }
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+    </Card>
+  );
+}
+
+function DeviceRow({
+  d,
+  canManage,
+  onTrust,
+}: {
+  d: NetDevice;
+  canManage: boolean;
+  onTrust: (trusted: boolean | null) => void;
+}) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  return (
+    <li className="space-y-1 py-2 text-sm" data-device={d.ip}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium" dir="ltr">
+          {d.hostname ?? d.ip}
+        </span>
+        <span className="text-xs text-fg-muted" dir="ltr">
+          {[d.hostname ? d.ip : null, d.mac, d.vendor].filter(Boolean).join(' · ')}
+        </span>
+        <span
+          className={`rounded-full border px-2 py-0.5 text-xs ${d.trusted === true ? 'border-ok/50 text-ok' : d.trusted === false ? 'border-danger/50 text-danger' : 'border-warn/50 text-warn'}`}
+        >
+          {t(
+            d.trusted === true
+              ? 'network.devices.trusted'
+              : d.trusted === false
+                ? 'network.devices.untrusted'
+                : 'network.devices.unreviewed',
+          )}
+        </span>
+        {canManage && (
+          <span className="ms-auto flex gap-1">
+            {d.trusted !== true && (
+              <Button size="sm" variant="secondary" onClick={() => onTrust(true)}>
+                {t('network.devices.markTrusted')}
+              </Button>
+            )}
+            {d.trusted !== false && (
+              <Button size="sm" variant="ghost" onClick={() => onTrust(false)}>
+                {t('network.devices.markUntrusted')}
+              </Button>
+            )}
+          </span>
+        )}
+      </div>
+      <p className="text-xs text-fg-muted">
+        {t('network.devices.seen', { first: fmt.date(d.firstSeen), last: fmt.dateTime(d.lastSeen) })}
+        {d.openPorts.length > 0 && (
+          <>
+            {' · '}
+            {t('network.devices.ports')} <span dir="ltr">{d.openPorts.join(', ')}</span>
+          </>
+        )}
+      </p>
+      {d.riskyPorts.length > 0 && (
+        <p className="flex gap-1 text-xs text-danger">
+          <ShieldAlert aria-hidden className="size-4 shrink-0" />
+          {t('network.devices.risky', {
+            services: d.riskyPorts.map((p) => `${RISKY_PORTS[p] ?? p} (${p})`).join(', '),
+          })}
+        </p>
+      )}
+    </li>
+  );
+}

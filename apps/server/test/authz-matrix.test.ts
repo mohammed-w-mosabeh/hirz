@@ -25,6 +25,13 @@ const DENY: Record<Policy, Partial<Record<Role, string>>> = {
   session: { anon: 'unauthenticated' },
   user: { anon: 'unauthenticated', setup: 'setup_required' },
   admin: { anon: 'unauthenticated', setup: 'setup_required', user: 'forbidden' },
+  // Agent routes accept only agent tokens (ADR 0024): every session role is refused.
+  agent: {
+    anon: 'unauthenticated',
+    setup: 'unauthenticated',
+    user: 'unauthenticated',
+    admin: 'unauthenticated',
+  },
 };
 
 /** Extra, stricter checks done inside handlers (on top of the route policy). */
@@ -104,7 +111,8 @@ afterAll(async () => {
 describe('authz matrix', () => {
   it('every API route declares a policy', () => {
     expect(mainH.app.hirzRoutes.length).toBeGreaterThanOrEqual(18);
-    for (const r of mainH.app.hirzRoutes) expect(['public', 'session', 'user', 'admin']).toContain(r.policy);
+    for (const r of mainH.app.hirzRoutes)
+      expect(['public', 'session', 'user', 'admin', 'agent']).toContain(r.policy);
   });
 
   it('a route without a policy cannot be registered', async () => {

@@ -238,6 +238,35 @@ describe('infostealer rule (ADR 0023)', () => {
   });
 });
 
+describe('home network rules (ADR 0024)', () => {
+  it('unreviewed/untrusted devices, risky ports and offline agents; capacity only with a network', () => {
+    const f = facts({
+      network: {
+        networks: 1,
+        devices: [
+          { id: 'ndv_a', label: '192.168.1.1', trusted: null, riskyPorts: [] },
+          { id: 'ndv_b', label: '192.168.1.2', trusted: true, riskyPorts: [23, 445] },
+          { id: 'ndv_c', label: '192.168.1.3', trusted: false, riskyPorts: [] },
+          { id: 'ndv_d', label: '192.168.1.4', trusted: true, riskyPorts: [] },
+        ],
+        agentsOffline: [{ id: 'agt_x', label: 'Pi' }],
+      },
+    });
+    expect(kinds(f)).toEqual([
+      'net_agent_offline:agt_x',
+      'net_device_unknown:ndv_a',
+      'net_device_unknown:ndv_c',
+      'net_risky_port:ndv_b',
+    ]);
+    expect(deriveFindings(f).find((x) => x.kind === 'net_risky_port')!.details).toEqual({
+      label: '192.168.1.2',
+      ports: '23,445',
+    });
+    expect(pillarCaps(f).network).toBe((3 + 4) * 2);
+    expect(pillarCaps(facts({ network: { networks: 0, devices: [], agentsOffline: [] } })).network).toBe(0);
+  });
+});
+
 describe('checklist rule', () => {
   const items = [
     { key: 'a', weight: 3, applicable: true, state: 'todo' as const },

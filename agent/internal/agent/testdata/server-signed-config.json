@@ -1,0 +1,5 @@
+{
+  "signingKey": "_tn9_6uweMrfZ_g-1mKad5Rb-IrY3M9W-bCPEVcPDPU",
+  "payload": "{\"agentId\":\"agt_fixture\",\"networkId\":\"net_fixture\",\"cidrs\":[\"192.168.77.0/24\"],\"ports\":[22,80,443],\"scanIntervalMinutes\":60,\"issuedAt\":1764460800000,\"expiresAt\":4102444800000}",
+  "sig": "NOvgSE19jfts5KzFDwRPTxjvsrrhDNv3i7pq636hwj0NWc9KMv7bK3A3jqsUXzzPc3gt_q0hqEw2wsKnjqSCAQ"
+}

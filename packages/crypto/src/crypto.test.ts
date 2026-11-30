@@ -200,3 +200,20 @@ describe('utilities', () => {
     expect(b.every((x) => x === 0)).toBe(true);
   });
 });
+
+describe('agent config signing (ADR 0024)', () => {
+  it('derives a stable key pair from the master key and verifies only untampered messages', async () => {
+    const { agentSigningKeyPair, signDetached, verifyDetached } = await import('./signing.ts');
+    const master = new Uint8Array(32).fill(7);
+    const a = await agentSigningKeyPair(master);
+    const b = await agentSigningKeyPair(master);
+    expect(a.publicKey).toEqual(b.publicKey);
+    expect(a.publicKey).toHaveLength(32);
+    expect((await agentSigningKeyPair(new Uint8Array(32).fill(8))).publicKey).not.toEqual(a.publicKey);
+    const sig = await signDetached(a.secretKey, '{"cidrs":["192.168.1.0/24"]}');
+    expect(sig).toHaveLength(64);
+    expect(await verifyDetached(a.publicKey, '{"cidrs":["192.168.1.0/24"]}', sig)).toBe(true);
+    expect(await verifyDetached(a.publicKey, '{"cidrs":["0.0.0.0/0"]}', sig)).toBe(false);
+    expect(await verifyDetached(a.publicKey, 'x', new Uint8Array(3))).toBe(false);
+  });
+});

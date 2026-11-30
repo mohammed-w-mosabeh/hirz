@@ -42,6 +42,8 @@ import { InfostealerRepo } from './repos/infostealer.ts';
 import { InfostealerService } from './breaches/infostealer.ts';
 import { DomainSearchService } from './breaches/domains.ts';
 import { HibpDomainsRepo } from './repos/hibp-domains.ts';
+import { NetworkRepo } from './repos/network.ts';
+import { NetworkService } from './network/service.ts';
 import { DrillService } from './drills/service.ts';
 import { BreachesRepo } from './repos/breaches.ts';
 import { FindingsRepo } from './repos/findings.ts';
@@ -79,6 +81,8 @@ export interface AppContext {
   infostealer: InfostealerService;
   hibpDomains: HibpDomainsRepo;
   domainSearch: DomainSearchService;
+  network: NetworkRepo;
+  networkService: NetworkService;
   drillService: DrillService;
   accountService: AccountService;
   datasetSync: DatasetSync;
@@ -190,6 +194,8 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       infostealer: undefined as unknown as InfostealerService,
       hibpDomains: new HibpDomainsRepo(h, keys.settings),
       domainSearch: undefined as unknown as DomainSearchService,
+      network: new NetworkRepo(h),
+      networkService: undefined as unknown as NetworkService,
       drillService: undefined as unknown as DrillService,
       // Assigned below with the breach service.
       accountService: undefined as unknown as AccountService,
@@ -276,6 +282,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       householdReuse: (userId) => ctx.householdService.reuseCounts(userId),
       drills: (user, now) => ctx.drillService.facts(user, now),
       stealerHits: (userId) => ctx.infostealerHits.forUser(userId),
+      network: (userId, now) => ctx.networkService.facts(userId, now),
       stealerHitOwnedBy: async (userId, id) => {
         const hit = await ctx.infostealerHits.ownedBy(userId, id);
         return hit && { set: (status, now) => ctx.infostealerHits.setStatus(hit, status, now) };
@@ -369,12 +376,23 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
           await ctx.notify.notify(id, 'domain_breach', {}, `${domain}:${pairs}:${Date.now()}`);
       },
     });
+    ctx.networkService = new NetworkService({
+      repo: ctx.network,
+      households: ctx.households,
+      masterKey: masterKey.key,
+      settingsKey: keys.settings,
+      bidxKey: keys.bidx,
+      notify: async (userIds, event, key) => {
+        for (const id of userIds) await ctx.notify.notify(id, event, {}, key);
+      },
+    });
     ctx.worker = new Worker({
       queue: jobs,
       handlers: {
         ...ctx.breachService.handlers,
         ...ctx.infostealer.handlers,
         ...ctx.domainSearch.handlers,
+        ...ctx.networkService.handlers,
         ...ctx.datasetSync.handlers,
         ...ctx.findingsService.handlers,
         ...ctx.drillService.handlers,
@@ -387,6 +405,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.breachService.schedules,
         ...ctx.infostealer.schedules,
         ...ctx.domainSearch.schedules,
+        ...ctx.networkService.schedules,
         ...ctx.datasetSync.schedules,
         ...ctx.findingsService.schedules,
         ...ctx.drillService.schedules,

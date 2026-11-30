@@ -84,6 +84,14 @@ export interface StealerHitFact {
   changedAt: number;
 }
 
+/** Home network facts for one user (ADR 0024): consented networks with a baseline. */
+export interface NetworkFact {
+  networks: number;
+  /** `label`: the device's LAN IP (stored plain anyway) for display. */
+  devices: readonly { id: string; label: string; trusted: boolean | null; riskyPorts: readonly number[] }[];
+  agentsOffline: readonly { id: string; label: string }[];
+}
+
 export interface Facts {
   now: number;
   /** Absent or `answered: false` → the Checklist pillar has no data yet. */
@@ -94,6 +102,7 @@ export interface Facts {
   monitoredIdentities: number;
   breachLinks: readonly BreachLinkFact[];
   stealerHits?: readonly StealerHitFact[];
+  network?: NetworkFact;
 }
 
 export interface DerivedFinding {
@@ -286,6 +295,35 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
     });
   }
 
+  // ---- Home network ----
+  for (const d of facts.network?.devices ?? []) {
+    const base = { tier: 'high' as const, subjectType: 'net_device' as const, subjectId: d.id, factsAt: 0 };
+    if (d.trusted !== true)
+      add({
+        ...base,
+        kind: 'net_device_unknown',
+        severity: KINDS.net_device_unknown.severity,
+        details: { label: d.label },
+      });
+    if (d.riskyPorts.length)
+      add({
+        ...base,
+        kind: 'net_risky_port',
+        severity: KINDS.net_risky_port.severity,
+        details: { label: d.label, ports: d.riskyPorts.join(',') },
+      });
+  }
+  for (const a of facts.network?.agentsOffline ?? [])
+    add({
+      kind: 'net_agent_offline',
+      severity: KINDS.net_agent_offline.severity,
+      tier: 'high',
+      subjectType: 'agent',
+      subjectId: a.id,
+      details: { label: a.label },
+      factsAt: 0,
+    });
+
   // ---- Checklist ----
   if (facts.checklist?.answered) {
     for (const item of facts.checklist.items) {
@@ -328,5 +366,8 @@ export function pillarCaps(
         .filter((i) => i.applicable && i.state !== 'na')
         .reduce((s, i) => s + i.weight / 3, 0)
     : 0;
-  return { passwords, twofa, critical, identity, checklist };
+  const network = facts.network?.networks
+    ? (facts.network.networks * 3 + facts.network.devices.length) * TIER_MULTIPLIER.high
+    : 0;
+  return { passwords, twofa, critical, identity, checklist, network };
 }

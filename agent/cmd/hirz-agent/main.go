@@ -1,0 +1,120 @@
+// Command hirz-agent scans a registered home network and reports to a Hirz server (ADR 0024).
+package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"runtime"
+	"strings"
+	"syscall"
+
+	"github.com/mohammed-w-mosabeh/hirz/agent/internal/agent"
+)
+
+const usage = `hirz-agent — Hirz home network agent
+
+  hirz-agent enroll --server <url> --code-file <file> [--allow-http]
+  hirz-agent run [--once] [--dry-run]
+  hirz-agent version
+
+The agent only scans the private address ranges an admin registered and consented to in Hirz,
+using instructions signed by the server. State: $HIRZ_AGENT_STATE or ~/.config/hirz-agent/agent.json.
+`
+
+func main() {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	os.Exit(run(ctx, os.Args[1:], os.Getenv, os.Stdout, os.Stderr))
+}
+
+func run(ctx context.Context, args []string, getenv func(string) string, out, errw io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprint(errw, usage)
+		return 1
+	}
+	path, err := agent.StatePath(getenv)
+	if err != nil {
+		fmt.Fprintln(errw, err)
+		return 1
+	}
+	switch args[0] {
+	case "version":
+		fmt.Fprintf(out, "hirz-agent %s %s/%s\n", agent.Version, runtime.GOOS, runtime.GOARCH)
+		return 0
+	case "enroll":
+		fs := flag.NewFlagSet("enroll", flag.ContinueOnError)
+		fs.SetOutput(errw)
+		server := fs.String("server", "", "Hirz server URL")
+		codeFile := fs.String("code-file", "", "file holding the enrolment code")
+		allowHTTP := fs.Bool("allow-http", false, "allow plain http (trusted LAN only)")
+		if err := fs.Parse(args[1:]); err != nil || *server == "" || *codeFile == "" {
+			fmt.Fprint(errw, usage)
+			return 1
+		}
+		srv, err := agent.CheckServer(*server, *allowHTTP)
+		if err != nil {
+			fmt.Fprintln(errw, err)
+			return 1
+		}
+		code, err := os.ReadFile(*codeFile)
+		if err != nil {
+			fmt.Fprintln(errw, "can't read the code file")
+			return 1
+		}
+		st, err := agent.Enroll(ctx, srv, strings.TrimSpace(string(code)), runtime.GOOS+"/"+runtime.GOARCH, nil)
+		if err != nil {
+			fmt.Fprintln(errw, err)
+			return 2
+		}
+		st.AllowHTTP = *allowHTTP
+		if err := agent.SaveState(path, st); err != nil {
+			fmt.Fprintln(errw, "can't save state:", err)
+			return 1
+		}
+		fmt.Fprintf(out, "Enrolled with %s. Delete the code file, then run `hirz-agent run`.\n", srv)
+		return 0
+	case "run":
+		fs := flag.NewFlagSet("run", flag.ContinueOnError)
+		fs.SetOutput(errw)
+		once := fs.Bool("once", false, "run one scan and exit")
+		dry := fs.Bool("dry-run", false, "print the report instead of sending it (implies --once)")
+		if err := fs.Parse(args[1:]); err != nil {
+			return 1
+		}
+		st, err := agent.LoadState(path)
+		if err != nil {
+			fmt.Fprintln(errw, err)
+			return 2
+		}
+		if _, err := agent.CheckServer(st.Server, st.AllowHTTP); err != nil {
+			fmt.Fprintln(errw, err)
+			return 1
+		}
+		r := &agent.Runner{
+			Client: &agent.Client{Server: st.Server, Token: st.Token},
+			State:  st,
+			Log:    errw,
+			DryRun: *dry,
+			Out:    out,
+		}
+		if *once || *dry {
+			if _, err := r.Once(ctx); err != nil {
+				fmt.Fprintln(errw, err)
+				return 3
+			}
+			return 0
+		}
+		if err := r.Loop(ctx, agent.Sleep); err != nil && ctx.Err() == nil {
+			fmt.Fprintln(errw, err)
+			return 3
+		}
+		return 0
+	default:
+		fmt.Fprint(errw, usage)
+		return 1
+	}
+}

@@ -1,0 +1,175 @@
+# 0024 — Home network: networks, the Hirz agent, LAN discovery
+
+- **Status:** accepted
+- **Date:** 2026-11-30
+
+## Context
+
+PLAN §2.6 (P2) and Phase 2 list the **Hirz Agent**, a Go binary or container with host networking. It
+should:
+
+- discover LAN devices (ARP, mDNS, SSDP), with vendor (OUI), hostname and open ports (top ~100 TCP);
+- alert on new devices, and let users mark devices trusted or untrusted;
+- check the router (UPnP, WPS, DNS, default-credential risk from a vendor/model list, no login attempts)
+  and Wi-Fi security;
+- show UPnP port mappings;
+- alert when an agent goes offline.
+
+Phase 2 is done when "a new LAN device … alerts".
+
+Security rules in PLAN §5:
+
+- Scans run only against CIDRs a household admin registered, behind a consent screen, and the agent
+  refuses anything else.
+- Each agent has its own token, hashed at rest.
+- The server signs the agent's instructions.
+- The agent enforces the registered CIDRs locally as well.
+- The container adds only `NET_RAW` / `NET_ADMIN` if needed.
+
+PLAN §9 sketches `networks`, `agents` and `net_devices`.
+
+This ADR covers step **2.6a**: networks, enrolment, signed configuration, discovery by TCP sweep, the ARP
+table and reverse DNS, port scans, new-device and offline alerts, and the Network page. Step **2.6b**
+adds mDNS/SSDP, UPnP IGD port mappings, router and Wi-Fi checks, and OUI vendors after a licence
+check. It amends this ADR.
+
+## Decision
+
+### Who owns a network
+
+A network belongs to a **household** when its creator is in one, otherwise to the **user**
+(`owner_type`, `owner_id`, as findings already do).
+
+- **Managing it** (create, edit, consent, agents, trust marks, delete): the owning user, or that
+  household's admins. Every change needs a recent re-auth.
+- **Seeing it:** the owner, or any member of the household.
+
+Network findings are derived per user from the networks they can see, so each member's score reflects
+their home network.
+
+### Networks and consent
+
+`networks`: `id`, `owner_type`, `owner_id`, `name`, `cidrs` (JSON), `consent_at`, `consent_by`,
+`created_at`.
+
+CIDRs must be **private**: IPv4 10/8, 172.16/12, 192.168/16 or 100.64/10, or IPv6 fc00::/7. Each IPv4
+prefix must be /20 or smaller (at most 4,096 addresses), with at most 4 CIDRs per network. Public
+targets are refused. External exposure is a later, separate feature (PLAN §2.6 "check from outside").
+
+A network does nothing until an admin **consents**. The consent text is shown in the UI and records who
+consented and when. Editing the CIDRs clears consent.
+
+### Agents and enrolment
+
+`agents`: `id`, `owner_type`, `owner_id`, `name`, `network_id` (an agent scans one network),
+`enroll_hash`, `enroll_expires_at`, `token_hash`, `version`, `platform`, `last_seen_at`,
+`last_report_at`, `offline_notified_at`, `created_at`.
+
+1. A manager creates an agent (re-auth) and receives a one-time **enrolment code**
+   `hirz_agt_enroll_<32 bytes>`. It is shown once, expires after 30 minutes, and only its SHA-256 is
+   stored.
+2. `hirz-agent enroll --server URL --code-file FILE` sends it to `POST /api/agent/v1/enroll` (public,
+   rate-limited, no Origin needed). The response holds the **agent token** `hirz_agt_<32 bytes>`
+   (SHA-256 stored) and the server's **config-signing public key**.
+3. The agent writes `{server, agentId, token, signingKey}` to its state file with mode `0600`.
+
+**Agent auth.** A new route policy `agent`. These routes accept only `Authorization: Bearer
+hirz_agt_…` and refuse sessions and CLI tokens. An agent token is refused on every other route. The
+Origin check lets bearer `hirz_agt_` requests and the enrol route through without an Origin, as it does
+for the CLI (ADR 0020). Revoking an agent deletes its token at once.
+
+### Signed configuration
+
+The server derives an Ed25519 key pair from the master key, `HKDF(master, "hirz-agent-sign-v1")` as the
+seed, via libsodium.
+
+`GET /api/agent/v1/config` returns `{ payload, sig }`.
+
+- `payload` is a JSON string:
+  `{ agentId, networkId, cidrs, ports, scanIntervalMinutes, issuedAt, expiresAt }`.
+- The agent:
+  - verifies `sig` with the key pinned at enrolment;
+  - checks `agentId` and that `expiresAt` hasn't passed (it lasts 24 h);
+  - re-checks every CIDR against the same private-range and size rules;
+  - only then scans.
+- Without consent the payload has no CIDRs and the agent idles.
+
+A man-in-the-middle on a plain-HTTP LAN install, or a buggy proxy, therefore can't widen the scan.
+
+### Discovery (no raw sockets)
+
+The agent is Go 1.23+ with stdlib only: no libpcap, no `NET_RAW`. For each address in the CIDRs:
+
+1. **TCP connect probes** to a few common ports with a short timeout. Any answer, including a refused
+   connection, marks the host alive. On Linux the probe also fills the kernel ARP cache.
+2. **ARP cache:** on Linux the agent reads `/proc/net/arp` for MACs. On other platforms it reports no
+   MAC.
+3. **Reverse DNS:** `net.LookupAddr`, capped at 200 characters.
+4. **Port scan:** a fixed **top-100 TCP** list, chosen by the server and signed (above). Connect scan,
+   500 ms timeout, at most 64 concurrent connections, and at most 256 hosts in flight.
+
+`POST /api/agent/v1/report` sends `{ networkId, startedAt, finishedAt, devices: [{ ip, mac?, hostname?,
+openPorts }] }`, at most 4,096 devices. The server **re-checks that every IP is inside the network's
+CIDRs** and drops any that aren't.
+
+### Devices
+
+`net_devices`: `id`, `network_id` (cascade), `key_bidx`, `mac_enc`, `ip`, `hostname_enc`, `vendor`,
+`open_ports` (JSON), `trusted` (`null` = not reviewed, `true`, `false`), `first_seen`, `last_seen`,
+`last_ip_change`.
+
+- Devices are matched by **MAC** if known, else by IP: `key_bidx = blindIndex(bidx, "net.device:<network
+id>", mac|ip)`.
+- The MAC and hostname are encrypted with the settings key, AAD per row. They identify a household's
+  devices, but the network may be shared by a household, so they can't sit under one user's DEK.
+- The IP is stored plain: it is a private LAN address, needed for display and for the server's CIDR
+  check.
+
+A device seen for the first time on a network that already has a baseline triggers a **`new_device`
+notification** to every user who can see the network.
+
+- The message says only "a new device joined <network name>", never the MAC or hostname.
+- The first report from a network is the baseline and alerts nobody.
+- Marking a device trusted or untrusted needs manager rights.
+
+### Findings (network pillar)
+
+| Kind                 | When                                                                                                                                                               | Severity |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| `net_device_unknown` | a device not yet reviewed (`trusted = null`) or marked untrusted and still present                                                                                 | 0.2      |
+| `net_risky_port`     | a device has a risky service open: telnet 23, FTP 21, SMB 445, RDP 3389, VNC 5900, NetBIOS 139, MySQL/Postgres/Redis/Mongo (3306/5432/6379/27017), Docker API 2375 | 0.6      |
+| `net_agent_offline`  | the network's agent hasn't reported for 24 h                                                                                                                       | 0.3      |
+
+Subjects are `net_device` and `agent`. All three use tier `high`. Network pillar capacity is 3 per
+consented network plus 1 per known device. A network with no reports yet gives no data, so it doesn't
+change anyone's score.
+
+### Offline alerts
+
+The hourly `agent-offline` job looks for agents of consented networks silent for more than 24 hours. It
+notifies the users who can see the network once per offline episode (`offline_notified_at`), and the
+flag clears on the next report.
+
+### Packaging
+
+- `agent/` is its own Go module (`go.mod`, no third-party modules), with tests using `httptest` and
+  coverage ≥ 70% (PLAN §14).
+- `agent/Dockerfile` is a static `CGO_ENABLED=0` build on distroless `static:nonroot`. Run it with
+  `network_mode: host`. It needs no capabilities.
+- CI gets a Go job (vet, test, coverage).
+- `docs/agent.md` covers install, the systemd unit and compose.
+
+## Consequences
+
+- Without raw sockets, hosts that drop every probed port and never answered ARP are missed. mDNS and
+  SSDP in 2.6b widen discovery, and an ARP scan with `NET_RAW` can come later as an opt-in.
+- MACs aren't known when the agent isn't on Linux, or the target is behind a router. Those devices are
+  keyed by IP, so an IP change looks like a new device.
+- The signing key is tied to the master key. Rotating the master key means re-enrolling agents.
+
+## Alternatives considered
+
+- **mTLS for agents:** stronger channel binding, but certificate issuance and rotation are a lot of
+  machinery. The signed config plus a hashed bearer token meets the PLAN §5 bar, and mTLS stays possible.
+- **gopacket / libpcap ARP scanning:** a C dependency and `NET_RAW`. Deferred.
+- **Per-user networks only:** households share one LAN, so network ownership follows the household.

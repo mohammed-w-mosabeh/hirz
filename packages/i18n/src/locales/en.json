@@ -461,7 +461,8 @@
       "infostealer-check": "Infostealer check",
       "hibp-domains-sync": "HIBP verified domains sync",
       "hibp-domain-check": "HIBP domain search",
-      "drill-scheduler": "Recovery drill scheduling"
+      "drill-scheduler": "Recovery drill scheduling",
+      "agent-offline": "Agent offline check"
     },
     "syncDatasets": "Sync 2FA and passkey data now"
   },
@@ -907,6 +908,24 @@
         "why": "If either account leaks, attackers will try that password on everyone in the household. Hirz can't tell you who — only that it matches.",
         "fix": "Give this account its own password from your password manager, and talk with your household about not sharing passwords.",
         "short": "Password shared in the household"
+      },
+      "net_device_unknown": {
+        "title": "{name}: device not reviewed",
+        "why": "An unknown device on your network can be a neighbour on your Wi-Fi, a forgotten gadget, or an intruder.",
+        "fix": "On the Network page, mark it as yours if you recognise it. If not, change the Wi-Fi password and check the router’s client list.",
+        "short": "Unreviewed device"
+      },
+      "net_risky_port": {
+        "title": "{name}: risky service open",
+        "why": "Services like Telnet, SMB, RDP, VNC or open databases are common ways in for malware moving across a home network.",
+        "fix": "Turn the service off on that device, or restrict it with a firewall to the devices that need it.",
+        "short": "Risky port open"
+      },
+      "net_agent_offline": {
+        "title": "{name}: network agent offline",
+        "why": "Without the agent, new devices and open ports on your network go unnoticed.",
+        "fix": "Check that the computer running the Hirz agent is on and connected, and restart the agent.",
+        "short": "Agent offline"
       }
     }
   },
@@ -1210,6 +1229,16 @@
       "title": "Hirz: new breaches on your domains",
       "titleFull": "Hirz: new breaches on your domains",
       "body": "Domain search found new breached addresses. Open Hirz (administration) for details."
+    },
+    "new_device": {
+      "title": "Hirz: a new device joined your network",
+      "titleFull": "Hirz: a new device joined your network",
+      "body": "Open Hirz to check whether you recognise it."
+    },
+    "agent_offline": {
+      "title": "Hirz: your network agent is offline",
+      "titleFull": "Hirz: your network agent is offline",
+      "body": "It hasn’t reported for over 24 hours. Check the computer it runs on."
     },
     "test": {
       "title": "Hirz: test notification",
@@ -1537,5 +1566,53 @@
     "breaches": "Breaches",
     "stealerTitle": "Addresses in infostealer logs (sites whose logins were captured)",
     "howTo": "How to verify a domain:"
+  },
+  "network": {
+    "title": "Home network",
+    "intro": "Devices on your network, the services they expose, and alerts when something new joins. A small Hirz agent on a computer at home does the scanning; the server never reaches into your LAN.",
+    "ownerHousehold": "shared with your household",
+    "ownerUser": "yours",
+    "remove": "Remove {name}",
+    "add": {
+      "firstTitle": "Add your home network",
+      "title": "Add another network",
+      "intro": "Name it and enter its address range. Only private ranges up to 4,096 addresses are allowed.",
+      "name": "Name",
+      "cidrs": "Address range (CIDR)",
+      "cidrsHelp": "For example 192.168.1.0/24. Separate several with commas.",
+      "submit": "Add network"
+    },
+    "consent": {
+      "title": "Allow scanning?",
+      "body": "The Hirz agent will probe the addresses in {cidrs} for devices and the top 100 TCP ports. Only do this on a network you own or manage; scanning other people’s networks may be illegal.",
+      "confirm": "I own or manage this network: allow scanning",
+      "askAdmin": "A household admin needs to allow scanning first.",
+      "given": "Scanning allowed {when}."
+    },
+    "agent": {
+      "title": "Agents",
+      "none": "No agent yet. Add one, then run it on an always-on computer at home (see docs/agent.md).",
+      "name": "Agent name",
+      "add": "Add agent",
+      "waiting": "waiting for enrolment",
+      "enrolled": "enrolled, no scan yet",
+      "offline": "offline: no report for over 24 hours",
+      "lastReport": "last scan {when}",
+      "revoke": "Revoke",
+      "codeTitle": "Enrolment code (shown once, valid for 30 minutes)",
+      "codeBody": "Save it to a file on the agent’s computer and run the command below, then delete the file."
+    },
+    "devices": {
+      "title": "Devices",
+      "summary": "{count, plural, one {# device} other {# devices}}, {unknown, plural, =0 {all reviewed} one {# to review} other {# to review}}",
+      "trusted": "Trusted",
+      "untrusted": "Untrusted",
+      "unreviewed": "Not reviewed",
+      "markTrusted": "I know this device",
+      "markUntrusted": "Not mine",
+      "seen": "First seen {first} · last seen {last}",
+      "ports": "Open ports:",
+      "risky": "Risky services open: {services}. Close them or limit who can reach them."
+    }
   }
 }

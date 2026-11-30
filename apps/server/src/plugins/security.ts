@@ -51,7 +51,13 @@ export function registerSecurity(app: FastifyInstance, config: HirzConfig): void
     // browsers can't attach an Authorization header cross-origin without a CORS preflight we never allow.
     if (origin === undefined && req.headers.cookie === undefined) {
       const auth = req.headers.authorization;
-      if (auth?.startsWith('Bearer hirz_dev_') || req.url === '/api/v1/cli/enroll') return;
+      if (
+        auth?.startsWith('Bearer hirz_dev_') ||
+        auth?.startsWith('Bearer hirz_agt_') ||
+        req.url === '/api/v1/cli/enroll' ||
+        req.url === '/api/agent/v1/enroll'
+      )
+        return;
     }
     if (origin !== config.origin) throw new HirzError('origin_invalid');
   });

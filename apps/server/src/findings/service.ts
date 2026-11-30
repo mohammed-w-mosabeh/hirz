@@ -1,5 +1,12 @@
 import { newId } from '@hirz/db';
-import { deriveFindings, findingKey, pillarCaps, type DerivedFinding, type Facts } from '@hirz/findings';
+import {
+  deriveFindings,
+  findingKey,
+  pillarCaps,
+  type DerivedFinding,
+  type Facts,
+  type NetworkFact,
+} from '@hirz/findings';
 import { explain, KINDS, score, type Candidate, type ScoringInput } from '@hirz/scoring';
 import type { Account, Checklist, Finding, FindingKind, Score, Tier } from '@hirz/shared';
 import { carrierLocked, type AccountService } from '../accounts/service.ts';
@@ -40,6 +47,8 @@ export interface FindingsServiceDeps {
     userId: string,
     id: string,
   ) => Promise<{ set(status: 'open' | 'resolved', now: number): Promise<void> } | undefined>;
+  /** Home network facts (ADR 0024). */
+  network?: (userId: string, now: number) => Promise<NetworkFact>;
   /** Infostealer hits (ADR 0023). */
   stealerHits?: (userId: string) => Promise<
     {
@@ -87,6 +96,7 @@ export class FindingsService {
   private async gather(user: User, now: number) {
     const drills = (await this.d.drills?.(user, now)) ?? new Map();
     const hits = (await this.d.stealerHits?.(user.id)) ?? [];
+    const network = await this.d.network?.(user.id, now);
     const { accounts } = await this.d.accounts.list(user, { withPrivate: false });
     const { merged } = await this.d.vault.mergedEntries(user.id);
     const identities = await this.d.identities.forUser(user.id);
@@ -141,6 +151,7 @@ export class FindingsService {
           state: i.state,
         })),
       },
+      network,
       // A status change also counts as a change (a reopened hit reopens a user-resolved finding).
       stealerHits: hits.map((h) => ({
         id: h.id,
@@ -362,7 +373,11 @@ export class FindingsService {
         subject: {
           type: r.subjectType as Finding['subject']['type'],
           id: r.subjectId,
-          label: acc?.label ?? breach?.title ?? null,
+          // Network findings carry a display label (LAN IP, agent name) in their details (ADR 0024).
+          label:
+            acc?.label ??
+            breach?.title ??
+            (typeof r.detailsJson.label === 'string' ? r.detailsJson.label : null),
           domain: acc?.domain ?? breach?.domain ?? null,
           accountId: acc ? acc.id : null,
         },

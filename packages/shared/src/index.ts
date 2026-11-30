@@ -13,3 +13,4 @@ export * from './households.ts';
 export * from './cli.ts';
 export * from './security-keys.ts';
 export * from './drills.ts';
+export * from './network.ts';

@@ -1,0 +1,108 @@
+# Hirz agent (home network)
+
+The agent is a small Go program that runs on an always-on computer **inside** your home network (a
+Raspberry Pi, a NAS, a home server). It finds devices and open ports on the address ranges you
+registered in Hirz and reports them to your Hirz server. The server never reaches into your LAN. See
+ADR 0024 for the design.
+
+## What it does and doesn't do
+
+- It scans **only** the private ranges an admin registered **and consented to** on the Network page
+  (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7; at most 4,096 addresses per range).
+- Its instructions are **signed** by your server. The agent checks the signature, the expiry and the
+  ranges again before scanning, so a tampered or replayed config can't widen the scan.
+- Discovery uses normal TCP connections (no raw sockets, no root, no capabilities): a short probe of a
+  few common ports, then the top 100 TCP ports on hosts that answered. On Linux it also reads the ARP
+  cache for MAC addresses, and it asks your DNS for hostnames.
+- It never logs in to anything and never sends traffic outside the registered ranges except to your
+  Hirz server.
+
+## 1. Register the network
+
+Network → **Add your home network** → name and range (e.g. `192.168.1.0/24`) → **Allow scanning**.
+Then **Add agent** and copy the one-time enrolment code (valid 30 minutes).
+
+## 2a. Run with Docker (recommended)
+
+```yaml
+# compose.agent.yml — host networking so the agent sees your LAN
+services:
+  hirz-agent:
+    build: ./agent
+    image: hirz-agent:local
+    network_mode: host
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - hirz-agent:/var/lib/hirz-agent
+volumes:
+  hirz-agent:
+```
+
+Enrol once (mount the code file read-only, then delete it):
+
+```bash
+echo 'hirz_agt_enroll_…' > code.txt
+docker compose -f compose.agent.yml run --rm -v "$PWD/code.txt:/code.txt:ro" hirz-agent \
+  enroll --server https://hirz.example.home --code-file /code.txt
+rm code.txt
+docker compose -f compose.agent.yml up -d
+```
+
+## 2b. Run the binary with systemd
+
+```bash
+cd agent && CGO_ENABLED=0 go build -trimpath -o hirz-agent ./cmd/hirz-agent
+sudo install -m 0755 hirz-agent /usr/local/bin/
+sudo useradd --system --home /var/lib/hirz-agent --create-home hirz-agent
+sudo -u hirz-agent HIRZ_AGENT_STATE=/var/lib/hirz-agent/agent.json \
+  hirz-agent enroll --server https://hirz.example.home --code-file ./code.txt && rm code.txt
+```
+
+`/etc/systemd/system/hirz-agent.service`:
+
+```ini
+[Unit]
+Description=Hirz home network agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=hirz-agent
+Environment=HIRZ_AGENT_STATE=/var/lib/hirz-agent/agent.json
+ExecStart=/usr/local/bin/hirz-agent run
+Restart=on-failure
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/hirz-agent
+CapabilityBoundingSet=
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload && sudo systemctl enable --now hirz-agent
+```
+
+## Commands
+
+- `hirz-agent enroll --server URL --code-file FILE [--allow-http]` — plain `http://` is refused
+  unless `--allow-http` (only on a LAN you trust; the config signature still protects the targets).
+- `hirz-agent run` — scan every hour (the server sets the interval); retries after 5 minutes on
+  errors; stops if the server revokes it.
+- `hirz-agent run --once` / `--dry-run` — one scan; `--dry-run` prints the report instead of sending it.
+- `hirz-agent version`.
+
+The state file (`$HIRZ_AGENT_STATE`, default `~/.config/hirz-agent/agent.json`, mode `0600`) holds the
+agent token and the server's signing key. Revoke the agent on the Network page if the computer is lost.
+
+## Alerts
+
+- **New device**: after the first scan (the baseline), any new device on the network notifies everyone
+  who can see the network. The alert names only the network.
+- **Agent offline**: no report for 24 hours notifies once until the agent reports again.

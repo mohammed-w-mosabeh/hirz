@@ -58,6 +58,10 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   // Malware captured logins on a device (ADR 0023): active session-theft risk.
   infostealer_hit: { pillar: 'identity', severity: 1.0, effortMinutes: 60 },
   service_breached: { pillar: 'identity', severity: 0.8, effortMinutes: 20 },
+  // Home network (ADR 0024).
+  net_device_unknown: { pillar: 'network', severity: 0.2, effortMinutes: 5 },
+  net_risky_port: { pillar: 'network', severity: 0.6, effortMinutes: 20 },
+  net_agent_offline: { pillar: 'network', severity: 0.3, effortMinutes: 10 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };

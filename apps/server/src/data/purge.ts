@@ -16,6 +16,8 @@ export async function purgeUserData(h: HirzDb, userId: string): Promise<void> {
     .where(and(eq(t.scoreSnapshots.ownerType, 'user'), eq(t.scoreSnapshots.ownerId, userId)));
   await h.db.delete(t.tasks).where(eq(t.tasks.userId, userId));
   await h.db.delete(t.checklistProgress).where(eq(t.checklistProgress.userId, userId));
+  // Only the user's own networks; household networks stay with the household (ADR 0024).
+  await h.db.delete(t.networks).where(and(eq(t.networks.ownerType, 'user'), eq(t.networks.ownerId, userId)));
   await h.db.delete(t.securityKeys).where(eq(t.securityKeys.userId, userId)); // enrollments cascade
   await h.db.delete(t.accounts).where(eq(t.accounts.userId, userId));
   await h.db.delete(t.vaultImports).where(eq(t.vaultImports.userId, userId)); // entries cascade

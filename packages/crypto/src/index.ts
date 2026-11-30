@@ -7,3 +7,4 @@ export * from './blind-index.ts';
 export * from './client-secret.ts';
 export * from './password-hash.ts';
 export * from './household.ts';
+export * from './signing.ts';

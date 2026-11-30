@@ -242,6 +242,67 @@ export const hibpDomainResults = sqliteTable('hibp_domain_results', {
   createdAt: ts('created_at').notNull(),
 });
 
+/** Home networks (ADR 0024). Owned by a household or a user; nothing is scanned before consent. */
+export const networks = sqliteTable(
+  'networks',
+  {
+    id: text('id').primaryKey(),
+    ownerType: text('owner_type', { enum: ['user', 'household'] }).notNull(),
+    ownerId: text('owner_id').notNull(),
+    name: text('name').notNull(),
+    cidrs: json<string[]>('cidrs').notNull(),
+    consentAt: ts('consent_at'),
+    consentBy: text('consent_by'),
+    baselineAt: ts('baseline_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('networks_owner_idx').on(t.ownerType, t.ownerId)],
+);
+
+/** Hirz agents (ADR 0024). Enrolment code and token are stored as SHA-256 only. */
+export const agents = sqliteTable(
+  'agents',
+  {
+    id: text('id').primaryKey(),
+    networkId: text('network_id')
+      .notNull()
+      .references(() => networks.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    enrollHash: text('enroll_hash').unique(),
+    enrollExpiresAt: ts('enroll_expires_at'),
+    tokenHash: text('token_hash').unique(),
+    version: text('version'),
+    platform: text('platform'),
+    lastSeenAt: ts('last_seen_at'),
+    lastReportAt: ts('last_report_at'),
+    offlineNotifiedAt: ts('offline_notified_at'),
+    createdBy: text('created_by').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('agents_network_idx').on(t.networkId)],
+);
+
+/** Devices seen on a network (ADR 0024). MAC and hostname under the settings key. */
+export const netDevices = sqliteTable(
+  'net_devices',
+  {
+    id: text('id').primaryKey(),
+    networkId: text('network_id')
+      .notNull()
+      .references(() => networks.id, { onDelete: 'cascade' }),
+    keyBidx: text('key_bidx').notNull(),
+    macEnc: bytes('mac_enc'),
+    ip: text('ip').notNull(),
+    hostnameEnc: bytes('hostname_enc'),
+    vendor: text('vendor'),
+    openPorts: json<number[]>('open_ports').notNull(),
+    trusted: bool('trusted'),
+    firstSeen: ts('first_seen').notNull(),
+    lastSeen: ts('last_seen').notNull(),
+  },
+  (t) => [uniqueIndex('net_devices_key_uq').on(t.networkId, t.keyBidx)],
+);
+
 /** Background jobs (ADR 0010). Payloads carry row ids only, never secrets or plaintext identifiers. */
 export const jobs = sqliteTable(
   'jobs',

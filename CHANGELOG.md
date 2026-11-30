@@ -7,6 +7,14 @@ versioning: SemVer.
 
 ### Added
 
+- Home network and the Hirz agent (ADR 0024, `docs/agent.md`): register private address ranges with an
+  explicit scanning consent, enrol a Go agent (stdlib only, no raw sockets or capabilities, static
+  distroless image) with a one-time code, and let it scan on server-signed instructions it verifies
+  and re-checks. Devices (ARP-cache MACs, reverse DNS, top-100 TCP ports) show on the new Network page
+  with trust marking. New-device and agent-offline alerts; findings `net_device_unknown`,
+  `net_risky_port`, `net_agent_offline` give the network pillar its first data. CI builds and tests the
+  agent (coverage ≥ 70%).
+
 - HIBP domain search (ADR 0023, `docs/hibp-domains.md`): Administration → Domain breaches lists breached
   addresses and stealer-log sites for the operator's verified HIBP domains, checked weekly. Results are
   encrypted with the settings key, admin-only and audited; new pairs alert admins without naming them.

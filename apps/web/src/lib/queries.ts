@@ -29,6 +29,7 @@ export const keys = {
   drills: ['drills'] as const,
   infostealer: ['infostealer-hits'] as const,
   hibpDomains: ['hibp-domains'] as const,
+  networks: ['networks'] as const,
   findings: ['findings'] as const,
   checklist: ['checklist'] as const,
   score: ['score'] as const,

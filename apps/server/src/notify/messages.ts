@@ -23,6 +23,8 @@ export const EVENT_SEVERITY: Record<NotifyEvent, Severity> = {
   identity_breach: 'warning',
   infostealer_hit: 'critical',
   domain_breach: 'warning',
+  new_device: 'warning',
+  agent_offline: 'warning',
   test: 'info',
 };
 export const EVENT_PATH: Record<NotifyEvent, string> = {
@@ -30,6 +32,8 @@ export const EVENT_PATH: Record<NotifyEvent, string> = {
   identity_breach: '/identities',
   infostealer_hit: '/identities',
   domain_breach: '/admin/hibp-domains',
+  new_device: '/network',
+  agent_offline: '/network',
   test: '/settings/notifications',
 };
 const RANK: Record<Severity, number> = { info: 0, warning: 1, critical: 2 };
