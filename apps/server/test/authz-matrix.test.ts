@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import type { LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateKey, wrapKey } from '@hirz/crypto';
 import { newId } from '@hirz/db';
@@ -29,10 +31,13 @@ const DENY: Record<Policy, Partial<Record<Role, string>>> = {
 const HANDLER_DENY: Record<string, Partial<Record<Role, string>>> = {
   'GET /api/v1/setup/master-key': { user: 'forbidden' },
   'POST /api/v1/setup/confirm-key-backup': { user: 'forbidden' },
+  // The CLI endpoint wants a device token, not a browser session (ADR 0020).
+  'GET /api/v1/cli/me': { user: 'forbidden', admin: 'forbidden' },
 };
 
 let setupH: Harness;
 let mainH: Harness;
+let deviceReq: (method: string, url: string, body?: unknown) => Promise<LightMyRequestResponse>;
 const clients = {} as Record<Role, Client>;
 
 beforeAll(async () => {
@@ -68,6 +73,28 @@ beforeAll(async () => {
   clients.user = mainH.client();
   clients.user.cookies.set('hirz_sid', sid);
   clients.user.csrf = row.csrfToken;
+  // A CLI device of the same non-admin user (ADR 0020).
+  const deviceToken = `hirz_dev_${'d'.repeat(43)}`;
+  await mainH.ctx.cliDevices.insert({
+    id: 'cli_matrix',
+    userId: id,
+    name: 'matrix',
+    enrollHash: null,
+    enrollExpiresAt: null,
+    tokenHash: createHash('sha256').update(deviceToken).digest('hex'),
+    createdAt: Date.now(),
+    enrolledAt: Date.now(),
+    lastSeenAt: null,
+  });
+  deviceReq = (method, url, body) =>
+    mainH.app.inject({
+      method: method as 'GET',
+      url,
+      // Its own address: per-IP rate limits run before auth and the matrix already hit them.
+      remoteAddress: '10.9.9.9',
+      headers: { authorization: `Bearer ${deviceToken}`, origin: 'http://localhost:8080' },
+      ...(body !== undefined ? { payload: body as object } : {}),
+    });
 });
 afterAll(async () => {
   await setupH.close();
@@ -113,6 +140,20 @@ describe('authz matrix', () => {
           failures.push(`${route.method} ${route.url} as ${role}: unexpectedly denied (${code})`);
         }
       }
+      // CLI device token: like the user on `cli` routes, no credentials everywhere else (ADR 0020).
+      const res = await deviceReq(route.method, url, route.method === 'GET' ? undefined : {});
+      const code = res.headers['content-type']?.toString().includes('json') ? res.json().code : undefined;
+      const expected = route.cli
+        ? DENY[route.policy].user
+        : route.policy === 'public'
+          ? undefined
+          : 'unauthenticated';
+      if (expected && code !== expected)
+        failures.push(
+          `${route.method} ${route.url} as device: expected ${expected}, got ${res.statusCode} ${code}`,
+        );
+      if (!expected && ['unauthenticated', 'forbidden', 'setup_required'].includes(code))
+        failures.push(`${route.method} ${route.url} as device: unexpectedly denied (${code})`);
     }
     expect(failures).toEqual([]);
   });

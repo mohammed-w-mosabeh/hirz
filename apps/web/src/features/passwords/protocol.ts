@@ -1,7 +1,7 @@
 import type { ImportCreate } from '@hirz/shared';
 
 /** Messages between the page and the import worker. Types only: no runtime code in the main bundle. */
-export type WrapKind = 'prf' | 'passphrase';
+export type WrapKind = 'prf' | 'passphrase' | 'device';
 
 export type WorkerRequest = { id: number } & (
   | {

@@ -3,6 +3,7 @@ import { CSRF_HEADER, HirzError, SESSION_COOKIE } from '@hirz/shared';
 import type { AppContext } from '../context.ts';
 import type { SessionRow } from '../repos/sessions.ts';
 import type { UserRow } from '../repos/users.ts';
+import { sha256Hex } from '../repos/cli-devices.ts';
 
 /**
  * Route authorization policies. Every /api route MUST declare one (enforced at registration and by the
@@ -17,7 +18,10 @@ export const REAUTH_WINDOW_MS = 5 * 60_000;
 
 export interface AuthState {
   user: UserRow;
+  /** For CLI devices a synthetic session: no CSRF token and never re-authenticated (ADR 0020). */
   session: SessionRow;
+  /** Set when the request authenticated with a CLI device token. */
+  deviceId?: string;
 }
 
 declare module 'fastify' {
@@ -25,13 +29,15 @@ declare module 'fastify' {
     policy?: Policy;
     /** Require a re-authentication within REAUTH_WINDOW_MS. */
     reauth?: boolean;
+    /** Also accept CLI device tokens (`Authorization: Bearer hirz_dev_…`, ADR 0020). */
+    cli?: boolean;
   }
   interface FastifyRequest {
     auth: AuthState | null;
   }
   interface FastifyInstance {
     /** Every registered API route with its policy (used by the authz matrix test). */
-    hirzRoutes: { method: string; url: string; policy: Policy; reauth: boolean }[];
+    hirzRoutes: { method: string; url: string; policy: Policy; reauth: boolean; cli: boolean }[];
   }
 }
 
@@ -87,7 +93,8 @@ export function registerAuth(app: FastifyInstance, ctx: AppContext): void {
     const policy = route.config?.policy;
     if (!policy) throw new Error(`route ${String(route.method)} ${url} has no authorization policy`);
     for (const method of [route.method].flat()) {
-      if (method !== 'HEAD') routes.push({ method, url, policy, reauth: !!route.config?.reauth });
+      if (method !== 'HEAD')
+        routes.push({ method, url, policy, reauth: !!route.config?.reauth, cli: !!route.config?.cli });
     }
   });
 
@@ -95,6 +102,18 @@ export function registerAuth(app: FastifyInstance, ctx: AppContext): void {
   app.addHook('preValidation', async (req) => {
     const policy = req.routeOptions.config.policy;
     if (!policy) return; // static files / non-API
+
+    const bearer = req.headers.authorization;
+    if (bearer !== undefined) {
+      // Device tokens only work on routes that opt in; everywhere else they count as no credentials.
+      if (policy === 'public') return;
+      if (!req.routeOptions.config.cli) throw new HirzError('unauthenticated');
+      req.auth = await deviceAuth(ctx, bearer, await ctx.ipHash(req.ip));
+      if (!req.auth) throw new HirzError('unauthenticated');
+      if (policy === 'admin' && req.auth.user.role !== 'admin') throw new HirzError('forbidden');
+      if (req.routeOptions.config.reauth) assertRecentReauth(req.auth);
+      return;
+    }
 
     const sid = req.cookies[SESSION_COOKIE];
     if (sid) {
@@ -121,4 +140,31 @@ export function registerAuth(app: FastifyInstance, ctx: AppContext): void {
     if (policy === 'admin' && req.auth.user.role !== 'admin') throw new HirzError('forbidden');
     if (req.routeOptions.config.reauth) assertRecentReauth(req.auth);
   });
+}
+
+const SEEN_EVERY_MS = 60_000;
+
+/** Resolve `Bearer hirz_dev_<token>` to a user and a synthetic, never-re-authenticated session. */
+async function deviceAuth(ctx: AppContext, header: string, ipHash: string): Promise<AuthState | null> {
+  const m = /^Bearer (hirz_dev_[A-Za-z0-9_-]{43})$/.exec(header);
+  if (!m) return null;
+  const device = await ctx.cliDevices.byTokenHash(sha256Hex(m[1]!));
+  if (!device) return null;
+  const user = await ctx.users.byId(device.userId);
+  if (!user || !(await ctx.isSetupComplete())) return null;
+  const now = Date.now();
+  if (!device.lastSeenAt || now - device.lastSeenAt > SEEN_EVERY_MS)
+    await ctx.cliDevices.update(device.id, { lastSeenAt: now });
+  const session: SessionRow = {
+    idHash: `device:${device.id}`,
+    userId: user.id,
+    csrfToken: '',
+    createdAt: device.enrolledAt ?? device.createdAt,
+    lastSeenAt: now,
+    expiresAt: Number.MAX_SAFE_INTEGER,
+    reauthAt: null,
+    ipHash,
+    userAgent: 'hirz-cli',
+  };
+  return { user, session, deviceId: device.id };
 }

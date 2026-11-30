@@ -45,7 +45,8 @@
     "findings": "Findings",
     "notifications": "Notifications",
     "data": "Your data",
-    "selfAudit": "Self-audit"
+    "selfAudit": "Self-audit",
+    "cli": "Command line"
   },
   "errors": {
     "title": "Something went wrong",
@@ -1317,6 +1318,31 @@
       "tier": "Importance",
       "tierAuto": "Suggested",
       "add": "Add shared account"
+    }
+  },
+  "cli": {
+    "title": "Command line",
+    "intro": "Run imports and scheduled syncs from your own computer with the hirz CLI. Your vault is read and analysed on that computer; only derived facts reach this server.",
+    "add": {
+      "title": "Add a device",
+      "intro": "Unlock your vault on the Passwords page first: then the device gets its own key and can sync without a passphrase.",
+      "name": "Device name",
+      "nameHelp": "For example: work laptop.",
+      "submit": "Create enrolment code",
+      "codeWithKey": "Enrolment code created. It holds the device key, so treat it like a password: copy it now, it won't be shown again, and it expires in 10 minutes.",
+      "codeNoKey": "Enrolment code created without a device key (your vault wasn't unlocked). The CLI will ask for your analysis passphrase on each run. Copy it now — it expires in 10 minutes.",
+      "next": "Then run this on the device and paste the code:"
+    },
+    "list": {
+      "title": "Devices",
+      "none": "No devices yet.",
+      "enrolled": "enrolled",
+      "pending": "waiting for login",
+      "withKey": "device key",
+      "passphrase": "passphrase",
+      "lastSeen": "last used {date}",
+      "never": "never used",
+      "revoke": "Revoke"
     }
   }
 }

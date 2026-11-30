@@ -162,9 +162,9 @@ export class VaultRepo {
     await this.h.db
       .delete(t)
       .where(
-        row.kind === 'prf'
-          ? and(eq(t.userId, row.userId), eq(t.credentialId, row.credentialId!))
-          : and(eq(t.userId, row.userId), eq(t.kind, 'passphrase')),
+        row.kind === 'passphrase'
+          ? and(eq(t.userId, row.userId), eq(t.kind, 'passphrase'))
+          : and(eq(t.userId, row.userId), eq(t.credentialId, row.credentialId!)),
       );
     await this.h.db.insert(t).values(row);
   }
@@ -183,8 +183,17 @@ export class VaultRepo {
     const rows = await this.h.db
       .select({ id: t.id })
       .from(t)
-      .where(and(eq(t.userId, userId), ne(t.id, exceptId)));
+      // Device wraps (ADR 0020) don't unlock the web app, so they never count as the remaining method.
+      .where(and(eq(t.userId, userId), ne(t.id, exceptId), ne(t.kind, 'device')));
     return rows.length;
+  }
+
+  /** A revoked CLI device takes its CS wrap with it (ADR 0020). */
+  async deleteDeviceWrap(userId: string, deviceId: string): Promise<void> {
+    const t = this.t.clientSecretWraps;
+    await this.h.db
+      .delete(t)
+      .where(and(eq(t.userId, userId), eq(t.kind, 'device'), eq(t.credentialId, deviceId)));
   }
 
   async deleteAllWraps(userId: string): Promise<void> {

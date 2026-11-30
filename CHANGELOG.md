@@ -7,6 +7,13 @@ versioning: SemVer.
 
 ### Added
 
+- CLI devices (ADR 0020), server and web part: Settings → Command line creates a one-time enrolment
+  code that carries a device key generated in the browser. The key wraps the Client Secret (new `device`
+  wrap kind) and never reaches the server, so scheduled CLI syncs need no passphrase. Device tokens
+  (`Bearer hirz_dev_…`, SHA-256 at rest) work only on routes marked for the CLI (`/cli/me`, imports,
+  Pwned Passwords range, score, household box key), can't pass re-auth, and are revoked together with
+  their wrap. Imports through a device are recorded as `via: cli`.
+
 - Household mode, part 3 (ADR 0019): shared household accounts (router, ISP, streaming, utilities).
   Household admins add them for any member and can reassign manually entered ones (notes re-encrypted
   for the new owner; identity links dropped). Owners share or unshare their own accounts from the

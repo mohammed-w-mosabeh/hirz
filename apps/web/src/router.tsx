@@ -5,6 +5,7 @@ import { FindingsPage } from './features/findings/FindingsPage.tsx';
 import { ChecklistPage } from './features/checklist/ChecklistPage.tsx';
 import { NotificationsPage } from './features/settings/NotificationsPage.tsx';
 import { DataPage } from './features/settings/DataPage.tsx';
+import { CliPage } from './features/settings/CliPage.tsx';
 import { SelfAuditPage } from './features/admin/SelfAuditPage.tsx';
 import { AuditPage } from './features/admin/AuditPage.tsx';
 import { JobsPage } from './features/admin/JobsPage.tsx';
@@ -131,6 +132,11 @@ const dataRoute = createRoute({
   path: '/settings/data',
   component: DataPage,
 });
+const cliRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/settings/cli',
+  component: CliPage,
+});
 const familyRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/family',
@@ -155,6 +161,7 @@ const routeTree = rootRoute.addChildren([
     findingsRoute,
     checklistRoute,
     familyRoute,
+    cliRoute,
     notificationsRoute,
     dataRoute,
     selfAuditRoute,

@@ -238,7 +238,7 @@ export const clientSecretWraps = pgTable(
     userId: text('user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
-    kind: text('kind', { enum: ['prf', 'passphrase'] }).notNull(),
+    kind: text('kind', { enum: ['prf', 'passphrase', 'device'] }).notNull(),
     credentialId: text('credential_id'),
     salt: text('salt'),
     wrapped: text('wrapped').notNull(),
@@ -526,4 +526,23 @@ export const invites = pgTable(
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('invites_household_idx').on(t.householdId)],
+);
+
+/** CLI devices (ADR 0020): one-time enrolment token, then a device token. Only SHA-256 hashes stored. */
+export const cliDevices = pgTable(
+  'cli_devices',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    enrollHash: text('enroll_hash').unique(),
+    enrollExpiresAt: ts('enroll_expires_at'),
+    tokenHash: text('token_hash').unique(),
+    createdAt: ts('created_at').notNull(),
+    enrolledAt: ts('enrolled_at'),
+    lastSeenAt: ts('last_seen_at'),
+  },
+  (t) => [index('cli_devices_user_idx').on(t.userId)],
 );

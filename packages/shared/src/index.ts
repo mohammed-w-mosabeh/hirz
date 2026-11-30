@@ -10,3 +10,4 @@ export * from './findings.ts';
 export * from './checklist.ts';
 export * from './notifications.ts';
 export * from './households.ts';
+export * from './cli.ts';

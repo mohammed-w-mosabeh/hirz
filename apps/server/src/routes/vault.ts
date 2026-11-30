@@ -111,7 +111,7 @@ export function vaultRoutes(app: FastifyInstance, ctx: AppContext): void {
   r.post(
     '/api/v1/imports',
     {
-      config: { policy: 'user', rateLimit: { max: 20, timeWindow: '1 minute' } },
+      config: { policy: 'user', cli: true, rateLimit: { max: 20, timeWindow: '1 minute' } },
       bodyLimit: 10 * 1024 * 1024,
       schema: { tags: ['vault'], body: importCreateSchema, response: { 200: importSummarySchema } },
     },
@@ -121,9 +121,14 @@ export function vaultRoutes(app: FastifyInstance, ctx: AppContext): void {
       if ((await ctx.vault.wraps(auth.user.id)).length === 0) throw new HirzError('conflict');
       // Household tags only count from a member who holds the current HRK (ADR 0019).
       const holdsHrk = !!(await ctx.households.membership(auth.user.id))?.hrkWrapped;
-      const body = holdsHrk
-        ? req.body
-        : { ...req.body, entries: req.body.entries.map((e) => ({ ...e, householdReuseTag: null })) };
+      const body = {
+        ...req.body,
+        // A device token always records `cli`, whatever the body says (ADR 0020).
+        via: auth.deviceId ? ('cli' as const) : req.body.via,
+        entries: holdsHrk
+          ? req.body.entries
+          : req.body.entries.map((e) => ({ ...e, householdReuseTag: null })),
+      };
       const row = await ctx.vault.createImport(auth.user.id, body);
       await ctx.accountService.syncFromVault(auth.user.id);
       await ctx.audit.append({
@@ -169,7 +174,7 @@ export function vaultRoutes(app: FastifyInstance, ctx: AppContext): void {
     '/api/v1/pwned/range/:prefix',
     {
       // One request per distinct prefix in a vault: large vaults need a high ceiling.
-      config: { policy: 'user', rateLimit: { max: 3000, timeWindow: '1 minute' } },
+      config: { policy: 'user', cli: true, rateLimit: { max: 3000, timeWindow: '1 minute' } },
       schema: { tags: ['vault'], params: z.object({ prefix: z.string().regex(PWNED_PREFIX_RE) }) },
     },
     async (req, reply) => {

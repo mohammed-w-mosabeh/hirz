@@ -78,6 +78,13 @@
       "when": 1796032172323,
       "tag": "0010_regular_star_brand",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796034936313,
+      "tag": "0011_sad_scrambler",
+      "breakpoints": true
     }
   ]
 }

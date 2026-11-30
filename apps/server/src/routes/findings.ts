@@ -81,7 +81,7 @@ export function findingRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   r.get(
     '/api/v1/score',
-    { config: { policy: 'user' }, schema: { tags: ['score'], response: { 200: scoreSchema } } },
+    { config: { policy: 'user', cli: true }, schema: { tags: ['score'], response: { 200: scoreSchema } } },
     async (req) => F.score(await F.evaluate(req.auth!.user)),
   );
 

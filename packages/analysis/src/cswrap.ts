@@ -14,7 +14,7 @@ import {
  * Client Secret wrapping (ADR 0012). AES-256-GCM via WebCrypto; the wrapping key comes from a passkey's
  * PRF output or from the analysis passphrase (Argon2id). All of this runs client-side only.
  */
-export type WrapKind = 'prf' | 'passphrase';
+export type WrapKind = 'prf' | 'passphrase' | 'device';
 
 /** PRF eval input (ADR 0004): SHA-256("hirz-cs-v1"). */
 export const prfSalt = (): Promise<Uint8Array> => sha256('hirz-cs-v1');
@@ -22,6 +22,12 @@ export const prfSalt = (): Promise<Uint8Array> => sha256('hirz-cs-v1');
 export const prfWrappingKey = (prfOutput: Uint8Array): Promise<Uint8Array> => {
   if (prfOutput.length !== 32) throw new CryptoError('PRF output must be 32 bytes');
   return hkdf(prfOutput, 'hirz-cs-wrap-v1');
+};
+
+/** CLI device key (ADR 0020): 32 random bytes held only in the CLI's key file. */
+export const deviceWrappingKey = (deviceKey: Uint8Array): Promise<Uint8Array> => {
+  if (deviceKey.length !== 32) throw new CryptoError('device key must be 32 bytes');
+  return hkdf(deviceKey, 'hirz-cs-device-v1');
 };
 
 /** Argon2id(passphrase, salt) with the ADR 0004 parameters. Slow by design (~64 MiB). */

@@ -22,6 +22,7 @@ import { BreachService } from './breaches/service.ts';
 import { FindingsService } from './findings/service.ts';
 import { HouseholdService } from './households/service.ts';
 import { HouseholdsRepo } from './repos/households.ts';
+import { CliDevicesRepo } from './repos/cli-devices.ts';
 import { loadChecklist, type CatalogItem } from './checklist/catalog.ts';
 import { ChecklistRepo } from './repos/checklist.ts';
 import { NotificationsRepo } from './repos/notifications.ts';
@@ -75,6 +76,7 @@ export interface AppContext {
   checklistCatalog: readonly CatalogItem[];
   findingsService: FindingsService;
   households: HouseholdsRepo;
+  cliDevices: CliDevicesRepo;
   householdService: HouseholdService;
   weekService: WeekService;
   jobs: JobQueue;
@@ -178,6 +180,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       checklistCatalog: loadChecklist(),
       findingsService: undefined as unknown as FindingsService,
       households: new HouseholdsRepo(h),
+      cliDevices: new CliDevicesRepo(h),
       householdService: undefined as unknown as HouseholdService,
       weekService: undefined as unknown as WeekService,
       jobs,

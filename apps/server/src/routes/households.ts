@@ -233,7 +233,7 @@ export function householdRoutes(app: FastifyInstance, ctx: AppContext): void {
   r.put(
     '/api/v1/household/me/box-key',
     {
-      config: { policy: 'user' },
+      config: { policy: 'user', cli: true },
       schema: { tags: ['household'], body: boxKeySchema, response: { 200: householdStateSchema } },
     },
     async (req) => {

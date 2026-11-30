@@ -569,15 +569,17 @@ function UnlockMethods({
       <CardTitle>{t('passwords.methodsTitle')}</CardTitle>
       <CardDescription>{t('passwords.methodsBody')}</CardDescription>
       <ul className="text-sm">
-        {wraps.map((w) => (
-          <li key={w.id}>
-            {w.kind === 'passphrase'
-              ? t('passwords.methodPassphrase')
-              : t('passwords.methodPasskey', {
-                  name: prfPasskeys.find((p) => p.credentialId === w.credentialId)?.name ?? '—',
-                })}
-          </li>
-        ))}
+        {wraps
+          .filter((w) => w.kind !== 'device')
+          .map((w) => (
+            <li key={w.id}>
+              {w.kind === 'passphrase'
+                ? t('passwords.methodPassphrase')
+                : t('passwords.methodPasskey', {
+                    name: prfPasskeys.find((p) => p.credentialId === w.credentialId)?.name ?? '—',
+                  })}
+            </li>
+          ))}
       </ul>
       {missing.map((p) => (
         <Button key={p.id} variant="secondary" size="sm" onClick={() => void addPasskey(p)}>

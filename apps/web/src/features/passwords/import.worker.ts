@@ -2,6 +2,7 @@
 import {
   analysisKeys,
   analyze,
+  deviceWrappingKey,
   newClientSecret,
   newSalt,
   passphraseWrappingKey,
@@ -46,6 +47,7 @@ async function wrappingKey(
   secret: string | Uint8Array,
   salt: Uint8Array,
 ): Promise<Uint8Array> {
+  if (kind === 'device') return deviceWrappingKey(secret as Uint8Array);
   return kind === 'prf'
     ? prfWrappingKey(secret as Uint8Array)
     : passphraseWrappingKey(secret as string, salt);

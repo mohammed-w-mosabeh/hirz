@@ -92,7 +92,7 @@ export type VaultOverview = z.infer<typeof vaultOverviewSchema>;
 /** Client Secret wraps (ADR 0012). Opaque to the server. */
 export const csWrapSchema = z.object({
   id: z.string(),
-  kind: z.enum(['prf', 'passphrase']),
+  kind: z.enum(['prf', 'passphrase', 'device']),
   credentialId: z.string().nullable(),
   salt: z.string().nullable(),
   wrapped: z.string(),

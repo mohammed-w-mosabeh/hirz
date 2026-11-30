@@ -26,6 +26,7 @@ import { findingRoutes } from './routes/findings.ts';
 import { checklistRoutes } from './routes/checklist.ts';
 import { notificationRoutes } from './routes/notifications.ts';
 import { householdRoutes } from './routes/households.ts';
+import { cliRoutes } from './routes/cli.ts';
 import { dataRoutes } from './routes/data.ts';
 import { demoRoutes } from './routes/demo.ts';
 
@@ -106,6 +107,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   notificationRoutes(app, ctx);
   dataRoutes(app, ctx);
   householdRoutes(app, ctx);
+  cliRoutes(app, ctx);
   app.get('/api/v1/openapi.json', { config: { policy: 'public' }, schema: { hide: true } }, async () =>
     app.swagger(),
   );
