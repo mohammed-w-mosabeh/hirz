@@ -16,6 +16,7 @@ import { DevicesPage } from './features/devices/DevicesPage.tsx';
 import { ServicesPage } from './features/services/ServicesPage.tsx';
 import { ConnectedAppsPage } from './features/connected/ConnectedAppsPage.tsx';
 import { BrokersPage } from './features/brokers/BrokersPage.tsx';
+import { ProgramsPage } from './features/programs/ProgramsPage.tsx';
 import { ReportsPage } from './features/reports/ReportsPage.tsx';
 import { IdentitiesPage } from './features/identities/IdentitiesPage.tsx';
 import { PasswordsPage } from './features/passwords/PasswordsPage.tsx';
@@ -170,6 +171,11 @@ const familyRoute = createRoute({
   path: '/family',
   component: FamilyPage,
 });
+const programsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/programs',
+  component: ProgramsPage,
+});
 const brokersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/brokers',
@@ -222,6 +228,7 @@ const routeTree = rootRoute.addChildren([
     servicesRoute,
     connectedAppsRoute,
     brokersRoute,
+    programsRoute,
     networkRoute,
     domainsRoute,
     devicesRoute,

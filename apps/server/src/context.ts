@@ -13,7 +13,7 @@ import {
   type ServerKeys,
 } from '@hirz/crypto';
 import { AuditLog, migrateDatabase, openDatabase, type HirzDb, type MigrateResult } from '@hirz/db';
-import type { HirzConfig } from '@hirz/shared';
+import { HirzError, type HirzConfig } from '@hirz/shared';
 import { resolveMasterKey, type MasterKey } from './keys.ts';
 import { AccountService } from './accounts/service.ts';
 import { DatasetSync } from './accounts/dataset-sync.ts';
@@ -51,6 +51,8 @@ import { ServicesService } from './selfhosted/service.ts';
 import { ConnectedAppsService } from './connected/service.ts';
 import { BrokerService } from './brokers/service.ts';
 import { HandleService } from './handles/service.ts';
+import { loadPrograms, ProgramService } from './programs/service.ts';
+import { programChecks } from './programs/checks.ts';
 import { loadCurated } from './brokers/registry.ts';
 import { EndpointsRepo } from './repos/endpoints.ts';
 import { blastFor } from './accounts/blast-service.ts';
@@ -106,6 +108,7 @@ export interface AppContext {
   connectedApps: ConnectedAppsService;
   brokers: BrokerService;
   handles: HandleService;
+  programs: ProgramService;
   lookalikes: LookalikeService;
   oui: OuiService;
   drillService: DrillService;
@@ -243,6 +246,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       devices: new DeviceService(new EndpointsRepo(h)),
       services: new ServicesService({ egress, meta, providers }),
       handles: undefined as unknown as HandleService,
+      programs: undefined as unknown as ProgramService,
       brokers: new BrokerService({ h, egress, meta, providers, curated: loadCurated() }),
       connectedApps: new ConnectedAppsService({
         h,
@@ -516,6 +520,16 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       accountDomains: async (userId) =>
         (await accounts.forUser(userId)).filter((a) => a.status === 'active').map((a) => a.domain),
       kick: () => void ctx.worker.drain(),
+    });
+    ctx.programs = new ProgramService({
+      h,
+      defs: loadPrograms(new Set(ctx.checklistCatalog.map((i) => i.key))),
+      checklist: async (userId, now) => {
+        const user = await users.byId(userId);
+        if (!user) throw new HirzError('not_found');
+        return (await ctx.findingsService.evaluate(user, now)).checklist;
+      },
+      checks: (userId) => programChecks(ctx, userId),
     });
     ctx.worker = new Worker({
       queue: jobs,

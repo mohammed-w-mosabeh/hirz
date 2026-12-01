@@ -50,7 +50,8 @@
     "domainBreaches": "Domain breaches",
     "services": "Self-hosted services",
     "connectedApps": "Connected apps",
-    "brokers": "Data brokers"
+    "brokers": "Data brokers",
+    "programs": "Programs"
   },
   "errors": {
     "title": "Something went wrong",
@@ -2662,6 +2663,100 @@
       "sent": "I sent it",
       "cancel": "Close",
       "openEmail": "Open in email app"
+    }
+  },
+  "programs": {
+    "title": "Programs",
+    "intro": "Guided plans that take one area of your security from start to finish, a few steps a week. Steps tick themselves when Hirz can see they're done.",
+    "minutes": "About {minutes} min in total",
+    "weeks": "{count, plural, one {# week} other {# weeks}}",
+    "join": "Start",
+    "leave": "Stop this program",
+    "progress": "{done} of {total} steps done",
+    "week": "Week {n}",
+    "opensLater": "Opens in week {n}",
+    "completed": "Completed {date}",
+    "active": "In progress",
+    "go": "Go there",
+    "markDone": "Done",
+    "auto": "Ticks itself",
+    "email_30min": {
+      "title": "Lock down your email in 30 minutes",
+      "summary": "Your main mailbox can reset almost every other account. Make it the hardest thing to break into."
+    },
+    "password_manager": {
+      "title": "Move to a password manager",
+      "summary": "Three weeks from passwords in your head and browser to a manager with a unique, strong password everywhere."
+    },
+    "family_baseline": {
+      "title": "Family baseline",
+      "summary": "Get everyone at home to a sensible minimum: a household in Hirz, a family codeword, locked phones."
+    },
+    "high_risk": {
+      "title": "Journalist and activist hardening",
+      "summary": "Four weeks for people who may be targeted: phishing-resistant sign-in, safer messaging, locked-down devices, less public exposure."
+    },
+    "freelancer": {
+      "title": "Freelancer hygiene",
+      "summary": "Keep your business and your clients' data safe: your own domain, separate email, backups and encrypted devices."
+    },
+    "steps": {
+      "email_account_critical": {
+        "title": "Add your main mailbox as a critical account",
+        "details": "Add it on the Accounts page (for example gmail.com or outlook.com); Hirz marks mail providers critical."
+      },
+      "connected_apps_reviewed": {
+        "title": "Review apps connected to your accounts",
+        "details": "On the Connected apps page, remove apps you don't use and mark the review done."
+      },
+      "drill_done": {
+        "title": "Run a recovery drill",
+        "details": "Prove you can get back into a critical account without your phone: Accounts page → recovery drills."
+      },
+      "household_created": {
+        "title": "Create your household",
+        "details": "On the Family page, create a household so you can see everyone's progress (never their secrets)."
+      },
+      "household_members": {
+        "title": "Invite at least one family member",
+        "details": "Send an invite from the Family page and help them through setup."
+      },
+      "device_added": {
+        "title": "Check at least one device",
+        "details": "Add your phone or computer on the Devices page and answer its questions."
+      },
+      "broker_request": {
+        "title": "Send a deletion request to a data broker",
+        "details": "On the Data brokers page, write to one broker that may hold a profile of you."
+      },
+      "username_added": {
+        "title": "Check where your username is used",
+        "details": "Add your handle on the Identities page and check for accounts you've forgotten."
+      },
+      "domain_added": {
+        "title": "Add your domain",
+        "details": "Add your business domain on the Domains page so Hirz watches its email security and expiry."
+      },
+      "pm_choose": {
+        "title": "Choose and install a password manager",
+        "details": "Bitwarden, 1Password, Proton Pass or KeePassXC are good choices. Install it on your phone and computer and set a long master passphrase."
+      },
+      "pm_browser_cleanup": {
+        "title": "Move browser-saved passwords, then delete them from the browser",
+        "details": "Import them into the manager, check they're there, then clear saved passwords in each browser and turn off its password saving."
+      },
+      "pm_emergency_kit": {
+        "title": "Write down your master passphrase for emergencies",
+        "details": "Print the emergency kit from the Reports page and store it somewhere safe at home."
+      },
+      "family_assist": {
+        "title": "Sit down with each member for their setup",
+        "details": "Help each person import their passwords and turn on 2FA for their email; Hirz shows their progress, never their secrets."
+      },
+      "freelancer_client_files": {
+        "title": "Keep client files out of email attachments",
+        "details": "Share client documents through an encrypted, access-controlled folder or vault, and remove old attachments from your mailbox."
+      }
     }
   }
 }

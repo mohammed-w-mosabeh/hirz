@@ -61,6 +61,15 @@ test('brokers: a deletion letter is generated locally and only the request recor
   await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.locator('[data-handle-exposure]')).toContainText('The username check is off');
 
+  // Programs (ADR 0035): start one and tick a manual step.
+  await page.getByRole('link', { name: 'Programs', exact: true }).click();
+  const pm = page.locator('[data-program="password_manager"]');
+  await pm.getByRole('button', { name: 'Start' }).click();
+  await expect(pm.getByText('0 of 7 steps done').first()).toBeVisible();
+  await pm.locator('[data-step="manual:pm_choose"]').getByRole('button', { name: 'Done' }).click();
+  await expect(pm.locator('[data-step="manual:pm_choose"]')).toHaveAttribute('data-done', 'true');
+  await expect(pm.locator('[data-step="manual:pm_emergency_kit"]')).toContainText('Write down');
+
   const all = sent.join('\n');
   expect(all).not.toContain('Marker');
   expect(all).not.toContain('marker@example.test');

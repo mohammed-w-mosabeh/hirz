@@ -1,0 +1,64 @@
+# Guided programs (PLAN §2.5, ADR 0035). Text lives in the i18n catalogs:
+#   programs.<key>.title / .summary, and programs.steps.<step>.title / .details for `check` and
+#   `manual` steps; `checklist` steps reuse checklist.items.<ref>.
+# Step kinds: checklist (done when the checklist item is done or not applicable), check (a named
+# condition Hirz evaluates, see PROGRAM_CHECKS), manual (the user ticks it).
+programs:
+  - key: email_30min
+    minutes: 30
+    weeks:
+      - - { kind: check, ref: email_account_critical }
+        - { kind: checklist, ref: passkeys_critical }
+        - { kind: checklist, ref: recovery_codes_offline }
+        - { kind: checklist, ref: email_rules_check }
+        - { kind: check, ref: connected_apps_reviewed }
+        - { kind: checklist, ref: breach_alerts }
+  - key: password_manager
+    minutes: 120
+    weeks:
+      - - { kind: manual, ref: pm_choose }
+        - { kind: checklist, ref: password_manager }
+        - { kind: manual, ref: pm_browser_cleanup }
+      - - { kind: checklist, ref: unique_passwords }
+        - { kind: checklist, ref: strong_passwords }
+      - - { kind: manual, ref: pm_emergency_kit }
+        - { kind: check, ref: drill_done }
+  - key: family_baseline
+    minutes: 90
+    weeks:
+      - - { kind: check, ref: household_created }
+        - { kind: check, ref: household_members }
+        - { kind: checklist, ref: family_codeword }
+      - - { kind: manual, ref: family_assist }
+        - { kind: checklist, ref: phone_lock }
+        - { kind: checklist, ref: verify_requests }
+  - key: high_risk
+    minutes: 300
+    weeks:
+      - - { kind: checklist, ref: passkeys_critical }
+        - { kind: checklist, ref: security_key_backup }
+        - { kind: checklist, ref: carrier_lock }
+      - - { kind: checklist, ref: e2e_messaging }
+        - { kind: checklist, ref: messaging_pin }
+        - { kind: checklist, ref: disappearing_messages }
+        - { kind: checklist, ref: safety_numbers }
+      - - { kind: checklist, ref: lockdown_mode }
+        - { kind: checklist, ref: disk_encryption }
+        - { kind: check, ref: device_added }
+        - { kind: checklist, ref: social_location }
+        - { kind: checklist, ref: social_old_posts }
+      - - { kind: check, ref: broker_request }
+        - { kind: check, ref: username_added }
+        - { kind: checklist, ref: email_separate_critical }
+        - { kind: check, ref: drill_done }
+  - key: freelancer
+    minutes: 150
+    weeks:
+      - - { kind: check, ref: domain_added }
+        - { kind: checklist, ref: email_separate_critical }
+        - { kind: checklist, ref: email_aliases }
+        - { kind: check, ref: connected_apps_reviewed }
+      - - { kind: checklist, ref: backups }
+        - { kind: checklist, ref: disk_encryption }
+        - { kind: checklist, ref: virtual_cards }
+        - { kind: manual, ref: freelancer_client_files }

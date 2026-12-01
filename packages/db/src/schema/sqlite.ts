@@ -890,3 +890,18 @@ export const handleHits = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.identityId, t.site] })],
 );
+
+/** Program enrolments (ADR 0035): when it started and finished, and the manual steps ticked. */
+export const programEnrollments = sqliteTable(
+  'program_enrollments',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    programKey: text('program_key').notNull(),
+    startedAt: ts('started_at').notNull(),
+    completedAt: ts('completed_at'),
+    manualDone: json<string[]>('manual_done').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.programKey] })],
+);

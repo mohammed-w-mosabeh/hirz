@@ -78,11 +78,12 @@ COPY packages/i18n/src ./packages/i18n/src
 COPY apps/server/package.json ./apps/server/
 COPY apps/server/src ./apps/server/src
 # Bundled data read at startup (breach playbooks ADR 0011, critical domains ADR 0013, network lists ADR 0024,
-# curated data brokers ADR 0033).
+# curated data brokers ADR 0033, programs ADR 0035).
 COPY data/playbooks ./data/playbooks
 COPY data/critical-domains.yml ./data/critical-domains.yml
 COPY data/checklist ./data/checklist
 COPY data/brokers ./data/brokers
+COPY data/programs ./data/programs
 COPY data/router-default-passwords.yml data/iot-vendors.yml ./data/
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 COPY --from=prod-deps --chown=65532:65532 /data-skel /data
