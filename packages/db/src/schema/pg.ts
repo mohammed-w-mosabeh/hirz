@@ -357,9 +357,33 @@ export const domains = pgTable(
     /** Registration and certificate expiry (2.7b). */
     expiresAt: ts('expires_at'),
     certExpiresAt: ts('cert_expires_at'),
+    /** Last lookalike scan; null = the next scan is the silent baseline (amendment 2.7c). */
+    lookalikeCheckedAt: ts('lookalike_checked_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [uniqueIndex('domains_owner_name_uq').on(t.ownerType, t.ownerId, t.name)],
+);
+
+/**
+ * Registered lookalikes of an owned domain (owner_type 'domain') or of a user's critical provider
+ * (owner_type 'user', ADR 0025 amendment 2.7c). Candidates are public names; no user data.
+ */
+export const lookalikeHits = pgTable(
+  'lookalike_hits',
+  {
+    id: text('id').primaryKey(),
+    ownerType: text('owner_type', { enum: ['domain', 'user'] }).notNull(),
+    ownerId: text('owner_id').notNull(),
+    target: text('target').notNull(),
+    candidate: text('candidate').notNull(),
+    technique: text('technique').notNull(),
+    hasA: bool('has_a').notNull(),
+    hasMx: bool('has_mx').notNull(),
+    active: bool('active').notNull(),
+    firstSeen: ts('first_seen').notNull(),
+    lastSeen: ts('last_seen').notNull(),
+  },
+  (t) => [uniqueIndex('lookalike_hits_uq').on(t.ownerType, t.ownerId, t.candidate)],
 );
 
 /** MAC vendor prefixes fetched at runtime from Wireshark's manuf (ADR 0024 amendment 2.6b). */

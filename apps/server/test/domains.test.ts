@@ -3,6 +3,7 @@ import type { DomainList } from '@hirz/shared';
 import { checkDomain, dmarcVerdict, spfVerdict } from '../src/domains/checks.ts';
 import { expiryThreshold, registrable } from '../src/domains/service.ts';
 import { parseBootstrap, parseMtaStsPolicy, parseRdap } from '../src/domains/web.ts';
+import { MAX_CANDIDATES, permutations } from '../src/domains/lookalike.ts';
 import type { TransportRequest, TransportResponse } from '../src/egress/transport.ts';
 import type { TlsInfo } from '../src/egress/tls-probe.ts';
 import { purgeUserData } from '../src/data/purge.ts';
@@ -384,6 +385,125 @@ describe('RDAP, TLS and HTTPS checks (2.7b)', () => {
       await c.post(`/api/v1/domains/${id}/check`, {});
       expect(notifies()).toHaveLength(2);
       expect(JSON.stringify(notifies())).not.toContain('example.org');
+    } finally {
+      await h.close();
+    }
+  });
+});
+
+describe('lookalike monitoring (2.7c)', () => {
+  it('permutations: every technique, valid labels, never the original, capped', () => {
+    const p = permutations('example.org');
+    const names = new Set(p.map((c) => c.name));
+    expect(names.has('example.org')).toBe(false);
+    for (const n of [
+      'exmple.org',
+      'exaample.org',
+      'xeample.org',
+      'ex-ample.org',
+      'examp1e.org',
+      'example.com',
+      'example-login.org',
+      'examplea.org',
+    ])
+      expect(names.has(n), n).toBe(true);
+    expect(p.some((c) => c.technique === 'idn' && c.name.startsWith('xn--'))).toBe(true);
+    expect(p.some((c) => c.technique === 'bitsquatting')).toBe(true);
+    expect(p.length).toBeLessThanOrEqual(MAX_CANDIDATES);
+    for (const c of p) {
+      const label = c.name.split('.')[0]!;
+      expect(label).toMatch(/^(?!-)[a-z0-9-]{1,63}(?<!-)$/);
+    }
+    // Most convincing first: IDN/homoglyph/TLD before additions.
+    expect(p.findIndex((c) => c.technique === 'idn')).toBeLessThan(
+      p.findIndex((c) => c.technique === 'addition'),
+    );
+    expect(permutations('co.uk')).toEqual([]);
+    expect(permutations('example.co.uk').some((c) => c.name === 'exmple.co.uk')).toBe(true);
+  });
+
+  it('baseline, new registrations alert and become findings, gone ones drop; provider watch is alert-only', async () => {
+    const zone: Zone = {
+      ...GOOD,
+      'examp1e.org': { NS: ['ns.evil.test'], A: ['198.51.100.66'] },
+      'example.com': { NS: ['ns'] },
+    };
+    const calls: string[] = [];
+    const h = await makeHarness({}, { dns: fakeDns(zone, calls) });
+    try {
+      const { c, userId } = await completeSetup(h);
+      await h.ctx.providers.update('ntfy', { enabled: true }, 'test');
+      await c.post('/api/v1/notifications/channels', {
+        name: 'Phone',
+        config: { type: 'ntfy', topic: 'marker_lk' },
+      });
+      await c.post('/api/v1/domains', { name: 'example.org' });
+      const id = ((await c.get('/api/v1/domains')).json() as DomainList).domains[0]!.id;
+      const hits = async () =>
+        (await c.get(`/api/v1/domains/${id}/lookalikes`)).json() as {
+          hits: { candidate: string }[];
+          enabled: boolean;
+        };
+      const notifies = () =>
+        (
+          h.ctx.h.sqlite!.client.prepare("SELECT payload FROM jobs WHERE kind='notify'").all() as {
+            payload: string;
+          }[]
+        ).filter((r) => r.payload.includes('lookalike_found'));
+
+      // Off by default: nothing looked up.
+      expect(await h.ctx.lookalikes.scanDomain(id)).toBe(0);
+      expect((await hits()).enabled).toBe(false);
+      expect(calls.filter((x) => !x.endsWith('example.org'))).toHaveLength(0);
+
+      await h.ctx.providers.update('lookalike_watch', { enabled: true }, 'test');
+      // Baseline: registered with records → a hit (and finding), but no alert. NS-only example.com isn't a hit.
+      expect(await h.ctx.lookalikes.scanDomain(id)).toBe(1);
+      expect((await hits()).hits.map((x) => x.candidate)).toEqual(['examp1e.org']);
+      expect(notifies()).toHaveLength(0);
+      const kinds = async () =>
+        (await h.ctx.findingsService.evaluate((await h.ctx.users.byId(userId))!)).rows
+          .filter((r) => r.status === 'open' && r.kind === 'dom_lookalike')
+          .map((r) => (r.detailsJson as { candidate: string }).candidate);
+      expect(await kinds()).toEqual(['examp1e.org']);
+
+      // A new registration alerts; the payload names nothing.
+      zone['exarnple.org'] = { NS: ['ns'], MX: ['10 mx.evil.test'] };
+      expect(await h.ctx.lookalikes.scanDomain(id)).toBe(1);
+      expect(notifies()).toHaveLength(1);
+      expect(notifies()[0]!.payload).not.toMatch(/exarnple|example/);
+      expect((await kinds()).sort()).toEqual(['examp1e.org', 'exarnple.org']);
+
+      // Gone: no longer listed, finding resolves.
+      delete zone['examp1e.org'];
+      await h.ctx.lookalikes.scanDomain(id);
+      expect((await hits()).hits.map((x) => x.candidate)).toEqual(['exarnple.org']);
+      expect(await kinds()).toEqual(['exarnple.org']);
+
+      // Provider watch: critical accounts only, alert-only (no findings), off again forgets.
+      await c.post('/api/v1/accounts', { domain: 'bank.test', tier: 'critical' });
+      await c.post('/api/v1/accounts', { domain: 'news.test', tier: 'normal' });
+      zone['bannk.test'] = { NS: ['ns'], A: ['198.51.100.9'] };
+      const w = await c.req('PUT', '/api/v1/lookalikes/providers', { enabled: true });
+      expect(w.json()).toMatchObject({ enabled: true, targets: ['bank.test'], hits: [] });
+      await h.ctx.lookalikes.scanProviders(userId);
+      const watched = (await c.get('/api/v1/lookalikes/providers')).json() as {
+        hits: { candidate: string }[];
+      };
+      expect(watched.hits.map((x) => x.candidate)).toEqual(['bannk.test']);
+      expect(await kinds()).toEqual(['exarnple.org']);
+      const sched = (await Promise.all(h.ctx.lookalikes.schedules.map((f) => f(Date.now())))).flat();
+      expect(sched.map((j) => j.payload)).toEqual(expect.arrayContaining([{ domainId: id }, { userId }]));
+      expect((await c.req('PUT', '/api/v1/lookalikes/providers', { enabled: false })).json()).toMatchObject({
+        enabled: false,
+        hits: [],
+      });
+
+      // Removing the domain drops its hits.
+      await c.req('DELETE', `/api/v1/domains/${id}`);
+      expect(h.ctx.h.sqlite!.client.prepare('SELECT count(*) AS n FROM lookalike_hits').get()).toEqual({
+        n: 0,
+      });
     } finally {
       await h.close();
     }

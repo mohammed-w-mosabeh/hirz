@@ -45,6 +45,7 @@ import { HibpDomainsRepo } from './repos/hibp-domains.ts';
 import { NetworkRepo } from './repos/network.ts';
 import { DomainsRepo } from './repos/domains.ts';
 import { DomainService } from './domains/service.ts';
+import { JOB_LOOKALIKE_SCAN, LookalikeService } from './domains/lookalikes.ts';
 import type { DnsBackend } from './egress/dns.ts';
 import type { TlsProbe } from './egress/tls-probe.ts';
 import { NetworkService } from './network/service.ts';
@@ -90,6 +91,7 @@ export interface AppContext {
   network: NetworkRepo;
   networkService: NetworkService;
   domains: DomainService;
+  lookalikes: LookalikeService;
   oui: OuiService;
   drillService: DrillService;
   accountService: AccountService;
@@ -218,6 +220,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       network: new NetworkRepo(h),
       networkService: undefined as unknown as NetworkService,
       domains: undefined as unknown as DomainService,
+      lookalikes: undefined as unknown as LookalikeService,
       oui: new OuiService(h, egress, providers),
       drillService: undefined as unknown as DrillService,
       // Assigned below with the breach service.
@@ -400,8 +403,9 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
           await ctx.notify.notify(id, 'domain_breach', {}, `${domain}:${pairs}:${Date.now()}`);
       },
     });
+    const domainsRepo = new DomainsRepo(h);
     ctx.domains = new DomainService({
-      repo: new DomainsRepo(h),
+      repo: domainsRepo,
       households: ctx.households,
       egress,
       providers,
@@ -409,6 +413,28 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         for (const id of userIds) await ctx.notify.notify(id, event, {}, key);
       },
       enqueue: async (kind, payload, dedupeKey) => !!(await jobs.enqueue(kind, payload, { dedupeKey })),
+      lookalikes: (ids) => ctx.lookalikes.activeForDomains(ids),
+      dropLookalikes: (id) => ctx.lookalikes.deleteForDomain(id),
+      queueLookalikes: async (id, now) => {
+        if (await ctx.lookalikes.enabled())
+          await jobs.enqueue(
+            JOB_LOOKALIKE_SCAN,
+            { domainId: id },
+            { dedupeKey: `${JOB_LOOKALIKE_SCAN}:${id}:new${now}` },
+          );
+      },
+    });
+    ctx.lookalikes = new LookalikeService({
+      h,
+      egress,
+      providers,
+      domains: domainsRepo,
+      accounts: ctx.accounts,
+      users: ctx.users,
+      viewers: (row) => ctx.domains.viewers(row),
+      notify: async (userIds, key) => {
+        for (const id of userIds) await ctx.notify.notify(id, 'lookalike_found', {}, key);
+      },
     });
     ctx.networkService = new NetworkService({
       repo: ctx.network,
@@ -435,6 +461,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.domainSearch.handlers,
         ...ctx.networkService.handlers,
         ...ctx.domains.handlers,
+        ...ctx.lookalikes.handlers,
         ...ctx.oui.handlers,
         ...ctx.datasetSync.handlers,
         ...ctx.findingsService.handlers,
@@ -450,6 +477,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.domainSearch.schedules,
         ...ctx.networkService.schedules,
         ...ctx.domains.schedules,
+        ...ctx.lookalikes.schedules,
         ...ctx.oui.schedules,
         ...ctx.datasetSync.schedules,
         ...ctx.findingsService.schedules,

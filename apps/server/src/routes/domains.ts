@@ -1,7 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
-import { domainCreateSchema, domainListSchema, domainUpdateSchema } from '@hirz/shared';
+import {
+  domainCreateSchema,
+  domainListSchema,
+  domainUpdateSchema,
+  lookalikeListSchema,
+  providerWatchSchema,
+  providerWatchUpdateSchema,
+} from '@hirz/shared';
 import type { AppContext } from '../context.ts';
 
 const idParams = z.object({ id: z.string().min(1).max(64) });
@@ -74,6 +81,50 @@ export function domainRoutes(app: FastifyInstance, ctx: AppContext): void {
       const row = await S.require(u, req.params.id);
       await S.check(row.id);
       return S.list(u);
+    },
+  );
+
+  // ---- Lookalikes (amendment 2.7c) ----
+
+  r.get(
+    '/api/v1/domains/:id/lookalikes',
+    {
+      config: { policy: 'user' },
+      schema: { tags: ['domains'], params: idParams, response: { 200: lookalikeListSchema } },
+    },
+    async (req) => {
+      const row = await S.require(req.auth!.user.id, req.params.id);
+      return { hits: await ctx.lookalikes.hits('domain', row.id), enabled: await ctx.lookalikes.enabled() };
+    },
+  );
+
+  const watch = async (userId: string) => {
+    const u = await ctx.users.byId(userId);
+    return {
+      enabled: u?.settingsJson.lookalikeProviders === true,
+      targets: await ctx.lookalikes.providerTargets(userId),
+      hits: await ctx.lookalikes.hits('user', userId),
+      providerOn: await ctx.lookalikes.enabled(),
+    };
+  };
+
+  r.get(
+    '/api/v1/lookalikes/providers',
+    { config: { policy: 'user' }, schema: { tags: ['domains'], response: { 200: providerWatchSchema } } },
+    async (req) => watch(req.auth!.user.id),
+  );
+
+  r.put(
+    '/api/v1/lookalikes/providers',
+    {
+      config: { policy: 'user' },
+      schema: { tags: ['domains'], body: providerWatchUpdateSchema, response: { 200: providerWatchSchema } },
+    },
+    async (req) => {
+      const u = req.auth!.user.id;
+      await ctx.lookalikes.setProviderWatch(u, req.body.enabled);
+      await audit(u, 'lookalike.providers', u);
+      return watch(u);
     },
   );
 }

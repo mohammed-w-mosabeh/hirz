@@ -132,7 +132,8 @@ export class NotifyService {
       event === 'new_device' ||
       event === 'agent_offline' ||
       event === 'domain_expiry' ||
-      event === 'cert_expiry'
+      event === 'cert_expiry' ||
+      event === 'lookalike_found'
     )
       return {};
     if (event === 'identity_breach' && 'linkIds' in refs) {

@@ -171,6 +171,17 @@ export const PROVIDERS = [
     termsVerified: true,
   },
   {
+    // Lookalike monitoring (ADR 0025 amendment 2.7c): DNS lookups of permutations of the watched names.
+    id: 'lookalike_watch',
+    category: 'network',
+    hosts: [],
+    userHost: false,
+    apiKey: 'none',
+    personal: false,
+    termsUrl: 'https://hirz.dev/docs/domains#lookalikes',
+    termsVerified: true,
+  },
+  {
     id: 'ntfy',
     category: 'notifications',
     hosts: [],

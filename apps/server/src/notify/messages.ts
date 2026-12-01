@@ -27,6 +27,7 @@ export const EVENT_SEVERITY: Record<NotifyEvent, Severity> = {
   agent_offline: 'warning',
   domain_expiry: 'critical',
   cert_expiry: 'warning',
+  lookalike_found: 'warning',
   test: 'info',
 };
 export const EVENT_PATH: Record<NotifyEvent, string> = {
@@ -38,6 +39,7 @@ export const EVENT_PATH: Record<NotifyEvent, string> = {
   agent_offline: '/network',
   domain_expiry: '/domains',
   cert_expiry: '/domains',
+  lookalike_found: '/domains',
   test: '/settings/notifications',
 };
 const RANK: Record<Severity, number> = { info: 0, warning: 1, critical: 2 };

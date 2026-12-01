@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router';
 import { CheckCircle2, CircleAlert, CircleHelp, Globe, RefreshCw, Trash2, XCircle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Domain, DomainChecks, DomainList } from '@hirz/shared';
+import type { Domain, DomainChecks, DomainList, LookalikeHit } from '@hirz/shared';
 import { api } from '../../lib/api.ts';
 import { useFormat } from '../../lib/format.ts';
 import { keys } from '../../lib/queries.ts';
@@ -49,6 +49,7 @@ export function DomainsPage() {
         <DomainCard key={d.id} d={d} guarded={guarded} />
       ))}
       {list && <AddDomain first={list.domains.length === 0} guarded={guarded} />}
+      <ProviderWatch />
     </div>
   );
 }
@@ -275,6 +276,7 @@ function DomainCard({ d, guarded }: { d: Domain; guarded: (fn: () => Promise<unk
           )}
         </details>
       )}
+      <Lookalikes id={d.id} />
       {d.canManage && (
         <form
           className="grid gap-3 sm:grid-cols-2"
@@ -298,6 +300,96 @@ function DomainCard({ d, guarded }: { d: Domain; guarded: (fn: () => Promise<unk
           </div>
         </form>
       )}
+    </Card>
+  );
+}
+
+function HitList({ hits }: { hits: LookalikeHit[] }) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  return (
+    <ul className="space-y-1 text-xs" data-lookalikes>
+      {hits.map((h) => (
+        <li key={h.id} className="flex flex-wrap gap-x-2">
+          <span dir="ltr" className="font-medium">
+            {h.candidate}
+          </span>
+          <span className="text-fg-muted">
+            {t(`domains.lookalikes.technique.${h.technique}`)} ·{' '}
+            {[h.hasA ? t('domains.lookalikes.web') : null, h.hasMx ? t('domains.lookalikes.mail') : null]
+              .filter(Boolean)
+              .join(', ')}{' '}
+            · {t('domains.lookalikes.since', { when: fmt.date(h.firstSeen) })}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Lookalikes({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const q = useQuery({
+    queryKey: [...keys.domains, id, 'lookalikes'],
+    queryFn: () => api.get<{ hits: LookalikeHit[]; enabled: boolean }>(`/domains/${id}/lookalikes`),
+    enabled: open,
+  });
+  return (
+    <details className="text-sm" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="cursor-pointer font-medium">{t('domains.lookalikes.title')}</summary>
+      <div className="mt-2 space-y-2">
+        {q.data && !q.data.enabled && <p className="text-xs text-fg-muted">{t('domains.lookalikes.off')}</p>}
+        {q.data?.enabled && q.data.hits.length === 0 && (
+          <p className="text-xs text-ok">{t('domains.lookalikes.none')}</p>
+        )}
+        {q.data && q.data.hits.length > 0 && <HitList hits={q.data.hits} />}
+      </div>
+    </details>
+  );
+}
+
+function ProviderWatch() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const key = ['lookalikes', 'providers'] as const;
+  const q = useQuery({
+    queryKey: key,
+    queryFn: () =>
+      api.get<{ enabled: boolean; targets: string[]; hits: LookalikeHit[]; providerOn: boolean }>(
+        '/lookalikes/providers',
+      ),
+  });
+  const w = q.data;
+  if (!w) return null;
+  return (
+    <Card className="space-y-3" data-provider-watch>
+      <CardTitle>{t('domains.watch.title')}</CardTitle>
+      <CardDescription>{t('domains.watch.intro')}</CardDescription>
+      {!w.providerOn && <p className="text-xs text-fg-muted">{t('domains.lookalikes.off')}</p>}
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={w.enabled}
+          onChange={async (e) => {
+            await api.put('/lookalikes/providers', { enabled: e.target.checked });
+            await qc.invalidateQueries({ queryKey: key });
+          }}
+        />
+        {t('domains.watch.toggle')}
+      </label>
+      {w.enabled && (
+        <p className="text-xs text-fg-muted">
+          {w.targets.length ? (
+            <>
+              {t('domains.watch.targets')} <span dir="ltr">{w.targets.join(', ')}</span>
+            </>
+          ) : (
+            t('domains.watch.noTargets')
+          )}
+        </p>
+      )}
+      {w.hits.length > 0 && <HitList hits={w.hits} />}
     </Card>
   );
 }

@@ -34,11 +34,20 @@ export interface DomainServiceDeps {
   enqueue: (kind: string, payload: Record<string, unknown>, dedupeKey: string) => Promise<boolean>;
   /** Notify every user who can see the domain (names nothing but the event). */
   notify?: (userIds: string[], event: 'domain_expiry' | 'cert_expiry', key: string) => Promise<void>;
+  /** Active lookalikes of owned domains (2.7c), for the findings. */
+  lookalikes?: (
+    domainIds: string[],
+  ) => Promise<{ ownerId: string; id: string; candidate: string; technique: string }[]>;
+  /** Drop a removed domain's lookalike hits. */
+  dropLookalikes?: (domainId: string) => Promise<void>;
+  /** Queue the first lookalike scan (baseline) for a new domain. */
+  queueLookalikes?: (domainId: string, now: number) => Promise<void>;
 }
 
 /** Per-user facts for the findings engine. */
 export interface DomainFacts {
   domains: { id: string; name: string; checks: DomainChecks | null }[];
+  lookalikes: { id: string; domainId: string; target: string; candidate: string; technique: string }[];
 }
 
 /** The registrable domain (eTLD+1) a name must equal; null when it isn't one. */
@@ -56,7 +65,7 @@ export class DomainService {
     this.web = new WebChecks(d.egress);
   }
 
-  private async viewers(row: DomainRow): Promise<string[]> {
+  async viewers(row: DomainRow): Promise<string[]> {
     if (row.ownerType === 'user') return [row.ownerId];
     return (await this.d.households.members(row.ownerId)).map((m) => m.userId);
   }
@@ -127,10 +136,12 @@ export class DomainService {
       lastCheckedAt: null,
       expiresAt: null,
       certExpiresAt: null,
+      lookalikeCheckedAt: null,
       createdAt: now,
     };
     await this.d.repo.insert(row);
     if (await this.enabled()) await this.queue(row.id, now);
+    await this.d.queueLookalikes?.(row.id, now);
     return row;
   }
 
@@ -145,6 +156,7 @@ export class DomainService {
   }
 
   async remove(row: DomainRow): Promise<void> {
+    await this.d.dropLookalikes?.(row.id);
     await this.d.repo.delete(row.id);
   }
 
@@ -204,8 +216,18 @@ export class DomainService {
   }
 
   async facts(userId: string): Promise<DomainFacts> {
+    const rows = await this.visible(userId);
+    const names = new Map(rows.map((r) => [r.id, r.name]));
+    const hits = (await this.d.lookalikes?.(rows.map((r) => r.id))) ?? [];
     return {
-      domains: (await this.visible(userId)).map((r) => ({ id: r.id, name: r.name, checks: r.checksJson })),
+      domains: rows.map((r) => ({ id: r.id, name: r.name, checks: r.checksJson })),
+      lookalikes: hits.map((h) => ({
+        id: h.id,
+        domainId: h.ownerId,
+        target: names.get(h.ownerId) ?? '',
+        candidate: h.candidate,
+        technique: h.technique,
+      })),
     };
   }
 

@@ -22,11 +22,25 @@ on **Hirz — domain checks** under Privacy & providers. It is off by default.
 You get an alert 60, 30, 7 and 1 days before a registration or certificate expires, on your
 notification channels. The alert doesn't name the domain.
 
+## Lookalikes
+
+With **Hirz — lookalike domains** turned on (off by default), Hirz looks every day for registered
+domains that look like yours. It checks typos, look-alike letters (including foreign letters that look
+Latin), added words and other endings, up to 400 names per domain. A lookalike counts when it is
+registered and has a website (A) or mail (MX) record.
+
+- The first scan only lists what already exists. After that you get an alert for each new one.
+- Lookalikes of your own domains appear as findings. Accept the risk on the Findings page if one is
+  harmless.
+- You can also watch the sites of your **critical accounts** (your bank, your email). Those only
+  alert; they don't change your score.
+
 ## What leaves your server
 
 - DNS lookups of your domain names (and of the targets of their CNAMEs), sent to the DNS resolver your
   server already uses.
 - HTTPS requests and TLS handshakes to your own domain's web hosts, and to `mta-sts.<your domain>`.
+- With lookalike monitoring on: DNS lookups of the look-alike names, to the same resolver.
 - With RDAP on: your domain names, sent to the registry of their top-level domain, and a download of
   IANA's list of registry servers. In a household, domains are shared: every
   member sees them, and only admins add or change them.

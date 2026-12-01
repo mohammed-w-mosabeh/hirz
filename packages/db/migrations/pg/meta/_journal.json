@@ -155,6 +155,13 @@
       "when": 1796116742821,
       "tag": "0021_spicy_micromacro",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796118655253,
+      "tag": "0022_bored_slipstream",
+      "breakpoints": true
     }
   ]
 }

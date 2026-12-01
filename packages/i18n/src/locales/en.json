@@ -321,6 +321,11 @@
       "name": "RDAP — domain registration data",
       "purpose": "Reads your domains’ expiry date and registrar lock from the registry, using IANA’s list of registry servers.",
       "sends": "Your domain names, to the registry of each domain’s top-level domain (and a download of IANA’s server list)."
+    },
+    "lookalike_watch": {
+      "name": "Hirz — lookalike domains",
+      "purpose": "Watches for newly registered domains that look like yours (typos, look-alike letters, other endings), and optionally like your critical accounts’ sites.",
+      "sends": "DNS lookups of a few hundred look-alike names per watched domain, daily, to this server’s DNS resolver."
     }
   },
   "identities": {
@@ -1103,6 +1108,12 @@
         "why": "A security.txt file tells people who find a problem with your site how to reach you.",
         "fix": "Publish /.well-known/security.txt with at least a “Contact:” line (see securitytxt.org).",
         "short": "No security.txt"
+      },
+      "dom_lookalike": {
+        "title": "{name}: lookalike domain registered: {candidate}",
+        "why": "Someone registered a name that looks like your domain. Lookalikes are used for phishing your contacts and customers, or to catch mistyped email.",
+        "fix": "Check what it hosts. If it impersonates you, report it to the registrar’s abuse contact; consider registering obvious variants yourself. Accept the risk here if it’s harmless.",
+        "short": "Lookalike domain"
       }
     }
   },
@@ -1431,6 +1442,11 @@
       "title": "Hirz: a TLS certificate expires soon",
       "titleFull": "Hirz: a TLS certificate expires soon",
       "body": "Open Hirz (Domains) to see which one, then renew it."
+    },
+    "lookalike_found": {
+      "title": "Hirz: a lookalike of a watched domain was registered",
+      "titleFull": "Hirz: a lookalike of a watched domain was registered",
+      "body": "Open Hirz (Domains) to see it and decide what to do."
     }
   },
   "notifications": {
@@ -1960,6 +1976,35 @@
         "ok": "security.txt published",
         "missing": "No security.txt"
       }
+    },
+    "lookalikes": {
+      "title": "Lookalike domains",
+      "off": "Lookalike monitoring is off. An administrator can turn on “Hirz — lookalike domains” under Privacy & providers.",
+      "none": "No registered lookalikes found.",
+      "web": "website",
+      "mail": "mail",
+      "since": "seen since {when}",
+      "technique": {
+        "omission": "letter missing",
+        "repetition": "letter doubled",
+        "transposition": "letters swapped",
+        "replacement": "typo",
+        "insertion": "extra letter",
+        "hyphenation": "hyphen added",
+        "bitsquatting": "bit flip",
+        "homoglyph": "look-alike letters",
+        "idn": "look-alike foreign letters",
+        "addition": "letter added",
+        "dictionary": "word added",
+        "tld": "other ending"
+      }
+    },
+    "watch": {
+      "title": "Lookalikes of your critical accounts",
+      "intro": "Also watch for lookalikes of the sites of your critical accounts (bank, email, password manager). You get an alert; it doesn’t affect your score.",
+      "toggle": "Watch my critical accounts’ domains",
+      "targets": "Watching:",
+      "noTargets": "You have no critical accounts yet (Accounts page)."
     }
   }
 }

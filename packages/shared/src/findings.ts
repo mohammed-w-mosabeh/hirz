@@ -63,6 +63,7 @@ export const FINDING_KINDS = [
   'dom_tls_old',
   'dom_hsts_missing',
   'dom_securitytxt_missing',
+  'dom_lookalike',
   'service_breached',
   'checklist_item',
 ] as const;
@@ -81,6 +82,7 @@ export const SUBJECT_TYPES = [
   'agent',
   'network',
   'domain',
+  'lookalike_hit',
 ] as const;
 export type SubjectType = (typeof SUBJECT_TYPES)[number];
 

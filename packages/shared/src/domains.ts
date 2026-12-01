@@ -85,3 +85,29 @@ export const domainListSchema = z.object({
   checksEnabled: z.boolean(),
 });
 export type DomainList = z.infer<typeof domainListSchema>;
+
+/** A registered lookalike of a watched name (amendment 2.7c). */
+export const lookalikeHitSchema = z.object({
+  id: z.string(),
+  target: z.string(),
+  candidate: z.string(),
+  technique: z.string(),
+  hasA: z.boolean(),
+  hasMx: z.boolean(),
+  firstSeen: z.number(),
+  lastSeen: z.number(),
+});
+export type LookalikeHit = z.infer<typeof lookalikeHitSchema>;
+export const lookalikeListSchema = z.object({
+  hits: z.array(lookalikeHitSchema),
+  /** The lookalike_watch provider is on. */
+  enabled: z.boolean(),
+});
+export const providerWatchSchema = z.object({
+  enabled: z.boolean(),
+  /** Critical account domains that are watched (at most 10). */
+  targets: z.array(z.string()),
+  hits: z.array(lookalikeHitSchema),
+  providerOn: z.boolean(),
+});
+export const providerWatchUpdateSchema = z.object({ enabled: z.boolean() }).strict();

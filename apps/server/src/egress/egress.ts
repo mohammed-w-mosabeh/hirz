@@ -77,7 +77,7 @@ export class Egress {
   }
 
   /** DNS lookup for the domain checks (ADR 0025): kill switch and provider setting, like HTTP. */
-  async dns(provider: 'domain_checks', name: string, type: DnsType): Promise<DnsAnswer> {
+  async dns(provider: 'domain_checks' | 'lookalike_watch', name: string, type: DnsType): Promise<DnsAnswer> {
     if (!this.enabled) throw new EgressError('egress_disabled', provider, name);
     const setting = await this.providers.get(provider);
     if (!setting?.enabled) throw new EgressError('provider_disabled', provider, name);

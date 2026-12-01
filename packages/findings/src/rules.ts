@@ -125,6 +125,14 @@ export interface NetworkFact {
 /** Owned domains and their latest DNS checks (ADR 0025). */
 export interface DomainFact {
   domains: readonly { id: string; name: string; checks: DomainChecks | null }[];
+  /** Registered lookalikes of owned domains (amendment 2.7c). */
+  lookalikes?: readonly {
+    id: string;
+    domainId: string;
+    target: string;
+    candidate: string;
+    technique: string;
+  }[];
 }
 
 export interface Facts {
@@ -526,6 +534,17 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
     if (w.hsts === false) emit('dom_hsts_missing');
     if (w.securityTxt === false) emit('dom_securitytxt_missing');
   }
+
+  for (const l of facts.domains?.lookalikes ?? [])
+    add({
+      kind: 'dom_lookalike',
+      severity: KINDS.dom_lookalike.severity,
+      tier: 'high',
+      subjectType: 'lookalike_hit',
+      subjectId: l.id,
+      details: { label: l.target, candidate: l.candidate, technique: l.technique },
+      factsAt: 0,
+    });
 
   // ---- Checklist ----
   if (facts.checklist?.answered) {

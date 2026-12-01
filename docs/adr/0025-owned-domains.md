@@ -137,3 +137,51 @@ or certificate expiry has crossed. It notifies everyone who can see the domain (
 critical; `cert_expiry`, warning). The key is domain + threshold + expiry date, so each threshold
 alerts once per expiry date, and a renewal starts over. The messages name no domain at any detail
 level, like the network alerts.
+
+## Amendment (2.7c, 2026-12-01): lookalike monitoring
+
+**Candidates** (`domains/lookalike.ts`, pure) are dnstwist-style permutations of the registrable
+domain's label:
+
+- **Typos:** omission, repetition, adjacent swap, QWERTY replacement and insertion, hyphenation.
+- **Bitsquatting:** single-bit flips that stay `[a-z0-9-]`.
+- **ASCII homoglyphs:** for example `o↔0`, `l↔1`, `m↔rn`, `w↔vv`, `d↔cl`.
+- **IDN homographs:** Cyrillic/Greek look-alike letters, emitted as punycode.
+- **Additions:** one letter or digit appended, or a word from a small phishing dictionary (`login`,
+  `secure`, `account` …).
+- **TLD swaps:** a list of 30 common TLDs.
+
+Only valid labels are kept. They are ordered most convincing first (IDN, homoglyph, TLD, omission …)
+and capped at **400** per watched name.
+
+**Resolution.** A new provider `lookalike_watch` (off by default), separate from `domain_checks`
+because it looks up names that aren't the user's own and in much larger numbers. Through `Egress.dns`:
+
+- an NS lookup per candidate decides whether it is registered;
+- registered ones get A and MX lookups;
+- only candidates with an A or MX record are hits, as PLAN asks;
+- 8 lookups run at a time.
+
+**Storage:** `lookalike_hits` (owner `domain` + domain id, or `user` + user id; candidate, technique,
+has A/MX, first/last seen, active). Candidates that disappear become inactive.
+
+**Schedule and alerts:**
+
+- The scan runs daily per owned domain, plus once right after a domain is added.
+- The first scan is the **baseline** (`domains.lookalike_checked_at` is null): its hits are listed and
+  become findings, but don't alert. Later scans alert (`lookalike_found`, warning, naming nothing) for
+  hits that are new or active again.
+
+**Findings:** `dom_lookalike` (0.3), one per active hit of an owned domain (subject `lookalike_hit`).
+The user resolves it with the normal finding actions (for example accept the risk).
+
+**Critical providers (opt-in per user).** A user can also watch the domains of their **critical**
+accounts (at most 10). The switch and the baseline live in `users.settings_json`.
+
+- These hits **alert only and never become findings**: the user can't fix someone else's domain, and
+  it shouldn't cost them points.
+- Turning the switch off deletes those hits and the baseline.
+- The scan runs daily per opted-in user.
+
+A household domain's hits are shared like the domain. Purging a user's data removes their domains'
+hits and their provider hits.
