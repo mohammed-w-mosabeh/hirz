@@ -39,6 +39,8 @@ type Report struct {
 	FinishedAt int64    `json:"finishedAt"`
 	Version    string   `json:"version"`
 	Devices    []Device `json:"devices"`
+	Router     *Router  `json:"router,omitempty"`
+	DNSServers []string `json:"dnsServers,omitempty"`
 }
 
 // Client talks to one Hirz server.

@@ -20,7 +20,9 @@ import {
   type AgentReport,
   type NetDevice,
   type Network,
+  type RouterFacts,
 } from '@hirz/shared';
+import { isPrivateMac } from './oui.ts';
 import type { HouseholdsRepo } from '../repos/households.ts';
 import type { JobHandler, Schedule } from '../jobs/worker.ts';
 import { sha256Hex } from '../repos/cli-devices.ts';
@@ -46,6 +48,8 @@ export interface NetworkServiceDeps {
   masterKey: Uint8Array;
   settingsKey: Uint8Array;
   bidxKey: Uint8Array;
+  /** MAC → vendor (OUI); absent when vendor data is off. */
+  vendor?: (mac: string | null) => Promise<string | null>;
   /** Notify every user who can see the network (names nothing but the network). */
   notify?: (userIds: string[], event: 'new_device' | 'agent_offline', key: string) => Promise<void>;
 }
@@ -55,7 +59,11 @@ export interface NetworkFacts {
   networks: number;
   devices: { id: string; label: string; trusted: boolean | null; riskyPorts: number[] }[];
   agentsOffline: { id: string; label: string }[];
+  routers: { networkId: string; label: string; upnp: boolean; openMappings: number }[];
 }
+
+type StoredRouter = RouterFacts & { dnsServers: string[]; at: number };
+const routerAad = (id: string) => ({ table: 'networks', column: 'router_enc', rowId: id });
 
 const token = (prefix: string) => `${prefix}${toBase64Url(randomBytes(32))}`;
 export const riskyPorts = (ports: readonly number[]) => ports.filter((p) => p in RISKY_PORTS);
@@ -117,6 +125,17 @@ export class NetworkService {
     return new TextDecoder().decode(await decrypt(this.d.settingsKey, blob, deviceAad(id, column)));
   }
 
+  private async routerOf(n: NetworkRow): Promise<StoredRouter | null> {
+    if (!n.routerEnc) return null;
+    try {
+      return JSON.parse(
+        new TextDecoder().decode(await decrypt(this.d.settingsKey, n.routerEnc, routerAad(n.id))),
+      ) as StoredRouter;
+    } catch {
+      return null;
+    }
+  }
+
   private agentApi(a: AgentRow, now: number): Agent {
     return {
       id: a.id,
@@ -148,19 +167,25 @@ export class NetworkService {
         devices: await Promise.all(
           devices
             .filter((d) => d.networkId === n.id)
-            .map(async (d): Promise<NetDevice> => ({
-              id: d.id,
-              ip: d.ip,
-              mac: await this.open(d.macEnc, d.id, 'mac_enc'),
-              hostname: await this.open(d.hostnameEnc, d.id, 'hostname_enc'),
-              vendor: d.vendor,
-              openPorts: d.openPorts,
-              riskyPorts: riskyPorts(d.openPorts),
-              trusted: d.trusted,
-              firstSeen: d.firstSeen,
-              lastSeen: d.lastSeen,
-            })),
+            .map(async (d): Promise<NetDevice> => {
+              const mac = await this.open(d.macEnc, d.id, 'mac_enc');
+              const privateMac = mac !== null && isPrivateMac(mac);
+              return {
+                id: d.id,
+                ip: d.ip,
+                mac,
+                hostname: await this.open(d.hostnameEnc, d.id, 'hostname_enc'),
+                vendor: privateMac ? null : (d.vendor ?? (await this.d.vendor?.(mac)) ?? null),
+                privateMac,
+                openPorts: d.openPorts,
+                riskyPorts: riskyPorts(d.openPorts),
+                trusted: d.trusted,
+                firstSeen: d.firstSeen,
+                lastSeen: d.lastSeen,
+              };
+            }),
         ),
+        router: await this.routerOf(n),
         createdAt: n.createdAt,
       })),
     );
@@ -185,6 +210,7 @@ export class NetworkService {
       consentAt: null,
       consentBy: null,
       baselineAt: null,
+      routerEnc: null,
       createdAt: now,
     };
     await this.d.repo.insertNetwork(row);
@@ -196,7 +222,8 @@ export class NetworkService {
     await this.d.repo.updateNetwork(n.id, {
       ...(body.name !== undefined ? { name: body.name } : {}),
       // New targets need new consent (ADR 0024).
-      ...(cidrsChanged ? { cidrs: body.cidrs, consentAt: null, consentBy: null } : {}),
+      // Router facts were filtered against the old prefixes, so they go too.
+      ...(cidrsChanged ? { cidrs: body.cidrs, consentAt: null, consentBy: null, routerEnc: null } : {}),
     });
   }
 
@@ -332,6 +359,18 @@ export class NetworkService {
       });
     }
     await this.d.repo.insertDevices(fresh);
+    // Router facts (2.6b): only a gateway inside the network, only mappings to clients inside it.
+    if (r.router && ipInCidrs(r.router.ip, n.cidrs)) {
+      const stored: StoredRouter = {
+        ...r.router,
+        mappings: r.router.mappings.filter((m) => ipInCidrs(m.internalClient, n.cidrs)),
+        dnsServers: r.dnsServers ?? [],
+        at: now,
+      };
+      await this.d.repo.updateNetwork(n.id, {
+        routerEnc: Buffer.from(await encrypt(this.d.settingsKey, JSON.stringify(stored), routerAad(n.id))),
+      });
+    }
     const baseline = n.baselineAt === null;
     if (baseline) await this.d.repo.updateNetwork(n.id, { baselineAt: now });
     await this.d.repo.updateAgent(agentId, {
@@ -356,7 +395,19 @@ export class NetworkService {
     const nets = (await this.visible(userId)).filter((n) => n.consentAt && n.baselineAt);
     const ids = nets.map((n) => n.id);
     const [devices, agents] = await Promise.all([this.d.repo.devices(ids), this.d.repo.agentsFor(ids)]);
+    const routers = [];
+    for (const n of nets) {
+      const r = await this.routerOf(n);
+      if (r)
+        routers.push({
+          networkId: n.id,
+          label: n.name,
+          upnp: r.upnp,
+          openMappings: r.mappings.filter((m) => m.enabled).length,
+        });
+    }
     return {
+      routers,
       networks: nets.length,
       devices: devices.map((d) => ({
         id: d.id,

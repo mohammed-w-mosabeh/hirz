@@ -300,6 +300,11 @@
       "name": "Hudson Rock — infostealer lookup",
       "purpose": "Free check for whether your email address appears in infostealer malware logs.",
       "sends": "Your full email address."
+    },
+    "oui_manuf": {
+      "name": "Wireshark — device vendor names",
+      "purpose": "Shows who made each device on your network from the first part of its MAC address. The file is downloaded once a week.",
+      "sends": "Nothing about you: a plain download of the file."
     }
   },
   "identities": {
@@ -926,6 +931,18 @@
         "why": "Without the agent, new devices and open ports on your network go unnoticed.",
         "fix": "Check that the computer running the Hirz agent is on and connected, and restart the agent.",
         "short": "Agent offline"
+      },
+      "net_upnp_enabled": {
+        "title": "{name}: UPnP is on at the router",
+        "why": "With UPnP, any device on your network — including malware — can open ports from the internet into your home without asking.",
+        "fix": "Turn UPnP off in the router’s admin page, and add port forwards by hand only for what you really need.",
+        "short": "UPnP on"
+      },
+      "net_upnp_mapping": {
+        "title": "{name}: {count, plural, one {# port} other {# ports}} open to the internet",
+        "why": "A UPnP port forward makes a service on a device inside your network reachable from anywhere on the internet.",
+        "fix": "Review the forwards on the Network page. Remove any you don’t recognise on the router and restart the device that opened them, then turn UPnP off.",
+        "short": "UPnP port forwards"
       }
     }
   },
@@ -1612,7 +1629,16 @@
       "markUntrusted": "Not mine",
       "seen": "First seen {first} · last seen {last}",
       "ports": "Open ports:",
-      "risky": "Risky services open: {services}. Close them or limit who can reach them."
+      "risky": "Risky services open: {services}. Close them or limit who can reach them.",
+      "privateMac": "private (randomised) address"
+    },
+    "router": {
+      "title": "Router",
+      "checked": "Last checked {when}",
+      "dns": "DNS servers:",
+      "upnpOn": "UPnP is on: any device on the network can open ports to the internet.",
+      "upnpOff": "The router didn’t answer UPnP.",
+      "mappings": "{count, plural, one {# port forward} other {# port forwards}} open from the internet:"
     }
   }
 }

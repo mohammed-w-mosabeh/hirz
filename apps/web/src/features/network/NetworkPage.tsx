@@ -239,6 +239,8 @@ function NetworkCard({
         )}
       </section>
 
+      {n.router && <RouterSection r={n.router} />}
+
       {n.devices.length > 0 && (
         <section className="space-y-2" aria-label={t('network.devices.title')}>
           <h3 className="font-medium">
@@ -285,6 +287,7 @@ function DeviceRow({
         <span className="text-xs text-fg-muted" dir="ltr">
           {[d.hostname ? d.ip : null, d.mac, d.vendor].filter(Boolean).join(' · ')}
         </span>
+        {d.privateMac && <span className="text-xs text-fg-muted">{t('network.devices.privateMac')}</span>}
         <span
           className={`rounded-full border px-2 py-0.5 text-xs ${d.trusted === true ? 'border-ok/50 text-ok' : d.trusted === false ? 'border-danger/50 text-danger' : 'border-warn/50 text-warn'}`}
         >
@@ -329,5 +332,50 @@ function DeviceRow({
         </p>
       )}
     </li>
+  );
+}
+
+function RouterSection({ r }: { r: NonNullable<Network['router']> }) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const open = r.mappings.filter((m) => m.enabled);
+  const model = [r.manufacturer, r.model].filter(Boolean).join(' ');
+  return (
+    <section className="space-y-2 text-sm" aria-label={t('network.router.title')}>
+      <h3 className="flex items-center gap-2 font-medium">
+        <Router aria-hidden className="size-4" />
+        {t('network.router.title')}{' '}
+        <span className="text-sm font-normal text-fg-muted" dir="ltr">
+          {[r.name, model, r.ip].filter(Boolean).join(' · ')}
+        </span>
+      </h3>
+      <p className="text-xs text-fg-muted">{t('network.router.checked', { when: fmt.dateTime(r.at) })}</p>
+      {r.dnsServers.length > 0 && (
+        <p className="text-xs text-fg-muted">
+          {t('network.router.dns')} <span dir="ltr">{r.dnsServers.join(', ')}</span>
+        </p>
+      )}
+      {r.upnp ? (
+        <p className="flex gap-1 text-xs text-warn">
+          <ShieldAlert aria-hidden className="size-4 shrink-0" />
+          {t('network.router.upnpOn')}
+        </p>
+      ) : (
+        <p className="text-xs text-ok">{t('network.router.upnpOff')}</p>
+      )}
+      {open.length > 0 && (
+        <div className="space-y-1">
+          <p className="text-xs text-danger">{t('network.router.mappings', { count: open.length })}</p>
+          <ul className="space-y-0.5 text-xs" dir="ltr">
+            {open.map((m) => (
+              <li key={`${m.protocol}:${m.externalPort}`}>
+                {m.protocol} {m.externalPort} → {m.internalClient}:{m.internalPort}
+                {m.description && <span className="text-fg-muted"> · {m.description}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
   );
 }

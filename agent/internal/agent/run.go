@@ -53,7 +53,7 @@ func (r *Runner) Once(ctx context.Context) (time.Duration, error) {
 		return 0, err
 	}
 	started := time.Now()
-	devices, err := sc.Scan(ctx)
+	res, err := sc.Scan(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -62,7 +62,9 @@ func (r *Runner) Once(ctx context.Context) (time.Duration, error) {
 		StartedAt:  started.UnixMilli(),
 		FinishedAt: time.Now().UnixMilli(),
 		Version:    Version,
-		Devices:    devices,
+		Devices:    res.Devices,
+		Router:     res.Router,
+		DNSServers: res.DNSServers,
 	}
 	if r.DryRun {
 		if r.Out != nil {

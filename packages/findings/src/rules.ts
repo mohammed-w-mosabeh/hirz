@@ -90,6 +90,8 @@ export interface NetworkFact {
   /** `label`: the device's LAN IP (stored plain anyway) for display. */
   devices: readonly { id: string; label: string; trusted: boolean | null; riskyPorts: readonly number[] }[];
   agentsOffline: readonly { id: string; label: string }[];
+  /** Router facts per network (ADR 0024 amendment 2.6b). */
+  routers?: readonly { networkId: string; label: string; upnp: boolean; openMappings: number }[];
 }
 
 export interface Facts {
@@ -324,6 +326,29 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       factsAt: 0,
     });
 
+  for (const r of facts.network?.routers ?? []) {
+    const base = {
+      tier: 'high' as const,
+      subjectType: 'network' as const,
+      subjectId: r.networkId,
+      factsAt: 0,
+    };
+    if (r.upnp)
+      add({
+        ...base,
+        kind: 'net_upnp_enabled',
+        severity: KINDS.net_upnp_enabled.severity,
+        details: { label: r.label },
+      });
+    if (r.openMappings > 0)
+      add({
+        ...base,
+        kind: 'net_upnp_mapping',
+        severity: KINDS.net_upnp_mapping.severity,
+        details: { label: r.label, count: r.openMappings },
+      });
+  }
+
   // ---- Checklist ----
   if (facts.checklist?.answered) {
     for (const item of facts.checklist.items) {
@@ -367,7 +392,8 @@ export function pillarCaps(
         .reduce((s, i) => s + i.weight / 3, 0)
     : 0;
   const network = facts.network?.networks
-    ? (facts.network.networks * 3 + facts.network.devices.length) * TIER_MULTIPLIER.high
+    ? (facts.network.networks * 3 + facts.network.devices.length + (facts.network.routers?.length ?? 0) * 2) *
+      TIER_MULTIPLIER.high
     : 0;
   return { passwords, twofa, critical, identity, checklist, network };
 }

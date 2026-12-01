@@ -267,6 +267,25 @@ describe('home network rules (ADR 0024)', () => {
   });
 });
 
+describe('router rules (ADR 0024 amendment 2.6b)', () => {
+  it('UPnP on and open mappings are findings on the network; routers add capacity', () => {
+    const f = facts({
+      network: {
+        networks: 1,
+        devices: [],
+        agentsOffline: [],
+        routers: [
+          { networkId: 'net_a', label: 'Home', upnp: true, openMappings: 2 },
+          { networkId: 'net_b', label: 'Cabin', upnp: false, openMappings: 0 },
+        ],
+      },
+    });
+    expect(kinds(f)).toEqual(['net_upnp_enabled:net_a', 'net_upnp_mapping:net_a']);
+    expect(deriveFindings(f)[1]!.details).toEqual({ label: 'Home', count: 2 });
+    expect(pillarCaps(f).network).toBe((3 + 0 + 4) * 2);
+  });
+});
+
 describe('checklist rule', () => {
   const items = [
     { key: 'a', weight: 3, applicable: true, state: 'todo' as const },

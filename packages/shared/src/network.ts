@@ -110,6 +110,34 @@ export function ipInCidrs(ip: string, cidrs: readonly string[]): boolean {
   });
 }
 
+const ipText = z.string().max(45);
+const port = z.number().int().min(0).max(65535);
+/** Router facts from the gateway's UPnP IGD (ADR 0024 amendment 2.6b). */
+export const routerSchema = z
+  .object({
+    ip: ipText,
+    upnp: z.boolean(),
+    manufacturer: z.string().max(120).optional(),
+    model: z.string().max(120).optional(),
+    name: z.string().max(120).optional(),
+    mappings: z
+      .array(
+        z
+          .object({
+            protocol: z.string().max(3),
+            externalPort: port,
+            internalClient: z.string().max(45),
+            internalPort: port,
+            description: z.string().max(120),
+            enabled: z.boolean(),
+          })
+          .strict(),
+      )
+      .max(64),
+  })
+  .strict();
+export type RouterFacts = z.infer<typeof routerSchema>;
+
 const cidrList = z
   .array(z.string().max(64))
   .min(1)
@@ -151,6 +179,8 @@ export const netDeviceSchema = z.object({
   mac: z.string().nullable(),
   hostname: z.string().nullable(),
   vendor: z.string().nullable(),
+  /** Locally administered (randomised) MAC: no vendor can be known. */
+  privateMac: z.boolean(),
   openPorts: z.array(z.number()),
   riskyPorts: z.array(z.number()),
   trusted: z.boolean().nullable(),
@@ -169,6 +199,8 @@ export const networkSchema = z.object({
   canManage: z.boolean(),
   agents: z.array(agentSchema),
   devices: z.array(netDeviceSchema),
+  /** Latest router facts from the agent, if any. */
+  router: routerSchema.extend({ dnsServers: z.array(z.string()), at: z.number() }).nullable(),
   createdAt: z.number(),
 });
 export type Network = z.infer<typeof networkSchema>;
@@ -207,7 +239,6 @@ export interface AgentConfigPayload {
 }
 export const agentConfigSchema = z.object({ payload: z.string(), sig: z.string() });
 
-const ipText = z.string().max(45);
 export const agentReportSchema = z
   .object({
     networkId: z.string().max(64),
@@ -229,6 +260,8 @@ export const agentReportSchema = z
           .strict(),
       )
       .max(4096),
+    router: routerSchema.optional(),
+    dnsServers: z.array(ipText).max(4).optional(),
   })
   .strict();
 export type AgentReport = z.infer<typeof agentReportSchema>;

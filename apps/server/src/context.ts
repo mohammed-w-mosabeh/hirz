@@ -44,6 +44,7 @@ import { DomainSearchService } from './breaches/domains.ts';
 import { HibpDomainsRepo } from './repos/hibp-domains.ts';
 import { NetworkRepo } from './repos/network.ts';
 import { NetworkService } from './network/service.ts';
+import { OuiService } from './network/oui.ts';
 import { DrillService } from './drills/service.ts';
 import { BreachesRepo } from './repos/breaches.ts';
 import { FindingsRepo } from './repos/findings.ts';
@@ -83,6 +84,7 @@ export interface AppContext {
   domainSearch: DomainSearchService;
   network: NetworkRepo;
   networkService: NetworkService;
+  oui: OuiService;
   drillService: DrillService;
   accountService: AccountService;
   datasetSync: DatasetSync;
@@ -196,6 +198,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       domainSearch: undefined as unknown as DomainSearchService,
       network: new NetworkRepo(h),
       networkService: undefined as unknown as NetworkService,
+      oui: new OuiService(h, egress, providers),
       drillService: undefined as unknown as DrillService,
       // Assigned below with the breach service.
       accountService: undefined as unknown as AccountService,
@@ -382,6 +385,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       masterKey: masterKey.key,
       settingsKey: keys.settings,
       bidxKey: keys.bidx,
+      vendor: (mac) => ctx.oui.vendor(mac),
       notify: async (userIds, event, key) => {
         for (const id of userIds) await ctx.notify.notify(id, event, {}, key);
       },
@@ -393,6 +397,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.infostealer.handlers,
         ...ctx.domainSearch.handlers,
         ...ctx.networkService.handlers,
+        ...ctx.oui.handlers,
         ...ctx.datasetSync.handlers,
         ...ctx.findingsService.handlers,
         ...ctx.drillService.handlers,
@@ -406,6 +411,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.infostealer.schedules,
         ...ctx.domainSearch.schedules,
         ...ctx.networkService.schedules,
+        ...ctx.oui.schedules,
         ...ctx.datasetSync.schedules,
         ...ctx.findingsService.schedules,
         ...ctx.drillService.schedules,

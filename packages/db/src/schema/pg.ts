@@ -266,6 +266,8 @@ export const networks = pgTable(
     consentAt: ts('consent_at'),
     consentBy: text('consent_by'),
     baselineAt: ts('baseline_at'),
+    /** Latest router facts {router, dnsServers, at} under the settings key (ADR 0024 amendment 2.6b). */
+    routerEnc: bytes('router_enc'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('networks_owner_idx').on(t.ownerType, t.ownerId)],
@@ -314,6 +316,13 @@ export const netDevices = pgTable(
   },
   (t) => [uniqueIndex('net_devices_key_uq').on(t.networkId, t.keyBidx)],
 );
+
+/** MAC vendor prefixes fetched at runtime from Wireshark's manuf (ADR 0024 amendment 2.6b). */
+export const ouiPrefixes = pgTable('oui_prefixes', {
+  prefix: text('prefix').primaryKey(),
+  bits: int('bits').notNull(),
+  vendor: text('vendor').notNull(),
+});
 
 /** Background jobs (ADR 0010). Payloads carry row ids only, never secrets or plaintext identifiers. */
 export const jobs = pgTable(

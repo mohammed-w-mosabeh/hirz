@@ -37,6 +37,8 @@ export const FINDING_KINDS = [
   'net_device_unknown',
   'net_risky_port',
   'net_agent_offline',
+  'net_upnp_enabled',
+  'net_upnp_mapping',
   'service_breached',
   'checklist_item',
 ] as const;
@@ -53,6 +55,7 @@ export const SUBJECT_TYPES = [
   'infostealer_hit',
   'net_device',
   'agent',
+  'network',
 ] as const;
 export type SubjectType = (typeof SUBJECT_TYPES)[number];
 

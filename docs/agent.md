@@ -14,6 +14,14 @@ ADR 0024 for the design.
 - Discovery uses normal TCP connections (no raw sockets, no root, no capabilities): a short probe of a
   few common ports, then the top 100 TCP ports on hosts that answered. On Linux it also reads the ARP
   cache for MAC addresses, and it asks your DNS for hostnames.
+- It also listens for 3 seconds to mDNS (`224.0.0.251:5353`) and SSDP (`239.255.255.250:1900`) replies,
+  for `.local` names and UPnP devices. Replies from addresses outside the registered ranges are ignored.
+- If your router (the default gateway, inside the ranges) answers UPnP, the agent reads its model and
+  **lists** its UPnP port forwards. It never adds, changes or removes a forward. It also reports the DNS
+  servers from `/etc/resolv.conf`.
+- Device vendor names come from Wireshark's `manuf` file, which your server downloads weekly. This is
+  off by default; an administrator turns it on under Settings → Providers. Randomised (private) MAC
+  addresses have no vendor.
 - It never logs in to anything and never sends traffic outside the registered ranges except to your
   Hirz server.
 

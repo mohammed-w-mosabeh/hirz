@@ -142,10 +142,11 @@ func TestScan(t *testing.T) {
 			return nil, errors.New("nx")
 		},
 	}
-	devs, err := s.Scan(context.Background())
+	res, err := s.Scan(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
+	devs := res.Devices
 	if len(devs) != 3 {
 		t.Fatalf("devices %+v", devs)
 	}

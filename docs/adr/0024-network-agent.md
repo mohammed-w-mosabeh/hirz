@@ -173,3 +173,81 @@ flag clears on the next report.
   machinery. The signed config plus a hashed bearer token meets the PLAN §5 bar, and mTLS stays possible.
 - **gopacket / libpcap ARP scanning:** a C dependency and `NET_RAW`. Deferred.
 - **Per-user networks only:** households share one LAN, so network ownership follows the household.
+
+## Amendment (2.6b, 2026-11-30): vendors, mDNS/SSDP, gateway and UPnP
+
+**OUI vendors.** The IEEE registry pages give download links for MA-L/MA-M/MA-S but **no reuse licence**,
+and the CSV host refused an automated fetch (HTTP 418). Wireshark's `manuf` file, which is derived from
+the same registry, has no licence statement in its header and asks to be fetched at most weekly. The
+redistribution terms are unclear, so Hirz **does not bundle** vendor data (PLAN §18.6).
+
+- A new provider `oui_manuf` (category `datasets`, host `www.wireshark.org`, no key, nothing personal
+  sent, **terms not verified**, off by default) fetches `https://www.wireshark.org/download/automated/data/manuf`
+  weekly into a new table `oui_prefixes (prefix, bits, vendor)`.
+- Lines are parsed strictly: a 24/28/36-bit hex prefix and a vendor name of at most 120 characters.
+  The whole table is replaced on each sync, and an empty or broken parse keeps the previous copy.
+- The vendor is resolved **on read** by longest prefix match on the decrypted MAC. A MAC with the
+  locally-administered bit set is shown as "private (randomised) address" with no vendor.
+
+**Agent discovery (still stdlib only, no capabilities):**
+
+- **mDNS:** one query for `_services._dns-sd._udp.local` and common service types to `224.0.0.251:5353`.
+  For 3 s the agent collects A/AAAA answers. A responder inside the registered prefixes becomes a
+  device, with its `.local` name as hostname if reverse DNS found none.
+- **SSDP:** an `M-SEARCH` for `ssdp:all` to `239.255.255.250:1900`, collecting responses for 3 s. Each
+  responder inside the prefixes becomes a device, keeping its `SERVER` header (≤ 120 characters).
+- Multicast replies from addresses outside the prefixes are **ignored**. Nothing is ever sent to them.
+- **Gateway:** the default route from `/proc/net/route` on Linux, kept only if it is inside the
+  prefixes. **DNS servers:** the `nameserver` lines of `/etc/resolv.conf`, up to 4.
+- **UPnP IGD:**
+  - Taken from an SSDP response whose `ST`/`USN` names `InternetGatewayDevice`, and only if its
+    `LOCATION` host is inside the prefixes. The agent fetches that description (at most 256 KiB, 3 s,
+    no redirects).
+  - From it the agent reads `manufacturer`, `modelName` and `friendlyName`, and the control URL of
+    `WANIPConnection` / `WANPPPConnection`. It then calls `GetGenericPortMappingEntry` for indexes 0…63,
+    stopping at the first SOAP fault.
+  - It never adds, changes or deletes mappings.
+
+The report gains an optional `router`:
+`{ ip, upnp, manufacturer?, model?, name?, mappings: [{ protocol, externalPort, internalClient,
+internalPort, description, enabled }] (≤ 64) }` plus `dnsServers` (≤ 4).
+
+- The server keeps the latest router facts per network in `networks.router_enc`, under the settings key
+  (AAD per network), because mapping descriptions can be personal.
+- Mappings whose internal client is outside the network are dropped.
+
+**Findings** (network pillar, tier high, subject `network`):
+
+- `net_upnp_enabled` (0.3): the gateway answers UPnP IGD. Any device on the LAN can open ports to the
+  internet.
+- `net_upnp_mapping` (0.6): at least one enabled mapping forwards a port from the internet. Details: the
+  count only.
+
+The router adds 2 to the network pillar capacity.
+
+## Amendment (2.6c, 2026-11-30): Wi-Fi, WPS, default-password risk, IoT placement
+
+Wi-Fi security can't be read reliably from a container: it needs `nmcli` / `iw` and often root.
+
+- The agent tries `nmcli -t -f ACTIVE,SSID,SECURITY dev wifi` (argument array, 3 s timeout) and reports
+  `wifi: { ssid, security }` for the active connection when that works.
+- The network also has **manual Wi-Fi settings** edited by a manager: `security` (wpa3 | wpa2 | wpa |
+  wep | open | unknown), `wps` (yes | no | unknown), `guestNetwork` (yes | no | unknown). The manual
+  values win, and the agent's value fills in only when the manual one is unknown.
+- The SSID is stored encrypted.
+
+**Router default-password risk.** `data/router-default-passwords.yml` is Hirz's own list of
+manufacturers and models known to ship with a shared default admin password. It holds names only,
+never credentials. If the UPnP manufacturer/model matches, the finding `net_router_default_password`
+(0.5) appears until the checklist item `router_password` is done. No login is ever attempted.
+
+**IoT on the main network.** `data/iot-vendors.yml` is Hirz's own list of vendor-name fragments (e.g.
+Espressif, Tuya, Shelly). The finding `net_iot_main_network` (0.3) appears when such devices are on a
+network whose `guestNetwork` isn't "yes".
+
+**Wi-Fi findings:**
+
+- `net_wifi_weak`: open or WEP 1.0, WPA 0.6.
+- `net_wps_on`: 0.4.
+
+The Wi-Fi settings add 2 to the network pillar capacity once security is known.

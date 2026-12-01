@@ -62,6 +62,8 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   net_device_unknown: { pillar: 'network', severity: 0.2, effortMinutes: 5 },
   net_risky_port: { pillar: 'network', severity: 0.6, effortMinutes: 20 },
   net_agent_offline: { pillar: 'network', severity: 0.3, effortMinutes: 10 },
+  net_upnp_enabled: { pillar: 'network', severity: 0.3, effortMinutes: 10 },
+  net_upnp_mapping: { pillar: 'network', severity: 0.6, effortMinutes: 15 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };

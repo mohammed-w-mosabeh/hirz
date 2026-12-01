@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"net/http"
 	"net/netip"
 	"os"
 	"sort"
@@ -35,6 +36,19 @@ type Scanner struct {
 	Dial         Dialer
 	ReadARP      func() map[netip.Addr]string
 	LookupAddr   func(ctx context.Context, addr string) ([]string, error)
+	// Optional (2.6b): multicast sockets for mDNS/SSDP, the gateway, resolvers and the IGD client.
+	ListenUDP   func() (PacketConn, error)
+	Gateway     func() (netip.Addr, bool)
+	DNSServers  func() []string
+	HTTP        *http.Client
+	DiscoverFor time.Duration
+}
+
+// Result is everything one scan found.
+type Result struct {
+	Devices    []Device
+	Router     *Router
+	DNSServers []string
 }
 
 // DefaultProbePorts are tried to decide whether a host is up (and to fill the ARP cache).
@@ -53,7 +67,29 @@ func NewScanner(prefixes []netip.Prefix, ports []int) *Scanner {
 		Dial:         d.DialContext,
 		ReadARP:      readProcARP,
 		LookupAddr:   net.DefaultResolver.LookupAddr,
+		ListenUDP:    func() (PacketConn, error) { return net.ListenPacket("udp4", ":0") },
+		Gateway:      readGateway,
+		DNSServers:   readResolvers,
+		DiscoverFor:  3 * time.Second,
 	}
+}
+
+func readGateway() (netip.Addr, bool) {
+	f, err := os.Open("/proc/net/route")
+	if err != nil {
+		return netip.Addr{}, false
+	}
+	defer f.Close()
+	return ParseRoute(f)
+}
+
+func readResolvers() []string {
+	f, err := os.Open("/etc/resolv.conf")
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	return ParseResolvConf(f)
 }
 
 func readProcARP() map[netip.Addr]string {
@@ -105,8 +141,60 @@ func (s *Scanner) pool(ctx context.Context, n int, work func(i int)) {
 	wg.Wait()
 }
 
+// multicast runs mDNS and SSDP discovery concurrently (2.6b); replies from outside the prefixes are ignored.
+func (s *Scanner) multicast(ctx context.Context) (map[netip.Addr]string, []SSDPReply) {
+	if s.ListenUDP == nil {
+		return nil, nil
+	}
+	wait := s.DiscoverFor
+	if wait <= 0 {
+		wait = 3 * time.Second
+	}
+	var names map[netip.Addr]string
+	var replies []SSDPReply
+	var wg sync.WaitGroup
+	if c, err := s.ListenUDP(); err == nil {
+		wg.Add(1)
+		go func() { defer wg.Done(); names = DiscoverMDNS(ctx, c, s.Prefixes, wait) }()
+	}
+	if c, err := s.ListenUDP(); err == nil {
+		wg.Add(1)
+		go func() { defer wg.Done(); replies = DiscoverSSDP(ctx, c, s.Prefixes, wait) }()
+	}
+	wg.Wait()
+	return names, replies
+}
+
+// router inspects the gateway's UPnP IGD, if the gateway is inside the prefixes.
+func (s *Scanner) router(ctx context.Context, replies []SSDPReply) *Router {
+	if s.Gateway == nil {
+		return nil
+	}
+	gw, ok := s.Gateway()
+	if !ok || !Allowed(s.Prefixes, gw) {
+		return nil
+	}
+	r := &Router{IP: gw.String(), Mappings: []PortMapping{}}
+	igd := IGD{HTTP: s.HTTP, Allowed: func(a netip.Addr) bool { return Allowed(s.Prefixes, a) }}
+	for _, rep := range replies {
+		if rep.Addr != gw || !rep.IsIGD() || rep.Location == "" {
+			continue
+		}
+		if info, err := igd.Inspect(ctx, rep.Location); err == nil {
+			info.IP = gw.String()
+			return &info
+		}
+	}
+	return r
+}
+
 // Scan discovers live hosts and their open ports. It never touches an address outside s.Prefixes.
-func (s *Scanner) Scan(ctx context.Context) ([]Device, error) {
+func (s *Scanner) Scan(ctx context.Context) (Result, error) {
+	names, replies := s.multicast(ctx)
+	servers := map[netip.Addr]bool{}
+	for _, r := range replies {
+		servers[r.Addr] = true
+	}
 	hosts := Hosts(s.Prefixes)
 	alive := make([]bool, len(hosts))
 	var guard error
@@ -127,7 +215,7 @@ func (s *Scanner) Scan(ctx context.Context) ([]Device, error) {
 		}
 	})
 	if guard != nil {
-		return nil, guard
+		return Result{}, guard
 	}
 	macs := map[netip.Addr]string{}
 	if s.ReadARP != nil {
@@ -135,7 +223,8 @@ func (s *Scanner) Scan(ctx context.Context) ([]Device, error) {
 	}
 	var live []netip.Addr
 	for i, h := range hosts {
-		if alive[i] || macs[h] != "" {
+		_, mdns := names[h]
+		if alive[i] || macs[h] != "" || mdns || servers[h] {
 			live = append(live, h)
 		}
 	}
@@ -162,9 +251,17 @@ func (s *Scanner) Scan(ctx context.Context) ([]Device, error) {
 			ports = []int{}
 		}
 		sort.Ints(ports)
-		devices[i] = Device{IP: h.String(), MAC: macs[h], OpenPorts: ports, Hostname: s.hostname(ctx, h)}
+		host := s.hostname(ctx, h)
+		if host == "" {
+			host = names[h]
+		}
+		devices[i] = Device{IP: h.String(), MAC: macs[h], OpenPorts: ports, Hostname: host}
 	}
-	return devices, ctx.Err()
+	res := Result{Devices: devices, Router: s.router(ctx, replies)}
+	if s.DNSServers != nil {
+		res.DNSServers = s.DNSServers()
+	}
+	return res, ctx.Err()
 }
 
 func (s *Scanner) hostname(ctx context.Context, ip netip.Addr) string {

@@ -124,6 +124,17 @@ export const PROVIDERS = [
     termsVerified: true,
   },
   {
+    // MAC vendor names (ADR 0024 amendment 2.6b). Fetched weekly; registry reuse terms unclear, so not bundled.
+    id: 'oui_manuf',
+    category: 'datasets',
+    hosts: ['www.wireshark.org'],
+    userHost: false,
+    apiKey: 'none',
+    personal: false,
+    termsUrl: 'https://www.wireshark.org/download/automated/data/manuf',
+    termsVerified: false,
+  },
+  {
     id: 'ntfy',
     category: 'notifications',
     hosts: [],
