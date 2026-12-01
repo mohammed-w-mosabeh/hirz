@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +17,7 @@ export function ChecklistPage() {
   const { t } = useTranslation();
   const fmt = useFormat();
   const refresh = useRefreshProgress();
+  const qc = useQueryClient();
   const [error, setError] = useState<unknown>(null);
   const [showAll, setShowAll] = useState(false);
   const q = useQuery({
@@ -29,6 +30,18 @@ export function ChecklistPage() {
     try {
       await api.put(`/checklist/${item.key}`, { state });
       await Promise.all([q.refetch(), refresh()]);
+    } catch (e) {
+      setError(e);
+    }
+  };
+  const adjust = async (
+    item: ChecklistItem,
+    body: { weight?: number | null; applicable?: boolean | null },
+  ) => {
+    setError(null);
+    try {
+      await api.put(`/checklist/${item.key}/override`, body);
+      await Promise.all([q.refetch(), refresh(), qc.invalidateQueries({ queryKey: keys.profile })]);
     } catch (e) {
       setError(e);
     }
@@ -70,7 +83,12 @@ export function ChecklistPage() {
             <CardTitle>{t(`checklist.section.${s}`)}</CardTitle>
             <ul className="divide-y divide-border">
               {list.map((i) => (
-                <ItemRow key={i.key} item={i} onSet={(st) => void set(i, st)} />
+                <ItemRow
+                  key={i.key}
+                  item={i}
+                  onSet={(st) => void set(i, st)}
+                  onAdjust={(b) => void adjust(i, b)}
+                />
               ))}
             </ul>
           </Card>
@@ -101,7 +119,15 @@ export function ChecklistPage() {
   );
 }
 
-function ItemRow({ item: i, onSet }: { item: ChecklistItem; onSet: (s: ChecklistState) => void }) {
+function ItemRow({
+  item: i,
+  onSet,
+  onAdjust,
+}: {
+  item: ChecklistItem;
+  onSet: (s: ChecklistState) => void;
+  onAdjust: (b: { weight?: number | null; applicable?: boolean | null }) => void;
+}) {
   const { t } = useTranslation();
   return (
     <li className="flex flex-wrap items-start gap-3 py-3" data-item={i.key} data-state={i.state}>
@@ -127,7 +153,9 @@ function ItemRow({ item: i, onSet }: { item: ChecklistItem; onSet: (s: Checklist
             </span>
           )}
           {!i.applicable && <span>{t('checklist.notForProfile')}</span>}
+          {i.overridden && <span data-overridden>{t('checklist.adjusted')}</span>}
         </p>
+        <ItemAdjust item={i} onAdjust={onAdjust} />
       </div>
       {i.applicable && !i.autoDone && (
         <Button variant="ghost" size="sm" onClick={() => onSet(i.state === 'na' ? 'todo' : 'na')}>
@@ -135,5 +163,56 @@ function ItemRow({ item: i, onSet }: { item: ChecklistItem; onSet: (s: Checklist
         </Button>
       )}
     </li>
+  );
+}
+
+/** Per-item override (custom profile, ADR 0037): weight and whether it's part of the profile. */
+function ItemAdjust({
+  item: i,
+  onAdjust,
+}: {
+  item: ChecklistItem;
+  onAdjust: (b: { weight?: number | null; applicable?: boolean | null }) => void;
+}) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const title = t(`checklist.items.${i.key}.title`);
+  return (
+    <details className="text-xs">
+      <summary className="cursor-pointer text-fg-muted">{t('checklist.adjust')}</summary>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <label className="flex items-center gap-1">
+          {t('checklist.weight')}
+          <select
+            className="rounded-md border border-border bg-bg px-1 py-0.5"
+            aria-label={t('checklist.weightFor', { item: title })}
+            value={String(i.weight)}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              onAdjust({ weight: n === i.defaultWeight ? null : n });
+            }}
+          >
+            {[1, 2, 3, 4, 5].map((w) => (
+              <option key={w} value={String(w)}>
+                {fmt.number(w)}
+                {w === i.defaultWeight ? ` (${t('profiles.custom.default')})` : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-1">
+          <input
+            type="checkbox"
+            className="size-3.5 accent-brand-700"
+            checked={i.applicable}
+            aria-label={t('checklist.inProfileFor', { item: title })}
+            onChange={(e) =>
+              onAdjust({ applicable: e.target.checked === i.defaultApplicable ? null : e.target.checked })
+            }
+          />
+          {t('checklist.inProfile')}
+        </label>
+      </div>
+    </details>
   );
 }

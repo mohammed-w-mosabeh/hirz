@@ -54,11 +54,16 @@ export const checklistItemSchema = z.object({
   /** Hirz detected it as done from your data; the answer can't be changed while that holds. */
   autoDone: z.boolean(),
   auto: z.enum(AUTO_CHECKS).nullable(),
+  /** The catalog values, before the user's own overrides (custom profile, ADR 0037). */
+  defaultWeight: z.number(),
+  defaultApplicable: z.boolean(),
+  overridden: z.boolean(),
 });
 export type ChecklistItem = z.infer<typeof checklistItemSchema>;
 
 export const checklistSchema = z.object({
   profile: z.enum(THREAT_PROFILES),
+  customized: z.boolean(),
   items: z.array(checklistItemSchema),
   progress: z.object({ done: z.number(), applicable: z.number() }),
 });

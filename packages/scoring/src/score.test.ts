@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { PILLARS } from '@hirz/shared';
-import { explain, planWeek, riskReduction, score, type Candidate, type ScoredFinding } from './score.ts';
+import {
+  explain,
+  pillarMultipliers,
+  planWeek,
+  profileWeights,
+  riskReduction,
+  score,
+  type Candidate,
+  type ScoredFinding,
+} from './score.ts';
 import { KINDS, PILLAR_WEIGHTS } from './weights.ts';
 
 const f = (
@@ -81,6 +90,19 @@ describe('score (PLAN §8 formula)', () => {
     // Critical pillar = 80; devices = 100. High-risk weighs devices more → higher total here.
     expect(every.total).toBe(83.33); // (25 × 80 + 5 × 100) / 30
     expect(high.total).not.toBe(every.total);
+  });
+
+  it('custom multipliers replace the profile multiplier per pillar, then renormalise (ADR 0037)', () => {
+    expect(pillarMultipliers('high_risk', { devices: 1 })).toMatchObject({ devices: 1, critical: 1.4 });
+    expect(pillarMultipliers('everyday')).toEqual(Object.fromEntries(PILLARS.map((p) => [p, 1])));
+    const w = profileWeights('everyday', { devices: 3 });
+    expect(PILLARS.reduce((a, p) => a + w[p], 0)).toBeCloseTo(1);
+    expect(w.devices).toBeCloseTo(15 / 110);
+    const input = { findings: [f('a', 'crit_sms', 'critical')], caps: { critical: 3, devices: 1 } };
+    // Same as no override when the override equals the default.
+    expect(score({ ...input, profile: 'everyday', pillarMultipliers: { critical: 1 } }).total).toBe(83.33);
+    // Devices ×3: (25 × 80 + 15 × 100) / 40 = 87.5
+    expect(score({ ...input, profile: 'everyday', pillarMultipliers: { devices: 3 } }).total).toBe(87.5);
   });
 
   it('explain adds up to the points lost, including a saturated pillar', () => {

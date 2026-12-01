@@ -310,6 +310,17 @@ test('English setup with password + TOTP fallback, then sign in', async ({ page 
   await expect(page.locator('[data-item="router_password"]')).toHaveAttribute('data-state', 'done');
   // The vault import already ticked "Use a password manager".
   await expect(page.locator('[data-item="password_manager"]')).toContainText('Detected by Hirz');
+  // Custom profile (ADR 0037): a pillar multiplier and a per-item override.
+  await page.getByText('Adjust this profile').click();
+  await page.getByLabel('Weight for Devices').selectOption('3');
+  await expect(page.getByTestId('custom-profile')).toContainText('Customised');
+  const sm = page.locator('[data-item="firewall"]');
+  await sm.getByText('Adjust', { exact: true }).click();
+  await sm.getByRole('checkbox', { name: /is part of my profile/ }).click();
+  await expect(page.locator('[data-item="firewall"]')).toHaveCount(0); // hidden: no longer in the profile
+  await page.getByRole('button', { name: 'Reset to the plain profile' }).click();
+  await expect(page.locator('[data-item="firewall"]')).toBeVisible();
+  await expect(page.getByTestId('custom-profile')).not.toContainText('Customised');
 
   // Notifications (Phase 1 step 7): unavailable until an admin enables a channel type.
   await page.getByRole('link', { name: 'Notifications', exact: true }).click();

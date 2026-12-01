@@ -16,6 +16,7 @@ import { compartments } from '../accounts/compartments.ts';
 import type { Account, Checklist, Finding, FindingKind, Score, ServiceContainer, Tier } from '@hirz/shared';
 import { carrierLocked, type AccountService } from '../accounts/service.ts';
 import { autoChecks } from '../checklist/auto.ts';
+import { isCustomized, profileOverrides } from '../profiles/overrides.ts';
 import type { CatalogItem } from '../checklist/catalog.ts';
 import type { ChecklistRepo } from '../repos/checklist.ts';
 import type { ServiceBreachMatch, NewBreach } from '../breaches/match.ts';
@@ -322,6 +323,7 @@ export class FindingsService {
         })),
         caps: pillarCaps(g.facts, serviceTiers),
         profile: user.threatProfile as ScoringInput['profile'],
+        pillarMultipliers: profileOverrides(user).pillars,
       };
       const s = score(input);
       await this.d.repo.upsertSnapshot({
@@ -350,24 +352,31 @@ export class FindingsService {
     const auto = autoChecks({ ...f, carrierLocked: carrierLocked(user) });
     const progress = await this.d.checklist.forUser(user.id);
     const profile = user.threatProfile as Checklist['profile'];
+    const overrides = profileOverrides(user);
     const items = this.d.catalog.map((c) => {
       const autoDone = c.auto !== null && auto[c.auto];
+      const o = overrides.items[c.key] ?? {};
+      const defaultApplicable = c.profiles.includes(profile);
       return {
         key: c.key,
         section: c.section,
         priority: c.priority,
-        weight: c.weight,
+        weight: o.weight ?? c.weight,
         effortMinutes: c.effortMinutes,
-        applicable: c.profiles.includes(profile),
+        applicable: o.applicable ?? defaultApplicable,
         state: autoDone ? ('done' as const) : (progress.get(c.key)?.state ?? 'todo'),
         autoDone,
         auto: c.auto,
+        defaultWeight: c.weight,
+        defaultApplicable,
+        overridden: o.weight !== undefined || o.applicable !== undefined,
       };
     });
     const applicable = items.filter((i) => i.applicable && i.state !== 'na');
     return {
       view: {
         profile,
+        customized: isCustomized(overrides),
         items,
         progress: {
           done: applicable.filter((i) => i.state === 'done').length,

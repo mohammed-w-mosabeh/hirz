@@ -23,6 +23,8 @@ export interface ScoringInput {
   /** Per-pillar cap (normaliser). 0 or missing = no data for that pillar. */
   caps: Partial<Record<Pillar, number>>;
   profile: ThreatProfile;
+  /** The user's own multipliers (custom profile, ADR 0037); each replaces the profile's for that pillar. */
+  pillarMultipliers?: Partial<Record<Pillar, number>>;
 }
 
 export interface PillarResult {
@@ -44,19 +46,29 @@ export const penaltyOf = (f: Pick<ScoredFinding, 'severity' | 'tier'>): number =
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-function profileWeights(profile: ThreatProfile): Record<Pillar, number> {
+/** The multiplier each pillar gets: the user's own, else the profile's, else 1. */
+export function pillarMultipliers(
+  profile: ThreatProfile,
+  overrides: Partial<Record<Pillar, number>> = {},
+): Record<Pillar, number> {
   const m = PROFILE_MULTIPLIERS[profile];
-  const raw = Object.fromEntries(PILLARS.map((p) => [p, PILLAR_WEIGHTS[p] * (m[p] ?? 1)])) as Record<
-    Pillar,
-    number
-  >;
+  return Object.fromEntries(PILLARS.map((p) => [p, overrides[p] ?? m[p] ?? 1])) as Record<Pillar, number>;
+}
+
+/** Pillar weights after multipliers, renormalised to sum to 1. */
+export function profileWeights(
+  profile: ThreatProfile,
+  overrides: Partial<Record<Pillar, number>> = {},
+): Record<Pillar, number> {
+  const m = pillarMultipliers(profile, overrides);
+  const raw = Object.fromEntries(PILLARS.map((p) => [p, PILLAR_WEIGHTS[p] * m[p]])) as Record<Pillar, number>;
   const sum = PILLARS.reduce((a, p) => a + raw[p], 0);
   return Object.fromEntries(PILLARS.map((p) => [p, raw[p] / sum])) as Record<Pillar, number>;
 }
 
 /** Unrounded score; `score` rounds for display. */
 function compute(input: ScoringInput) {
-  const weights = profileWeights(input.profile);
+  const weights = profileWeights(input.profile, input.pillarMultipliers);
   const penalties = Object.fromEntries(PILLARS.map((p) => [p, 0])) as Record<Pillar, number>;
   for (const f of input.findings) penalties[KINDS[f.kind].pillar] += penaltyOf(f);
   let weighted = 0;

@@ -5,6 +5,7 @@ import { THREAT_PROFILES, type ThreatProfile } from '@hirz/shared';
 import { api } from '../../lib/api.ts';
 import { keys, useMe } from '../../lib/queries.ts';
 import { ErrorMessage } from '../../components/ErrorMessage.tsx';
+import { CustomProfile } from './CustomProfile.tsx';
 
 /** Threat profile choice (PLAN §2.5): changes applicable checklist items and pillar weights. */
 export function ProfilePicker() {
@@ -18,7 +19,7 @@ export function ProfilePicker() {
     try {
       qc.setQueryData(keys.me, await api.patch('/me', { threatProfile }));
       await Promise.all(
-        [keys.checklist, keys.score, keys.findings, keys.week].map((k) =>
+        [keys.checklist, keys.score, keys.findings, keys.week, keys.profile].map((k) =>
           qc.invalidateQueries({ queryKey: k }),
         ),
       );
@@ -51,6 +52,7 @@ export function ProfilePicker() {
       </div>
       <p className="text-xs text-fg-muted">{t('profiles.help')}</p>
       <ErrorMessage error={error} />
+      <CustomProfile />
     </fieldset>
   );
 }

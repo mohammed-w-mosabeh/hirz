@@ -1642,7 +1642,13 @@
         "title": "Never leave devices unlocked or unattended",
         "details": "Lock the screen every time you step away."
       }
-    }
+    },
+    "adjust": "Adjust",
+    "adjusted": "Adjusted",
+    "weight": "Weight",
+    "weightFor": "Weight for {item}",
+    "inProfile": "Part of my profile",
+    "inProfileFor": "{item} is part of my profile"
   },
   "profiles": {
     "legend": "Your threat profile",
@@ -1658,6 +1664,18 @@
     "high_risk": {
       "name": "High-risk",
       "who": "Journalists, activists and others who may be targeted directly."
+    },
+    "custom": {
+      "title": "Adjust this profile",
+      "badge": "Customised",
+      "help": "Change how much each part of your score counts. Your choices sit on top of the profile you picked above; anything you leave at its default follows that profile.",
+      "pillar": "Part of the score",
+      "multiplier": "Weight",
+      "multiplierFor": "Weight for {pillar}",
+      "share": "Share of score",
+      "default": "default",
+      "items": "{count, plural, one {# checklist item adjusted} other {# checklist items adjusted}}",
+      "reset": "Reset to the plain profile"
     }
   },
   "notify": {
