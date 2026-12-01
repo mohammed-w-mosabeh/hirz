@@ -149,6 +149,8 @@ export interface Facts {
   stealerHits?: readonly StealerHitFact[];
   network?: NetworkFact;
   domains?: DomainFact;
+  /** Email identities shared by a critical account and several everyday ones (ADR 0028). */
+  sharedCriticalEmails?: readonly { identityId: string; label: string | null; normal: number }[];
 }
 
 export interface DerivedFinding {
@@ -360,6 +362,18 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
         details: { difficulty: a.site.deletion?.difficulty ?? null },
         factsAt: 0,
       });
+
+  for (const e of facts.sharedCriticalEmails ?? [])
+    add({
+      kind: 'id_critical_email_shared',
+      severity: KINDS.id_critical_email_shared.severity,
+      tier: 'critical',
+      subjectType: 'identity',
+      subjectId: e.identityId,
+      // The identity's own label only: the address itself stays encrypted.
+      details: { label: e.label, count: e.normal },
+      factsAt: 0,
+    });
 
   // ---- Blast radius (ADR 0027) ----
   for (const a of facts.accounts) {

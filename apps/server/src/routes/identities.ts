@@ -17,7 +17,9 @@ import {
   normalizePhone,
   type Identity,
   type UserBreach,
+  compartmentsSchema,
 } from '@hirz/shared';
+import { compartments } from '../accounts/compartments.ts';
 import { listHits } from '../breaches/hits.ts';
 import { planFor } from '../breaches/playbooks.ts';
 import { META_CATALOG_SYNCED } from '../breaches/service.ts';
@@ -54,6 +56,17 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
   };
 
   const kick = () => void ctx.worker.drain();
+
+  r.get(
+    '/api/v1/identities/compartments',
+    { config: { policy: 'user' }, schema: { tags: ['identities'], response: { 200: compartmentsSchema } } },
+    async (req) => {
+      const user = req.auth!.user;
+      const { accounts } = await ctx.accountService.list(user, { withPrivate: false });
+      const emails = (await ctx.identities.forUser(user.id)).filter((i) => i.type === 'email');
+      return compartments(accounts, emails);
+    },
+  );
 
   r.get(
     '/api/v1/identities',

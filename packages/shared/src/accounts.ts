@@ -205,3 +205,17 @@ export const blastRadiusSchema = z.object({
   hubs: z.array(z.string()),
 });
 export type BlastRadius = z.infer<typeof blastRadiusSchema>;
+
+/** Email compartmentalization (ADR 0028). */
+export const compartmentsSchema = z.object({
+  /** % of critical accounts whose sign-in email no everyday account uses; null = no data. */
+  score: z.number().nullable(),
+  emails: z.array(
+    z.object({ identityId: z.string(), critical: z.number(), high: z.number(), normal: z.number() }),
+  ),
+  /** Addresses shared by a critical account and several everyday ones. */
+  sharedWithCritical: z.array(z.string()),
+  /** Addresses with many everyday accounts: use aliases. */
+  aliasCandidates: z.array(z.string()),
+});
+export type Compartments = z.infer<typeof compartmentsSchema>;

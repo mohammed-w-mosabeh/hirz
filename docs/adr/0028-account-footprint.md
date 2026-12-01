@@ -32,3 +32,29 @@ the existing dataset sync (ADR 0013) into `site_datasets` (`dataset = 'deletion'
 which accounts are unused. An account marked dormant produces `acc_dormant` (identity pillar, 0.2) with
 the deletion page as the finding's guide link. Setting the status to `deleted` resolves it. The account
 editor shows the difficulty and the link while the account is dormant.
+
+## Decision: email compartmentalization
+
+**Pure computation, no new data.** `compartments(accounts, emails)` counts active accounts per email
+identity by tier (from the sign-in identity recorded on each account). Exposed as
+`GET /api/v1/identities/compartments`:
+
+- `score` — % of critical accounts (with a recorded sign-in email) whose address no _normal_-tier
+  account uses; `null` when there are none. High-tier accounts don't count against isolation: they're
+  often legitimately on the main address.
+- `sharedWithCritical` — addresses used by ≥ 1 critical and ≥ 3 normal accounts (`SHARED_THRESHOLD`).
+- `aliasCandidates` — addresses with ≥ 10 normal accounts (`ALIAS_THRESHOLD`): suggest aliases
+  (SimpleLogin, addy.io, Firefox Relay, Apple Hide My Email). Advice only, no finding.
+
+**Finding.** Each `sharedWithCritical` address produces `id_critical_email_shared` (identity pillar,
+0.4, 45 min, tier critical) on a new subject type `identity`. The details carry the identity's own label
+and the count only; the address itself stays encrypted and is never copied into a finding. An unlabelled
+identity displays as "An email address".
+
+**Not done.** Hirz doesn't know whether an address is "published"; that stays in the advice text. No
+alias-provider integration (P3 at most; it would need provider API keys).
+
+## Consequences
+
+- One more finding kind and subject type; scoring weights unchanged otherwise.
+- The Accounts page shows a compartments card next to the blast-radius card.

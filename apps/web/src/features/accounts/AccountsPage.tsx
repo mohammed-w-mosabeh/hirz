@@ -17,6 +17,7 @@ import { DrillsSection } from './DrillsSection.tsx';
 import { KeysSection } from './KeysSection.tsx';
 import { SpofSection } from './SpofSection.tsx';
 import { BlastSection } from './BlastSection.tsx';
+import { CompartmentsSection } from './CompartmentsSection.tsx';
 import { TierBadge } from './TierBadge.tsx';
 
 /** Account inventory (PLAN §2.3, ADR 0013). */
@@ -82,6 +83,13 @@ export function AccountsPage() {
 
       {live.length > 0 && (
         <BlastSection version={live.map((a) => a.updatedAt).join() + ids.map((i) => i.id).join()} />
+      )}
+
+      {live.length > 0 && (
+        <CompartmentsSection
+          version={live.map((a) => a.updatedAt).join() + ids.map((i) => i.id).join()}
+          identities={ids}
+        />
       )}
 
       {accounts.data && <KeysSection accounts={live} onChanged={refresh} />}

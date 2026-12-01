@@ -11,7 +11,9 @@ export function useSubjectName() {
     `\u2068${
       f.kind === 'checklist_item'
         ? t(`checklist.items.${f.subject.id}.title`)
-        : (f.subject.label ?? f.subject.domain ?? t('findings.unknownSubject'))
+        : (f.subject.label ??
+          f.subject.domain ??
+          t(f.subject.type === 'identity' ? 'findings.anEmail' : 'findings.unknownSubject'))
     }\u2069`;
 }
 

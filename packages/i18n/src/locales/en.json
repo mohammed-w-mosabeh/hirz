@@ -826,6 +826,16 @@
       "impossible": "This site doesn’t let you delete the account: remove what you can and change the password to a random one.",
       "byEmail": "It’s done by email.",
       "open": "Open the deletion page"
+    },
+    "compartments": {
+      "title": "Email compartments",
+      "intro": "How many accounts sign in with each of your addresses. Critical accounts should use an address that no everyday account uses, so a breached shop or forum can't point attackers at your bank or main mailbox.",
+      "score": "{score}% of your critical accounts use an address no everyday account uses.",
+      "row": "{critical} critical · {high} high · {normal} everyday",
+      "shared": "Shared with everyday accounts: give the critical accounts a separate address you don’t publish.",
+      "alias": "Many sign-ups: use aliases (SimpleLogin, addy.io, Firefox Relay, Apple Hide My Email) for new everyday accounts.",
+      "unlabelled": "Unnamed address",
+      "note": "Counts only accounts whose sign-in email you recorded."
     }
   },
   "findings": {
@@ -833,6 +843,7 @@
     "intro": "Everything Hirz found, biggest impact first. Each one says what happened, why it matters and how to fix it.",
     "none": "Nothing open. Well done.",
     "unknownSubject": "An entry without a website",
+    "anEmail": "An email address",
     "howToFix": "How to fix:",
     "openGuide": "Open the site’s guide",
     "markFixed": "Mark as fixed",
@@ -1167,6 +1178,12 @@
         "why": "Accounts you don’t use still hold your data and can still be breached or taken over, without you noticing.",
         "fix": "Delete the account using the site’s deletion page, then set its status to “deleted” on the Accounts page.",
         "short": "Unused account"
+      },
+      "id_critical_email_shared": {
+        "title": "{name}: a critical account shares this address with {count} everyday accounts",
+        "why": "Everyday sites leak addresses all the time. Once this address is in a breach, attackers know which address to phish and to try password resets against for your critical account.",
+        "fix": "Move your critical accounts to a separate address you don’t use anywhere else or publish, and use aliases (SimpleLogin, addy.io, Firefox Relay, Apple Hide My Email) for everyday sign-ups.",
+        "short": "Critical email shared"
       }
     }
   },

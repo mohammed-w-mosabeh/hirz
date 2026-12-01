@@ -9,6 +9,7 @@ import {
   type NetworkFact,
 } from '@hirz/findings';
 import { explain, KINDS, score, type Candidate, type ScoringInput } from '@hirz/scoring';
+import { compartments } from '../accounts/compartments.ts';
 import type { Account, Checklist, Finding, FindingKind, Score, Tier } from '@hirz/shared';
 import { carrierLocked, type AccountService } from '../accounts/service.ts';
 import { autoChecks } from '../checklist/auto.ts';
@@ -110,6 +111,9 @@ export class FindingsService {
     const blast = (await this.d.blast?.(user, accounts)) ?? new Map();
     const { merged } = await this.d.vault.mergedEntries(user.id);
     const identities = await this.d.identities.forUser(user.id);
+    const emails = identities.filter((i) => i.type === 'email');
+    const comp = compartments(accounts, emails);
+    const emailLabel = new Map(emails.map((i) => [i.id, i.label]));
     const links = await this.d.identities.breachesForUser(user.id);
     const imports = await this.d.vault.imports(user.id);
     const importedAt = new Map(imports.map((i) => [i.id, i.importedAt]));
@@ -173,6 +177,11 @@ export class FindingsService {
         })),
       },
       network,
+      sharedCriticalEmails: comp.sharedWithCritical.map((id) => ({
+        identityId: id,
+        label: emailLabel.get(id) ?? null,
+        normal: comp.emails.find((e) => e.identityId === id)!.normal,
+      })),
       ...(domains ? { domains } : {}),
       // A status change also counts as a change (a reopened hit reopens a user-resolved finding).
       stealerHits: hits.map((h) => ({

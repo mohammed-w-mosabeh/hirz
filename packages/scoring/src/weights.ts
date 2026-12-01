@@ -99,6 +99,8 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   crit_blast_hub: { pillar: 'critical', severity: 0.5, effortMinutes: 5 },
   // An account the user marked dormant: delete it to shrink what can leak (ADR 0028).
   acc_dormant: { pillar: 'identity', severity: 0.2, effortMinutes: 15 },
+  // A critical account shares its sign-in email with everyday accounts (ADR 0028).
+  id_critical_email_shared: { pillar: 'identity', severity: 0.4, effortMinutes: 45 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };

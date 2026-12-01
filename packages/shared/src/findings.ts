@@ -66,6 +66,7 @@ export const FINDING_KINDS = [
   'dom_lookalike',
   'crit_blast_hub',
   'acc_dormant',
+  'id_critical_email_shared',
   'service_breached',
   'checklist_item',
 ] as const;
@@ -85,6 +86,7 @@ export const SUBJECT_TYPES = [
   'network',
   'domain',
   'lookalike_hit',
+  'identity',
 ] as const;
 export type SubjectType = (typeof SUBJECT_TYPES)[number];
 
