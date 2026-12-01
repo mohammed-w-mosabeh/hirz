@@ -220,7 +220,7 @@
       "breaches": "Breach monitoring",
       "datasets": "Public datasets",
       "notifications": "Notifications",
-      "network": "Home network"
+      "network": "Network & domains"
     },
     "sends": "Sends:",
     "userHost": "Server you configure",
@@ -311,6 +311,11 @@
       "name": "Hirz — check from outside",
       "purpose": "Lets this server test which ports are open on your home’s public address, from outside your network. It only runs when the server is outside the home, and only against an address a network manager confirmed.",
       "sends": "TCP connection attempts to your home’s public address only (about 100 ports, weekly or on request)."
+    },
+    "domain_checks": {
+      "name": "Hirz — domain checks",
+      "purpose": "Checks your own domains: DNS records for email security (SPF, DKIM, DMARC, MTA-STS, TLS-RPT), CAA, DNSSEC and takeover-prone CNAMEs.",
+      "sends": "Your domain names, to this server’s DNS resolver."
     }
   },
   "identities": {
@@ -997,6 +1002,60 @@
         "why": "Ports like 80, 443, 22 or 7547 answer from outside with no UPnP forward behind them. That usually means the router itself exposes its admin page, or the ISP’s management port.",
         "fix": "Turn off remote management on the router and remove any manual forward of these ports, then check from outside again.",
         "short": "Admin exposed"
+      },
+      "dom_spf_missing": {
+        "title": "{name}: no SPF record",
+        "why": "Without SPF, anyone can send email that claims to come from your domain, and receivers can’t tell it’s forged.",
+        "fix": "Add a TXT record at the domain: “v=spf1 include:<your mail provider> -all”. If the domain sends no email, use “v=spf1 -all”.",
+        "short": "No SPF"
+      },
+      "dom_spf_weak": {
+        "title": "{name}: SPF record doesn’t protect the domain",
+        "why": "The SPF record is duplicated or ends in “+all”/“?all”, so it lets anyone send as your domain.",
+        "fix": "Keep a single SPF record and end it with “-all” (or “~all” while you test).",
+        "short": "Weak SPF"
+      },
+      "dom_dmarc_missing": {
+        "title": "{name}: no DMARC policy",
+        "why": "DMARC tells receivers to reject email that fails SPF/DKIM for your domain. Without it, spoofed mail is often delivered.",
+        "fix": "Add a TXT record at _dmarc.{name}: “v=DMARC1; p=quarantine; rua=mailto:<you>”, then move to p=reject.",
+        "short": "No DMARC"
+      },
+      "dom_dmarc_weak": {
+        "title": "{name}: DMARC doesn’t block spoofing",
+        "why": "The DMARC policy is “none” or invalid, so forged email for your domain is still delivered.",
+        "fix": "Once legitimate mail passes, change the policy to “p=quarantine”, then “p=reject”.",
+        "short": "Weak DMARC"
+      },
+      "dom_dkim_missing": {
+        "title": "{name}: DKIM key not found",
+        "why": "Hirz couldn’t find a DKIM key under the selectors you gave. Without DKIM, DMARC relies on SPF alone and forwarded mail fails.",
+        "fix": "Turn on DKIM signing at your mail provider and publish the TXT record it gives you; check the selector name on the Domains page.",
+        "short": "No DKIM"
+      },
+      "dom_mail_tls": {
+        "title": "{name}: incoming mail can be downgraded to plain text",
+        "why": "Without MTA-STS (and TLS-RPT for reports), an attacker on the path can strip encryption from email sent to you.",
+        "fix": "Publish an MTA-STS policy and the _mta-sts and _smtp._tls TXT records; most mail providers document the values.",
+        "short": "No MTA-STS"
+      },
+      "dom_caa_missing": {
+        "title": "{name}: any certificate authority can issue for it",
+        "why": "A CAA record limits which authorities may issue certificates for your domain, which makes mis-issuance harder.",
+        "fix": "Add a CAA record naming your certificate authority, e.g. “0 issue \"letsencrypt.org\"”.",
+        "short": "No CAA"
+      },
+      "dom_dnssec_off": {
+        "title": "{name}: DNSSEC is off",
+        "why": "Without DNSSEC, DNS answers for your domain can be forged on the way to the person looking it up.",
+        "fix": "Turn on DNSSEC at your DNS host and publish the DS record at your registrar (many do both with one switch).",
+        "short": "No DNSSEC"
+      },
+      "dom_dangling_cname": {
+        "title": "{name}: dangling CNAME (takeover risk)",
+        "why": "{hosts} points to a name that no longer exists. Whoever registers that name, or claims it at the hosting service, controls your subdomain.",
+        "fix": "Delete the CNAME record now, or point it at something you control.",
+        "short": "Dangling CNAME"
       }
     }
   },
@@ -1749,6 +1808,76 @@
         "server_inside": "This server is inside your home network, so it can’t see it from outside. Use a code instead.",
         "mismatch": "The address the server sees differs from the router’s (a VPN?), so the server won’t test it. Use a code instead.",
         "needs_consent": "Confirm the address first."
+      }
+    }
+  },
+  "domains": {
+    "title": "Domains",
+    "intro": "Domains you own: Hirz checks their email security, DNS and takeover risks every day.",
+    "checksOff": "Domain checks are off, so nothing is checked. An administrator can turn on “Hirz — domain checks” under",
+    "checked": "checked {when}",
+    "checkNow": "Check now",
+    "remove": "Remove {name}",
+    "notChecked": "Not checked yet.",
+    "notDelegated": "This domain has no name servers: it may have expired or not be delegated yet.",
+    "results": "Check results",
+    "records": "Records found",
+    "selectors": "DKIM selectors",
+    "selectorsHelp": "From your mail provider, e.g. “google” or “selector1”. Separate several with commas.",
+    "subdomains": "Subdomains to watch",
+    "subdomainsHelp": "Hosts under {name} to check for dangling CNAMEs, e.g. blog.{name}.",
+    "save": "Save",
+    "add": {
+      "firstTitle": "Add your domain",
+      "title": "Add another domain",
+      "intro": "Only the registrable domain (example.com, not www.example.com). In a household, domains are shared and added by admins.",
+      "name": "Domain",
+      "help": "Internationalised names are entered in their xn-- form.",
+      "submit": "Add domain"
+    },
+    "check": {
+      "dangling": {
+        "ok": "No dangling CNAMEs",
+        "bad": "Dangling CNAME: {hosts}"
+      },
+      "spf": {
+        "ok": "SPF ends in -all",
+        "softfail": "SPF ends in ~all (soft fail)",
+        "missing": "No SPF record",
+        "multiple": "More than one SPF record (invalid)",
+        "permissive": "SPF lets anyone send (+all, ?all or no all)",
+        "unknown": "SPF couldn’t be checked"
+      },
+      "dmarc": {
+        "reject": "DMARC policy: reject",
+        "quarantine": "DMARC policy: quarantine",
+        "none": "DMARC policy: none (monitor only)",
+        "invalid": "DMARC record is invalid",
+        "missing": "No DMARC record",
+        "unknown": "DMARC couldn’t be checked"
+      },
+      "dkim": {
+        "found": "DKIM key found ({selectors})",
+        "missing": "No DKIM key under your selectors",
+        "unknown": "No DKIM key under common selectors: add yours below"
+      },
+      "mtaSts": {
+        "ok": "MTA-STS published",
+        "missing": "No MTA-STS"
+      },
+      "tlsRpt": {
+        "ok": "TLS-RPT published",
+        "missing": "No TLS-RPT"
+      },
+      "noMail": "Receives no email (no MX)",
+      "dnssec": {
+        "ok": "DNSSEC on (DS record at the registry)",
+        "off": "DNSSEC off",
+        "unknown": "DNSSEC couldn’t be checked"
+      },
+      "caa": {
+        "ok": "CAA record restricts certificate authorities",
+        "missing": "No CAA record"
       }
     }
   }

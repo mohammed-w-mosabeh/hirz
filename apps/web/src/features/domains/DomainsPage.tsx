@@ -1,0 +1,254 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
+import { CheckCircle2, CircleAlert, CircleHelp, Globe, RefreshCw, Trash2, XCircle } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { Domain, DomainChecks, DomainList } from '@hirz/shared';
+import { api } from '../../lib/api.ts';
+import { useFormat } from '../../lib/format.ts';
+import { keys } from '../../lib/queries.ts';
+import { ErrorMessage } from '../../components/ErrorMessage.tsx';
+import { Alert } from '../../components/ui/alert.tsx';
+import { Button } from '../../components/ui/button.tsx';
+import { Card, CardDescription, CardTitle } from '../../components/ui/card.tsx';
+import { Field } from '../../components/ui/field.tsx';
+import { Input } from '../../components/ui/input.tsx';
+
+/** Owned domains and their DNS checks (PLAN §2.7, ADR 0025). */
+export function DomainsPage() {
+  const { t } = useTranslation();
+  const qc = useQueryClient();
+  const [error, setError] = useState<unknown>(null);
+  const q = useQuery({ queryKey: keys.domains, queryFn: () => api.get<DomainList>('/domains') });
+  const guarded = async (fn: () => Promise<unknown>) => {
+    setError(null);
+    try {
+      await fn();
+      await qc.invalidateQueries({ queryKey: keys.domains });
+    } catch (e) {
+      setError(e);
+    }
+  };
+  const list = q.data;
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">{t('domains.title')}</h1>
+        <p className="mt-1 text-fg-muted">{t('domains.intro')}</p>
+      </div>
+      <ErrorMessage error={error ?? q.error} />
+      {list && !list.checksEnabled && (
+        <Alert tone="warn">
+          {t('domains.checksOff')}{' '}
+          <Link to="/settings/privacy" className="underline">
+            {t('nav.privacy')}
+          </Link>
+        </Alert>
+      )}
+      {list?.domains.map((d) => (
+        <DomainCard key={d.id} d={d} guarded={guarded} />
+      ))}
+      {list && <AddDomain first={list.domains.length === 0} guarded={guarded} />}
+    </div>
+  );
+}
+
+function AddDomain({
+  first,
+  guarded,
+}: {
+  first: boolean;
+  guarded: (fn: () => Promise<unknown>) => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const [name, setName] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void guarded(async () => {
+      await api.post('/domains', { name: name.trim() });
+      setName('');
+    });
+  };
+  return (
+    <Card className="space-y-3">
+      <CardTitle>{t(first ? 'domains.add.firstTitle' : 'domains.add.title')}</CardTitle>
+      <CardDescription>{t('domains.add.intro')}</CardDescription>
+      <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+        <div className="min-w-60 flex-1">
+          <Field label={t('domains.add.name')} help={t('domains.add.help')}>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              dir="ltr"
+              maxLength={253}
+              required
+            />
+          </Field>
+        </div>
+        <Button type="submit" size="sm">
+          {t('domains.add.submit')}
+        </Button>
+      </form>
+    </Card>
+  );
+}
+
+type Verdict = 'ok' | 'warn' | 'bad' | 'unknown';
+const ICON = { ok: CheckCircle2, warn: CircleAlert, bad: XCircle, unknown: CircleHelp } as const;
+const TONE = { ok: 'text-ok', warn: 'text-warn', bad: 'text-danger', unknown: 'text-fg-muted' } as const;
+
+/** One row per check, in the order a person would fix them. */
+function verdicts(
+  c: DomainChecks,
+  name: string,
+): { key: string; v: Verdict; params?: Record<string, string> }[] {
+  const failed = (what: string) => c.errors.includes(what);
+  const rows: { key: string; v: Verdict; params?: Record<string, string> }[] = [];
+  rows.push({
+    key: c.dangling.length ? 'dangling.bad' : 'dangling.ok',
+    v: c.dangling.length ? 'bad' : 'ok',
+    params: { hosts: c.dangling.join(', ') },
+  });
+  rows.push(
+    failed(`TXT ${name}`)
+      ? { key: 'spf.unknown', v: 'unknown' }
+      : {
+          key: `spf.${c.spf.status}`,
+          v:
+            c.spf.status === 'ok' || c.spf.status === 'softfail'
+              ? 'ok'
+              : c.spf.status === 'missing'
+                ? 'bad'
+                : 'warn',
+        },
+  );
+  rows.push(
+    failed(`TXT _dmarc.${name}`)
+      ? { key: 'dmarc.unknown', v: 'unknown' }
+      : {
+          key: `dmarc.${c.dmarc.status}`,
+          v:
+            c.dmarc.status === 'reject' || c.dmarc.status === 'quarantine'
+              ? 'ok'
+              : c.dmarc.status === 'missing'
+                ? 'bad'
+                : 'warn',
+        },
+  );
+  if (c.mail) {
+    rows.push(
+      c.dkim.found.length
+        ? { key: 'dkim.found', v: 'ok', params: { selectors: c.dkim.found.join(', ') } }
+        : {
+            key: c.dkim.userSelectors ? 'dkim.missing' : 'dkim.unknown',
+            v: c.dkim.userSelectors ? 'warn' : 'unknown',
+          },
+    );
+    rows.push({ key: c.mtaSts ? 'mtaSts.ok' : 'mtaSts.missing', v: c.mtaSts ? 'ok' : 'warn' });
+    rows.push({ key: c.tlsRpt ? 'tlsRpt.ok' : 'tlsRpt.missing', v: c.tlsRpt ? 'ok' : 'warn' });
+  } else {
+    rows.push({ key: 'noMail', v: 'ok' });
+  }
+  rows.push({
+    key: c.dnssec === null ? 'dnssec.unknown' : c.dnssec ? 'dnssec.ok' : 'dnssec.off',
+    v: c.dnssec === null ? 'unknown' : c.dnssec ? 'ok' : 'warn',
+  });
+  rows.push({ key: c.caa ? 'caa.ok' : 'caa.missing', v: c.caa ? 'ok' : 'warn' });
+  return rows;
+}
+
+function DomainCard({ d, guarded }: { d: Domain; guarded: (fn: () => Promise<unknown>) => Promise<void> }) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const [selectors, setSelectors] = useState(d.dkimSelectors.join(', '));
+  const [subs, setSubs] = useState(d.subdomains.join(', '));
+  const c = d.checks;
+  const split = (s: string) => s.split(/[\s,]+/).filter(Boolean);
+  return (
+    <Card className="space-y-4" data-domain={d.name}>
+      <div className="flex flex-wrap items-start gap-2">
+        <Globe aria-hidden className="mt-1 size-5 text-brand-700 dark:text-brand-500" />
+        <div className="flex-1">
+          <CardTitle dir="ltr" className="text-start">
+            {d.name}
+          </CardTitle>
+          <p className="text-xs text-fg-muted">
+            {t(d.ownerType === 'household' ? 'network.ownerHousehold' : 'network.ownerUser')}
+            {c && <> · {t('domains.checked', { when: fmt.dateTime(c.at) })}</>}
+          </p>
+        </div>
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() => void guarded(() => api.post(`/domains/${d.id}/check`))}
+        >
+          <RefreshCw aria-hidden className="size-4" />
+          {t('domains.checkNow')}
+        </Button>
+        {d.canManage && (
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={t('domains.remove', { name: d.name })}
+            onClick={() => void guarded(() => api.del(`/domains/${d.id}`))}
+          >
+            <Trash2 aria-hidden className="size-4" />
+          </Button>
+        )}
+      </div>
+      {!c ? (
+        <p className="text-sm text-fg-muted">{t('domains.notChecked')}</p>
+      ) : !c.resolves ? (
+        <Alert tone="warn">{t('domains.notDelegated')}</Alert>
+      ) : (
+        <ul className="space-y-1 text-sm" aria-label={t('domains.results')}>
+          {verdicts(c, d.name).map(({ key, v, params }) => {
+            const Icon = ICON[v];
+            return (
+              <li key={key} className="flex gap-2" data-check={key}>
+                <Icon aria-hidden className={`mt-0.5 size-4 shrink-0 ${TONE[v]}`} />
+                <span>{t(`domains.check.${key}`, params ?? {})}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {c?.spf.record && (
+        <details className="text-xs text-fg-muted">
+          <summary>{t('domains.records')}</summary>
+          <code dir="ltr" className="mt-1 block break-all">
+            {c.spf.record}
+          </code>
+          {c.dmarc.record && (
+            <code dir="ltr" className="mt-1 block break-all">
+              {c.dmarc.record}
+            </code>
+          )}
+        </details>
+      )}
+      {d.canManage && (
+        <form
+          className="grid gap-3 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void guarded(() =>
+              api.patch(`/domains/${d.id}`, { dkimSelectors: split(selectors), subdomains: split(subs) }),
+            );
+          }}
+        >
+          <Field label={t('domains.selectors')} help={t('domains.selectorsHelp')}>
+            <Input value={selectors} onChange={(e) => setSelectors(e.target.value)} dir="ltr" />
+          </Field>
+          <Field label={t('domains.subdomains')} help={t('domains.subdomainsHelp', { name: d.name })}>
+            <Input value={subs} onChange={(e) => setSubs(e.target.value)} dir="ltr" />
+          </Field>
+          <div>
+            <Button type="submit" size="sm" variant="secondary">
+              {t('domains.save')}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Card>
+  );
+}

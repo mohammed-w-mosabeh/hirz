@@ -147,6 +147,18 @@ export const PROVIDERS = [
     termsVerified: true,
   },
   {
+    // DNS (and in 2.7b HTTPS/RDAP/TLS) checks of the user's own domains (ADR 0025). The operator's
+    // resolver answers DNS; HTTPS goes only to hosts of the registered domains.
+    id: 'domain_checks',
+    category: 'network',
+    hosts: [],
+    userHost: true,
+    apiKey: 'none',
+    personal: false,
+    termsUrl: 'https://hirz.dev/docs/domains',
+    termsVerified: true,
+  },
+  {
     id: 'ntfy',
     category: 'notifications',
     hosts: [],

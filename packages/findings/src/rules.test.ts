@@ -358,6 +358,39 @@ describe('router settings rules (ADR 0024 amendment 2.6d)', () => {
   });
 });
 
+describe('domain rules (ADR 0025)', () => {
+  const checks = (o: Record<string, unknown> = {}) => ({
+    at: 1,
+    resolves: true,
+    mail: false,
+    spf: { status: 'ok' as const, record: null },
+    dmarc: { status: 'reject' as const, record: null },
+    dkim: { found: [], checked: [], userSelectors: false },
+    mtaSts: false,
+    tlsRpt: false,
+    caa: true,
+    dnssec: true,
+    dangling: [],
+    errors: [],
+    ...o,
+  });
+  const f = (c: ReturnType<typeof checks> | null) =>
+    facts({ domains: { domains: [{ id: 'dom_a', name: 'example.org', checks: c }] } });
+  it('no findings before a check, for undelegated domains, or for unknown lookups; capacity per checked domain', () => {
+    expect(kinds(f(null))).toEqual([]);
+    expect(pillarCaps(f(null)).network).toBe(0);
+    expect(kinds(f(checks({ resolves: false, spf: { status: 'missing', record: null } })))).toEqual([]);
+    expect(kinds(f(checks()))).toEqual([]);
+    expect(pillarCaps(f(checks())).network).toBe(4 * 2);
+    expect(
+      kinds(f(checks({ spf: { status: 'missing', record: null }, errors: ['TXT example.org'] }))),
+    ).toEqual([]);
+    // No mail: MTA-STS/TLS-RPT and DKIM don't apply.
+    expect(kinds(f(checks({ dkim: { found: [], checked: ['s1'], userSelectors: true } })))).toEqual([]);
+    expect(kinds(f(checks({ mail: true })))).toEqual(['dom_mail_tls:dom_a']);
+  });
+});
+
 describe('checklist rule', () => {
   const items = [
     { key: 'a', weight: 3, applicable: true, state: 'todo' as const },

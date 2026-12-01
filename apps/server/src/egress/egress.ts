@@ -1,6 +1,7 @@
 import { isIP } from 'node:net';
 import { isPublicV4, providerDef, type ProviderId } from '@hirz/shared';
 import type { ProvidersRepo } from '../repos/providers.ts';
+import { systemDns, type DnsAnswer, type DnsBackend, type DnsType } from './dns.ts';
 import { tcpProbe, type TcpProbe } from './tcp-probe.ts';
 import { EgressError, nodeTransport, type Transport, type TransportResponse } from './transport.ts';
 
@@ -27,6 +28,8 @@ export interface EgressOptions {
   transport?: Transport;
   /** TCP connect probe for the outside check (tests replace it so nothing leaves the machine). */
   tcpProbe?: TcpProbe;
+  /** DNS backend for the domain checks (tests replace it). */
+  dns?: DnsBackend;
   log?: EgressLogger;
 }
 
@@ -43,6 +46,7 @@ export class Egress {
   private readonly providers: ProvidersRepo;
   private readonly transport: Transport;
   private readonly probe: TcpProbe;
+  private readonly dnsBackend: DnsBackend;
   /** Set by buildApp to the Fastify logger (which redacts secrets). */
   log: EgressLogger | undefined;
 
@@ -51,6 +55,7 @@ export class Egress {
     this.providers = opts.providers;
     this.transport = opts.transport ?? nodeTransport();
     this.probe = opts.tcpProbe ?? tcpProbe;
+    this.dnsBackend = opts.dns ?? systemDns();
     this.log = opts.log;
   }
 
@@ -64,6 +69,14 @@ export class Egress {
     if (!setting?.enabled) throw new EgressError('provider_disabled', provider, '(ip)');
     if (!isPublicV4(ip)) throw new EgressError('blocked_address', provider, '(ip)');
     return this.probe(ip, ports);
+  }
+
+  /** DNS lookup for the domain checks (ADR 0025): kill switch and provider setting, like HTTP. */
+  async dns(provider: 'domain_checks', name: string, type: DnsType): Promise<DnsAnswer> {
+    if (!this.enabled) throw new EgressError('egress_disabled', provider, name);
+    const setting = await this.providers.get(provider);
+    if (!setting?.enabled) throw new EgressError('provider_disabled', provider, name);
+    return this.dnsBackend(name, type);
   }
 
   /** Throws EgressError if the request may not be made; resolves with the parsed URL otherwise. */

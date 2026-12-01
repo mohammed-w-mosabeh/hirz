@@ -123,6 +123,9 @@ importers:
       otplib:
         specifier: 13.6.0
         version: 13.6.0
+      tldts:
+        specifier: 7.5.4
+        version: 7.5.4
       yaml:
         specifier: 2.9.1
         version: 2.9.1

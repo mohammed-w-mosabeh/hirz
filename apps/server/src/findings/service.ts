@@ -5,6 +5,7 @@ import {
   pillarCaps,
   type DerivedFinding,
   type Facts,
+  type DomainFact,
   type NetworkFact,
 } from '@hirz/findings';
 import { explain, KINDS, score, type Candidate, type ScoringInput } from '@hirz/scoring';
@@ -49,6 +50,8 @@ export interface FindingsServiceDeps {
   ) => Promise<{ set(status: 'open' | 'resolved', now: number): Promise<void> } | undefined>;
   /** Home network facts (ADR 0024). */
   network?: (userId: string, now: number) => Promise<NetworkFact>;
+  /** Owned domains and their checks (ADR 0025). */
+  domains?: (userId: string) => Promise<DomainFact>;
   /** Infostealer hits (ADR 0023). */
   stealerHits?: (userId: string) => Promise<
     {
@@ -97,6 +100,7 @@ export class FindingsService {
     const drills = (await this.d.drills?.(user, now)) ?? new Map();
     const hits = (await this.d.stealerHits?.(user.id)) ?? [];
     const network = await this.d.network?.(user.id, now);
+    const domains = await this.d.domains?.(user.id);
     const { accounts } = await this.d.accounts.list(user, { withPrivate: false });
     const { merged } = await this.d.vault.mergedEntries(user.id);
     const identities = await this.d.identities.forUser(user.id);
@@ -162,6 +166,7 @@ export class FindingsService {
         })),
       },
       network,
+      ...(domains ? { domains } : {}),
       // A status change also counts as a change (a reopened hit reopens a user-resolved finding).
       stealerHits: hits.map((h) => ({
         id: h.id,

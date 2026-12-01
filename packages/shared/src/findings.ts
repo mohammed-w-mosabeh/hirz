@@ -47,6 +47,15 @@ export const FINDING_KINDS = [
   'net_router_firmware_old',
   'net_exposed_port',
   'net_router_admin_exposed',
+  'dom_spf_missing',
+  'dom_spf_weak',
+  'dom_dmarc_missing',
+  'dom_dmarc_weak',
+  'dom_dkim_missing',
+  'dom_mail_tls',
+  'dom_caa_missing',
+  'dom_dnssec_off',
+  'dom_dangling_cname',
   'service_breached',
   'checklist_item',
 ] as const;
@@ -64,6 +73,7 @@ export const SUBJECT_TYPES = [
   'net_device',
   'agent',
   'network',
+  'domain',
 ] as const;
 export type SubjectType = (typeof SUBJECT_TYPES)[number];
 

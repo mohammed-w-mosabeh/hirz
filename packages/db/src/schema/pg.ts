@@ -11,6 +11,7 @@ import {
   text,
   uniqueIndex,
 } from 'drizzle-orm/pg-core';
+import type { DomainChecks } from '@hirz/shared';
 
 // Keep in lockstep with ./sqlite.ts (ADR 0001). Timestamps are epoch milliseconds.
 const ts = (name: string) => bigint(name, { mode: 'number' });
@@ -339,6 +340,26 @@ export const netDevices = pgTable(
     lastSeen: ts('last_seen').notNull(),
   },
   (t) => [uniqueIndex('net_devices_key_uq').on(t.networkId, t.keyBidx)],
+);
+
+/** Owned domains and their latest checks (ADR 0025). The checks are public DNS facts. */
+export const domains = pgTable(
+  'domains',
+  {
+    id: text('id').primaryKey(),
+    ownerType: text('owner_type', { enum: ['user', 'household'] }).notNull(),
+    ownerId: text('owner_id').notNull(),
+    name: text('name').notNull(),
+    dkimSelectors: json<string[]>('dkim_selectors').notNull(),
+    subdomains: json<string[]>('subdomains').notNull(),
+    checksJson: json<DomainChecks>('checks_json'),
+    lastCheckedAt: ts('last_checked_at'),
+    /** Registration and certificate expiry (2.7b). */
+    expiresAt: ts('expires_at'),
+    certExpiresAt: ts('cert_expires_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [uniqueIndex('domains_owner_name_uq').on(t.ownerType, t.ownerId, t.name)],
 );
 
 /** MAC vendor prefixes fetched at runtime from Wireshark's manuf (ADR 0024 amendment 2.6b). */

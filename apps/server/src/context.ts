@@ -43,6 +43,9 @@ import { InfostealerService } from './breaches/infostealer.ts';
 import { DomainSearchService } from './breaches/domains.ts';
 import { HibpDomainsRepo } from './repos/hibp-domains.ts';
 import { NetworkRepo } from './repos/network.ts';
+import { DomainsRepo } from './repos/domains.ts';
+import { DomainService } from './domains/service.ts';
+import type { DnsBackend } from './egress/dns.ts';
 import { NetworkService } from './network/service.ts';
 import { loadNetLists } from './network/lists.ts';
 import { OuiService } from './network/oui.ts';
@@ -85,6 +88,7 @@ export interface AppContext {
   domainSearch: DomainSearchService;
   network: NetworkRepo;
   networkService: NetworkService;
+  domains: DomainService;
   oui: OuiService;
   drillService: DrillService;
   accountService: AccountService;
@@ -141,6 +145,8 @@ export interface ContextOptions {
   scryptLogN?: number;
   /** TCP probe for the server-side outside check (tests: never touch the internet). */
   outsideProbe?: (ip: string, ports: readonly number[]) => Promise<number[]>;
+  /** DNS backend for the domain checks (tests: synthetic zone data). */
+  dns?: DnsBackend;
 }
 
 export async function createContext(config: HirzConfig, opts: ContextOptions = {}): Promise<AppContext> {
@@ -167,6 +173,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       enabled: !config.demoMode,
       transport: opts.transport,
       tcpProbe: opts.outsideProbe,
+      dns: opts.dns,
     });
     const identities = new IdentitiesRepo(h);
     const breaches = new BreachesRepo(h);
@@ -206,6 +213,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       domainSearch: undefined as unknown as DomainSearchService,
       network: new NetworkRepo(h),
       networkService: undefined as unknown as NetworkService,
+      domains: undefined as unknown as DomainService,
       oui: new OuiService(h, egress, providers),
       drillService: undefined as unknown as DrillService,
       // Assigned below with the breach service.
@@ -294,6 +302,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       drills: (user, now) => ctx.drillService.facts(user, now),
       stealerHits: (userId) => ctx.infostealerHits.forUser(userId),
       network: (userId, now) => ctx.networkService.facts(userId, now),
+      domains: (userId) => ctx.domains.facts(userId),
       stealerHitOwnedBy: async (userId, id) => {
         const hit = await ctx.infostealerHits.ownedBy(userId, id);
         return hit && { set: (status, now) => ctx.infostealerHits.setStatus(hit, status, now) };
@@ -387,6 +396,13 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
           await ctx.notify.notify(id, 'domain_breach', {}, `${domain}:${pairs}:${Date.now()}`);
       },
     });
+    ctx.domains = new DomainService({
+      repo: new DomainsRepo(h),
+      households: ctx.households,
+      egress,
+      providers,
+      enqueue: async (kind, payload, dedupeKey) => !!(await jobs.enqueue(kind, payload, { dedupeKey })),
+    });
     ctx.networkService = new NetworkService({
       repo: ctx.network,
       households: ctx.households,
@@ -411,6 +427,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.infostealer.handlers,
         ...ctx.domainSearch.handlers,
         ...ctx.networkService.handlers,
+        ...ctx.domains.handlers,
         ...ctx.oui.handlers,
         ...ctx.datasetSync.handlers,
         ...ctx.findingsService.handlers,
@@ -425,6 +442,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.infostealer.schedules,
         ...ctx.domainSearch.schedules,
         ...ctx.networkService.schedules,
+        ...ctx.domains.schedules,
         ...ctx.oui.schedules,
         ...ctx.datasetSync.schedules,
         ...ctx.findingsService.schedules,

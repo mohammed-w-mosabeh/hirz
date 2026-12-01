@@ -74,6 +74,16 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   // Any port open from the internet 0.6; a risky service (telnet, SMB, RDP…) 1.0 (amendment 2.6e).
   net_exposed_port: { pillar: 'network', severity: 1.0, effortMinutes: 20 },
   net_router_admin_exposed: { pillar: 'network', severity: 0.8, effortMinutes: 10 },
+  // Owned domains (ADR 0025), in the "Network & domains" pillar.
+  dom_spf_missing: { pillar: 'network', severity: 0.6, effortMinutes: 15 },
+  dom_spf_weak: { pillar: 'network', severity: 0.5, effortMinutes: 15 },
+  dom_dmarc_missing: { pillar: 'network', severity: 0.6, effortMinutes: 15 },
+  dom_dmarc_weak: { pillar: 'network', severity: 0.3, effortMinutes: 15 },
+  dom_dkim_missing: { pillar: 'network', severity: 0.4, effortMinutes: 30 },
+  dom_mail_tls: { pillar: 'network', severity: 0.2, effortMinutes: 45 },
+  dom_caa_missing: { pillar: 'network', severity: 0.1, effortMinutes: 10 },
+  dom_dnssec_off: { pillar: 'network', severity: 0.2, effortMinutes: 20 },
+  dom_dangling_cname: { pillar: 'network', severity: 1.0, effortMinutes: 15 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };

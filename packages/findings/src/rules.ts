@@ -1,4 +1,4 @@
-import { DRILL_GRACE_DAYS, RISKY_PORTS } from '@hirz/shared';
+import { DRILL_GRACE_DAYS, RISKY_PORTS, type DomainChecks } from '@hirz/shared';
 import {
   BREACH_CLASS_SEVERITY,
   BREACH_DEFAULT_SEVERITY,
@@ -122,6 +122,11 @@ export interface NetworkFact {
   }[];
 }
 
+/** Owned domains and their latest DNS checks (ADR 0025). */
+export interface DomainFact {
+  domains: readonly { id: string; name: string; checks: DomainChecks | null }[];
+}
+
 export interface Facts {
   now: number;
   /** Absent or `answered: false` → the Checklist pillar has no data yet. */
@@ -133,6 +138,7 @@ export interface Facts {
   breachLinks: readonly BreachLinkFact[];
   stealerHits?: readonly StealerHitFact[];
   network?: NetworkFact;
+  domains?: DomainFact;
 }
 
 export interface DerivedFinding {
@@ -465,6 +471,34 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       });
   }
 
+  // ---- Owned domains (ADR 0025) ----
+  for (const d of facts.domains?.domains ?? []) {
+    const c = d.checks;
+    // Not checked yet, or not delegated (expiry is 2.7b's job): nothing to say about its records.
+    if (!c || !c.resolves) continue;
+    const failed = (what: string) => c.errors.some((e) => e === what);
+    const base = { tier: 'high' as const, subjectType: 'domain' as const, subjectId: d.id, factsAt: 0 };
+    const label = { label: d.name };
+    const emit = (kind: FindingKind, details: Record<string, string | number | boolean | null> = {}) =>
+      add({ ...base, kind, severity: KINDS[kind].severity, details: { ...label, ...details } });
+    if (!failed(`TXT ${d.name}`)) {
+      if (c.spf.status === 'missing') emit('dom_spf_missing');
+      else if (c.spf.status === 'multiple' || c.spf.status === 'permissive')
+        emit('dom_spf_weak', { status: c.spf.status });
+    }
+    if (!failed(`TXT _dmarc.${d.name}`)) {
+      if (c.dmarc.status === 'missing') emit('dom_dmarc_missing');
+      else if (c.dmarc.status === 'none' || c.dmarc.status === 'invalid')
+        emit('dom_dmarc_weak', { status: c.dmarc.status });
+    }
+    // Without the user's selectors Hirz can't know DKIM is missing, only that common ones aren't used.
+    if (c.mail && c.dkim.userSelectors && c.dkim.found.length === 0) emit('dom_dkim_missing');
+    if (c.mail && (!c.mtaSts || !c.tlsRpt)) emit('dom_mail_tls', { mtaSts: c.mtaSts, tlsRpt: c.tlsRpt });
+    if (!c.caa && !failed(`CAA ${d.name}`)) emit('dom_caa_missing');
+    if (c.dnssec === false) emit('dom_dnssec_off');
+    if (c.dangling.length) emit('dom_dangling_cname', { hosts: c.dangling.join(', ') });
+  }
+
   // ---- Checklist ----
   if (facts.checklist?.answered) {
     for (const item of facts.checklist.items) {
@@ -519,5 +553,14 @@ export function pillarCaps(
         (facts.network.outside?.length ?? 0) * 2) *
       TIER_MULTIPLIER.high
     : 0;
-  return { passwords, twofa, critical, identity, checklist, network };
+  // Each checked, delegated domain adds capacity to the same pillar (ADR 0025).
+  const domains = (facts.domains?.domains ?? []).filter((d) => d.checks?.resolves).length * 4;
+  return {
+    passwords,
+    twofa,
+    critical,
+    identity,
+    checklist,
+    network: network + domains * TIER_MULTIPLIER.high,
+  };
 }

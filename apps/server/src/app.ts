@@ -26,6 +26,7 @@ import { securityKeyRoutes } from './routes/security-keys.ts';
 import { drillRoutes } from './routes/drills.ts';
 import { hibpDomainRoutes } from './routes/hibp-domains.ts';
 import { networkRoutes } from './routes/network.ts';
+import { domainRoutes } from './routes/domains.ts';
 import { findingRoutes } from './routes/findings.ts';
 import { checklistRoutes } from './routes/checklist.ts';
 import { notificationRoutes } from './routes/notifications.ts';
@@ -110,6 +111,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   drillRoutes(app, ctx);
   hibpDomainRoutes(app, ctx);
   networkRoutes(app, ctx);
+  domainRoutes(app, ctx);
   findingRoutes(app, ctx);
   checklistRoutes(app, ctx);
   notificationRoutes(app, ctx);
