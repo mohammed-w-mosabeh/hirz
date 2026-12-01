@@ -13,7 +13,9 @@ export interface AutoFacts {
   network?: {
     wifi: readonly { security: string; wps: string; guestNetwork: string }[];
     routers: readonly { upnp: boolean }[];
+    routerSettings?: readonly { autoUpdate: string; firmwareUpdatedAt: number | null }[];
   };
+  now?: number;
 }
 
 export function autoChecks(f: AutoFacts): Record<AutoCheck, boolean> {
@@ -42,5 +44,10 @@ export function autoChecks(f: AutoFacts): Record<AutoCheck, boolean> {
     // WPS known off everywhere, and every router the agent saw has UPnP off.
     wps_upnp_off: all(wifi, (w) => w.wps === 'no') && all(routers, (r) => !r.upnp),
     guest_network: wifi.some((w) => w.guestNetwork === 'yes'),
+    // Every router whose update status is known auto-updates or was updated in the last 6 months.
+    router_updates: all(
+      (f.network?.routerSettings ?? []).filter((r) => r.autoUpdate === 'yes' || r.firmwareUpdatedAt !== null),
+      (r) => r.autoUpdate === 'yes' || (f.now ?? Date.now()) - r.firmwareUpdatedAt! <= 183 * 86_400_000,
+    ),
   };
 }

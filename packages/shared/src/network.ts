@@ -69,6 +69,27 @@ export interface ParsedCidr {
   cidr: string;
 }
 
+/** Special-purpose IPv4 blocks (RFC 6890 and friends): never a home's public address. */
+const NON_PUBLIC_V4: [number, number][] = [
+  ...PRIVATE_V4,
+  [v4('0.0.0.0')!, 8],
+  [v4('127.0.0.0')!, 8],
+  [v4('169.254.0.0')!, 16],
+  [v4('192.0.0.0')!, 24],
+  [v4('192.0.2.0')!, 24],
+  [v4('198.18.0.0')!, 15],
+  [v4('198.51.100.0')!, 24],
+  [v4('203.0.113.0')!, 24],
+  [v4('224.0.0.0')!, 3], // multicast, reserved, broadcast
+];
+/** Strip an IPv4-mapped IPv6 prefix (`::ffff:1.2.3.4`). */
+export const unmapV4 = (ip: string) => (/^::ffff:\d+\.\d+\.\d+\.\d+$/i.test(ip) ? ip.slice(7) : ip);
+/** A globally routable IPv4 address (ADR 0024 amendment 2.6d). IPv6 is not used as "the home's IP". */
+export function isPublicV4(ip: string): boolean {
+  const a = v4(unmapV4(ip));
+  return a !== null && !NON_PUBLIC_V4.some(([b, bits]) => inV4(a, b, bits));
+}
+
 /** Parse and check a CIDR against the agent rules: private ranges only, bounded size, network address. */
 export function checkCidr(raw: string): ParsedCidr | CidrProblem {
   const [addr, len, extra] = raw.trim().toLowerCase().split('/');
@@ -120,6 +141,8 @@ export const routerSchema = z
     manufacturer: z.string().max(120).optional(),
     model: z.string().max(120).optional(),
     name: z.string().max(120).optional(),
+    /** The gateway's WAN address (GetExternalIPAddress). */
+    externalIp: z.string().max(45).optional(),
     mappings: z
       .array(
         z
@@ -168,6 +191,18 @@ export type WifiSettings = z.infer<typeof wifiSettingsSchema>;
 export const agentWifiSchema = z
   .object({ ssid: z.string().max(64), security: z.enum(WIFI_SECURITY) })
   .strict();
+
+/** Router settings a manager enters by hand (ADR 0024 amendment 2.6d). */
+export const routerSettingsSchema = z
+  .object({
+    /** Admin page reachable from the internet ("remote management"). */
+    remoteAdmin: z.enum(TRISTATE),
+    autoUpdate: z.enum(TRISTATE),
+    /** When the firmware was last updated (ms, day precision is enough); null = don't know. */
+    firmwareUpdatedAt: z.number().int().min(946_684_800_000).nullable(),
+  })
+  .strict();
+export type RouterSettings = z.infer<typeof routerSettingsSchema>;
 
 export const networkCreateSchema = z
   .object({ name: z.string().trim().min(1).max(80), cidrs: cidrList })
@@ -220,6 +255,18 @@ export const networkSchema = z.object({
   devices: z.array(netDeviceSchema),
   /** Latest router facts from the agent, if any. */
   router: routerSchema.extend({ dnsServers: z.array(z.string()), at: z.number() }).nullable(),
+  routerSettings: routerSettingsSchema,
+  /** The home's public IPv4 as seen by the server (agent connection) and by the router (UPnP). */
+  publicIp: z
+    .object({
+      ip: z.string().nullable(),
+      agentIp: z.string().nullable(),
+      routerIp: z.string().nullable(),
+      /** The router's WAN address isn't public: it sits behind an ISP modem or carrier-grade NAT. */
+      doubleNat: z.boolean(),
+      at: z.number(),
+    })
+    .nullable(),
   wifi: wifiSettingsSchema.extend({
     /** What the agent saw, if anything. */
     detected: agentWifiSchema.extend({ at: z.number() }).nullable(),

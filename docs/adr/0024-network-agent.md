@@ -275,3 +275,42 @@ The Wi-Fi settings add 2 to the network pillar capacity once security is known.
   - `wps_upnp_off`: WPS is known to be off everywhere, and every router seen has UPnP off (at least one
     of each).
   - `guest_network`: some network is marked as a guest/IoT network.
+
+## Amendment (2.6d, 2026-12-01): public address, double NAT, router settings
+
+**Public address.** Hirz never asks a third-party "what is my IP" service. It uses two sources:
+
+- **The agent's connection.** When an agent report arrives from a public IPv4 address (not private,
+  CGNAT, loopback, link-local, documentation, benchmarking or multicast space), the server keeps it as
+  the address it saw. It is sealed in `networks.public_enc` under the settings key, because an IP gives
+  a rough location. A server on the same LAN sees a private address and records nothing. Behind a
+  reverse proxy, this works only with `HIRZ_TRUST_PROXY` set correctly.
+- **The router.** The agent also calls the IGD's read-only `GetExternalIPAddress`. The IGD client now
+  refuses any SOAP action that doesn't start with `Get`. The result goes into the sealed router facts
+  as `externalIp`.
+
+How the two combine:
+
+- `publicIp.ip` is the router's WAN address if that is public, otherwise the address the server saw.
+- `doubleNat` is set when the router's WAN address isn't public. The router then sits behind the ISP's
+  modem or carrier-grade NAT, and the page says so. It is information only, not a finding.
+- IPv6 is not treated as "the home's address": every device has its own.
+- Both values are cleared when the prefixes change.
+
+**Router settings** are entered by a manager (`PUT /api/v1/networks/:id/router-settings`, no re-auth,
+same reasoning as Wi-Fi): `remoteAdmin` and `autoUpdate` (yes | no | unknown), and
+`firmwareUpdatedAt` (a date, or null, never in the future). They are stored as plain columns.
+
+Findings (subject `network`):
+
+- `net_router_remote_admin` (0.8): remote management is on.
+- `net_router_firmware_old` (0.5): firmware updated more than 365 days ago and auto-update isn't
+  "yes". An unknown date is not a finding.
+
+Each known setting adds 1 to the network pillar capacity (remote admin; firmware status).
+
+The checklist item `router_updates` auto-ticks when every router with a known status auto-updates, or
+was updated within 6 months.
+
+The "check from outside" port test (PLAN §2.6 external exposure) builds on `publicIp` and comes in
+2.6e.

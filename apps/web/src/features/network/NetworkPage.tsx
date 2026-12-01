@@ -9,6 +9,7 @@ import {
   type Network,
   type NetworkList,
   type NetDevice,
+  type RouterSettings,
   type WifiSettings,
 } from '@hirz/shared';
 import { api, ApiError } from '../../lib/api.ts';
@@ -250,6 +251,11 @@ function NetworkCard({
 
       {n.router && <RouterSection r={n.router} />}
 
+      <RouterSettingsSection
+        n={n}
+        onSave={(s) => void guarded(() => api.put(`/networks/${n.id}/router-settings`, s))}
+      />
+
       <WifiSection n={n} onSave={(w) => void guarded(() => api.put(`/networks/${n.id}/wifi`, w))} />
 
       {n.devices.length > 0 && (
@@ -453,6 +459,75 @@ function WifiSection({ n, onSave }: { n: Network; onSave: (w: WifiSettings) => v
               </option>
             ))}
           </Select>
+        </Field>
+      </div>
+    </section>
+  );
+}
+
+/** yyyy-mm-dd in UTC for a date input, and back (noon UTC, so no time zone moves the day). */
+const toDateInput = (ms: number | null) => (ms === null ? '' : new Date(ms).toISOString().slice(0, 10));
+const fromDateInput = (v: string) => (v ? Date.parse(`${v}T12:00:00Z`) : null);
+
+function RouterSettingsSection({ n, onSave }: { n: Network; onSave: (s: RouterSettings) => void }) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const cur = n.routerSettings;
+  const set = <K extends keyof RouterSettings>(k: K, v: RouterSettings[K]) => onSave({ ...cur, [k]: v });
+  const p = n.publicIp;
+  return (
+    <section className="space-y-2 text-sm" aria-label={t('network.routerSettings.title')}>
+      <h3 className="font-medium">{t('network.routerSettings.title')}</h3>
+      {p && (
+        <p className="text-xs text-fg-muted" data-public-ip>
+          {p.ip ? (
+            <>
+              {t('network.routerSettings.publicIp')} <span dir="ltr">{p.ip}</span>
+              {' · '}
+              {t('network.routerSettings.seen', { when: fmt.dateTime(p.at) })}
+            </>
+          ) : null}
+          {p.doubleNat && <span className="block">{t('network.routerSettings.doubleNat')}</span>}
+        </p>
+      )}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field
+          label={t('network.routerSettings.remoteAdmin')}
+          help={t('network.routerSettings.remoteAdminHelp')}
+        >
+          <Select
+            value={cur.remoteAdmin}
+            disabled={!n.canManage}
+            onChange={(e) => set('remoteAdmin', e.target.value as RouterSettings['remoteAdmin'])}
+          >
+            {TRISTATE.map((v) => (
+              <option key={v} value={v}>
+                {t(`network.wifi.tristate.${v}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t('network.routerSettings.autoUpdate')}>
+          <Select
+            value={cur.autoUpdate}
+            disabled={!n.canManage}
+            onChange={(e) => set('autoUpdate', e.target.value as RouterSettings['autoUpdate'])}
+          >
+            {TRISTATE.map((v) => (
+              <option key={v} value={v}>
+                {t(`network.wifi.tristate.${v}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t('network.routerSettings.firmware')} help={t('network.routerSettings.firmwareHelp')}>
+          <Input
+            type="date"
+            max={toDateInput(Date.now())}
+            value={toDateInput(cur.firmwareUpdatedAt)}
+            disabled={!n.canManage}
+            onChange={(e) => set('firmwareUpdatedAt', fromDateInput(e.target.value))}
+          />
         </Field>
       </div>
     </section>

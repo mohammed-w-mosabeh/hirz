@@ -92,6 +92,14 @@ export interface NetworkFact {
   agentsOffline: readonly { id: string; label: string }[];
   /** Router facts per network (ADR 0024 amendment 2.6b). */
   routers?: readonly { networkId: string; label: string; upnp: boolean; openMappings: number }[];
+  /** Router settings entered by a manager (ADR 0024 amendment 2.6d). */
+  routerSettings?: readonly {
+    networkId: string;
+    label: string;
+    remoteAdmin: 'yes' | 'no' | 'unknown';
+    autoUpdate: 'yes' | 'no' | 'unknown';
+    firmwareUpdatedAt: number | null;
+  }[];
   /** Wi-Fi and placement facts per network (ADR 0024 amendment 2.6c). */
   wifi?: readonly {
     networkId: string;
@@ -135,6 +143,13 @@ export const findingKey = (f: { kind: string; subjectType: string; subjectId: st
 
 const DAY = 86_400_000;
 const MONTH = 30.44 * DAY;
+
+/** Firmware older than this without auto-updates is a finding (ADR 0024 amendment 2.6d). */
+export const FIRMWARE_STALE_MS = 365 * DAY;
+type FirmwareFact = { autoUpdate: 'yes' | 'no' | 'unknown'; firmwareUpdatedAt: number | null };
+const firmwareKnown = (r: FirmwareFact) => r.autoUpdate === 'yes' || r.firmwareUpdatedAt !== null;
+export const firmwareStale = (r: FirmwareFact, now: number) =>
+  r.autoUpdate !== 'yes' && r.firmwareUpdatedAt !== null && now - r.firmwareUpdatedAt > FIRMWARE_STALE_MS;
 
 /** Best 2FA factor (PLAN §8), with the critical-account SMS fallback cap. */
 export function twofaStrength(a: Pick<AccountFact, 'methods' | 'smsFallback' | 'tier'>): number {
@@ -393,6 +408,30 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       });
   }
 
+  for (const r of facts.network?.routerSettings ?? []) {
+    const base = {
+      tier: 'high' as const,
+      subjectType: 'network' as const,
+      subjectId: r.networkId,
+      details: { label: r.label },
+    };
+    if (r.remoteAdmin === 'yes')
+      add({
+        ...base,
+        kind: 'net_router_remote_admin',
+        severity: KINDS.net_router_remote_admin.severity,
+        factsAt: 0,
+      });
+    if (firmwareStale(r, facts.now))
+      add({
+        ...base,
+        kind: 'net_router_firmware_old',
+        severity: KINDS.net_router_firmware_old.severity,
+        // A newer firmware date reopens nothing by itself; a user resolution older than the date does.
+        factsAt: r.firmwareUpdatedAt ?? 0,
+      });
+  }
+
   // ---- Checklist ----
   if (facts.checklist?.answered) {
     for (const item of facts.checklist.items) {
@@ -439,7 +478,11 @@ export function pillarCaps(
     ? (facts.network.networks * 3 +
         facts.network.devices.length +
         (facts.network.routers?.length ?? 0) * 2 +
-        (facts.network.wifi?.filter((w) => w.security !== 'unknown').length ?? 0) * 2) *
+        (facts.network.wifi?.filter((w) => w.security !== 'unknown').length ?? 0) * 2 +
+        (facts.network.routerSettings ?? []).reduce(
+          (n, r) => n + Number(r.remoteAdmin !== 'unknown') + Number(firmwareKnown(r)),
+          0,
+        )) *
       TIER_MULTIPLIER.high
     : 0;
   return { passwords, twofa, critical, identity, checklist, network };

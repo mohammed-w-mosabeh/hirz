@@ -34,10 +34,11 @@ async function start() {
       payload: { code: created.enrollCode, version: '0.1.0', platform: 'linux/amd64' },
     })
   ).json() as { token: string };
-  const report = (body: Record<string, unknown>) =>
+  const report = (body: Record<string, unknown>, remoteAddress = '127.0.0.1') =>
     h.app.inject({
       method: 'POST',
       url: '/api/agent/v1/report',
+      remoteAddress,
       headers: { authorization: `Bearer ${enrolled.token}` },
       payload: {
         networkId: net.id,
@@ -292,5 +293,73 @@ describe('Wi-Fi settings, agent Wi-Fi, router and IoT heuristics (2.6c)', () => 
       guestNetwork: 'yes',
     });
     expect(await openKinds()).not.toContain('net_iot_main_network');
+  });
+});
+
+describe('public address and router settings (2.6d)', () => {
+  // A real-looking public address: nothing is ever sent to it in these tests.
+  const HOME = '81.2.69.160';
+
+  it('records a public source address sealed; ignores private ones; the router WAN address wins', async () => {
+    const { net, report } = await start();
+    await report({}, '192.168.50.9');
+    expect((await networks())[0]!.publicIp).toBeNull();
+
+    await report({}, `::ffff:${HOME}`);
+    expect((await networks())[0]!.publicIp).toMatchObject({ ip: HOME, agentIp: HOME, doubleNat: false });
+    const raw = () => JSON.stringify(h.ctx.h.sqlite!.client.prepare('SELECT * FROM networks').all());
+    expect(raw()).not.toContain(HOME);
+
+    // The router says its WAN address is private: behind the ISP modem or carrier-grade NAT.
+    await report(
+      { router: { ip: '192.168.50.1', upnp: true, externalIp: '100.72.1.2', mappings: [] } },
+      HOME,
+    );
+    expect((await networks())[0]!.publicIp).toMatchObject({
+      ip: HOME,
+      routerIp: '100.72.1.2',
+      doubleNat: true,
+    });
+
+    await report({ router: { ip: '192.168.50.1', upnp: true, externalIp: '81.2.69.161', mappings: [] } });
+    expect((await networks())[0]!.publicIp).toMatchObject({ ip: '81.2.69.161', doubleNat: false });
+
+    await c.req('PATCH', `/api/v1/networks/${net.id}`, { cidrs: ['192.168.60.0/24'] });
+    expect((await networks())[0]!.publicIp).toBeNull();
+  });
+
+  it('router settings: remote admin and stale firmware are findings; recent firmware auto-ticks', async () => {
+    const { net, report } = await start();
+    await report({}); // network facts count from the baseline report on
+    const put = (body: unknown) => c.req('PUT', `/api/v1/networks/${net.id}/router-settings`, body);
+    const old = Date.now() - 400 * 86_400_000;
+    expect((await put({ remoteAdmin: 'yes', autoUpdate: 'no', firmwareUpdatedAt: old })).statusCode).toBe(
+      200,
+    );
+    expect((await networks())[0]!.routerSettings).toEqual({
+      remoteAdmin: 'yes',
+      autoUpdate: 'no',
+      firmwareUpdatedAt: old,
+    });
+    let kinds = await openKinds();
+    expect(kinds).toContain('net_router_remote_admin');
+    expect(kinds).toContain('net_router_firmware_old');
+
+    expect(
+      (await put({ remoteAdmin: 'no', autoUpdate: 'no', firmwareUpdatedAt: Date.now() })).statusCode,
+    ).toBe(200);
+    kinds = await openKinds();
+    expect(kinds).not.toContain('net_router_remote_admin');
+    expect(kinds).not.toContain('net_router_firmware_old');
+    const cl = (await c.get('/api/v1/checklist')).json() as { items: { key: string; autoDone: boolean }[] };
+    expect(cl.items.find((i) => i.key === 'router_updates')!.autoDone).toBe(true);
+
+    expect(
+      (await put({ remoteAdmin: 'no', autoUpdate: 'no', firmwareUpdatedAt: Date.now() + 5 * 86_400_000 }))
+        .statusCode,
+    ).toBe(400);
+    expect((await put({ remoteAdmin: 'maybe', autoUpdate: 'no', firmwareUpdatedAt: null })).statusCode).toBe(
+      400,
+    );
   });
 });

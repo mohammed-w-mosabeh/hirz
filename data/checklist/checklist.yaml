@@ -106,6 +106,7 @@ items:
     effortMinutes: 10
   - key: router_updates
     section: networks
+    auto: router_updates
     priority: essential
     effortMinutes: 15
   - key: wifi_encryption

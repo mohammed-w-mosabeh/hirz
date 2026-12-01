@@ -87,9 +87,26 @@ describe('catalog and auto-checks (pure)', () => {
           { security: 'unknown', wps: 'no', guestNetwork: 'yes' },
         ],
         routers: [{ upnp: false }],
+        routerSettings: [
+          { autoUpdate: 'yes', firmwareUpdatedAt: null },
+          { autoUpdate: 'unknown', firmwareUpdatedAt: null },
+        ],
       },
     });
     expect(Object.values(some).every((v) => v === true)).toBe(true);
+    const now = Date.UTC(2026, 11, 1);
+    const upd = (firmwareUpdatedAt: number) =>
+      autoChecks({
+        imports: 0,
+        reuseGroups: [],
+        criticalAccounts: [],
+        monitoredEmails: 0,
+        phoneIds: [],
+        carrierLocked: new Set(),
+        now,
+        network: { wifi: [], routers: [], routerSettings: [{ autoUpdate: 'no', firmwareUpdatedAt }] },
+      }).router_updates;
+    expect([upd(now - 30 * 86_400_000), upd(now - 300 * 86_400_000)]).toEqual([true, false]);
     // Network checks: unknown security alone proves nothing; one weak network or UPnP on is enough to fail.
     const net = (
       wifi: { security: string; wps: string; guestNetwork: string }[],

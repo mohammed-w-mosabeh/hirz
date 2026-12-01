@@ -31,6 +31,7 @@ export const AUTO_CHECKS = [
   'wifi_strong',
   'wps_upnp_off',
   'guest_network',
+  'router_updates',
 ] as const;
 export type AutoCheck = (typeof AUTO_CHECKS)[number];
 

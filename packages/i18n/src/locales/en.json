@@ -967,6 +967,18 @@
         "why": "Smart-home gadgets rarely get updates. If one is compromised while on your main network, the attacker can reach your computers and phones.",
         "fix": "Create a guest or IoT network on the router and move them there. If this network already is one, choose “Yes” in the Wi-Fi settings.",
         "short": "Smart devices on main network"
+      },
+      "net_router_remote_admin": {
+        "title": "{name}: router admin page open to the internet",
+        "why": "Remote management puts the router’s login page in front of everyone on the internet, where it is a constant target for password guessing and exploits.",
+        "fix": "Turn off remote management in the router’s settings. If you need it, use a VPN into your home instead.",
+        "short": "Router remote admin"
+      },
+      "net_router_firmware_old": {
+        "title": "{name}: router firmware not updated in over a year",
+        "why": "Router vulnerabilities are found all the time, and a router that isn’t updated stays open to them.",
+        "fix": "Install the latest update from the router’s admin page and turn on automatic updates if it has them, then update the date on the Network page. If the maker no longer supports the router, replace it.",
+        "short": "Old router firmware"
       }
     }
   },
@@ -1685,6 +1697,17 @@
         "no": "No",
         "unknown": "I don’t know"
       }
+    },
+    "routerSettings": {
+      "title": "Router settings",
+      "publicIp": "Public address:",
+      "seen": "seen {when}",
+      "doubleNat": "Your router sits behind another NAT (the ISP’s modem or carrier-grade NAT), so your network is hard to reach directly from the internet.",
+      "remoteAdmin": "Remote management on?",
+      "remoteAdminHelp": "Can the router’s admin page be opened from outside your home?",
+      "autoUpdate": "Automatic firmware updates?",
+      "firmware": "Firmware last updated",
+      "firmwareHelp": "Leave empty if you don’t know."
     }
   }
 }

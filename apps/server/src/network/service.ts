@@ -13,6 +13,8 @@ import {
   AGENT_TOKEN_RE,
   HirzError,
   ipInCidrs,
+  isPublicV4,
+  unmapV4,
   RISKY_PORTS,
   TOP_PORTS,
   type Agent,
@@ -21,6 +23,7 @@ import {
   type NetDevice,
   type Network,
   type RouterFacts,
+  type RouterSettings,
   type WifiSecurity,
   type WifiSettings,
 } from '@hirz/shared';
@@ -65,6 +68,13 @@ export interface NetworkFacts {
   devices: { id: string; label: string; trusted: boolean | null; riskyPorts: number[] }[];
   agentsOffline: { id: string; label: string }[];
   routers: { networkId: string; label: string; upnp: boolean; openMappings: number }[];
+  routerSettings: {
+    networkId: string;
+    label: string;
+    remoteAdmin: RouterSettings['remoteAdmin'];
+    autoUpdate: RouterSettings['autoUpdate'];
+    firmwareUpdatedAt: number | null;
+  }[];
   wifi: {
     networkId: string;
     label: string;
@@ -78,7 +88,9 @@ export interface NetworkFacts {
 
 type StoredRouter = RouterFacts & { dnsServers: string[]; at: number };
 type StoredWifi = { ssid: string; security: WifiSecurity; at: number };
-const netAad = (id: string, column: 'router_enc' | 'wifi_enc') => ({ table: 'networks', column, rowId: id });
+type StoredPublic = { ip: string; at: number };
+type SealedColumn = 'router_enc' | 'wifi_enc' | 'public_enc';
+const netAad = (id: string, column: SealedColumn) => ({ table: 'networks', column, rowId: id });
 
 const token = (prefix: string) => `${prefix}${toBase64Url(randomBytes(32))}`;
 export const riskyPorts = (ports: readonly number[]) => ports.filter((p) => p in RISKY_PORTS);
@@ -140,8 +152,8 @@ export class NetworkService {
     return new TextDecoder().decode(await decrypt(this.d.settingsKey, blob, deviceAad(id, column)));
   }
 
-  private async unseal<T>(n: NetworkRow, column: 'router_enc' | 'wifi_enc'): Promise<T | null> {
-    const blob = column === 'router_enc' ? n.routerEnc : n.wifiEnc;
+  private async unseal<T>(n: NetworkRow, column: SealedColumn): Promise<T | null> {
+    const blob = { router_enc: n.routerEnc, wifi_enc: n.wifiEnc, public_enc: n.publicEnc }[column];
     if (!blob) return null;
     try {
       return JSON.parse(
@@ -151,11 +163,31 @@ export class NetworkService {
       return null;
     }
   }
-  private async seal(n: NetworkRow, column: 'router_enc' | 'wifi_enc', value: unknown): Promise<Buffer> {
+  private async seal(n: NetworkRow, column: SealedColumn, value: unknown): Promise<Buffer> {
     return Buffer.from(await encrypt(this.d.settingsKey, JSON.stringify(value), netAad(n.id, column)));
   }
   private routerOf = (n: NetworkRow) => this.unseal<StoredRouter>(n, 'router_enc');
   private wifiOf = (n: NetworkRow) => this.unseal<StoredWifi>(n, 'wifi_enc');
+  private publicOf = (n: NetworkRow) => this.unseal<StoredPublic>(n, 'public_enc');
+
+  /**
+   * The home's public IPv4 (2.6d): the router's WAN address if it is public, else the address the agent
+   * connected from (which is the ISP modem's when the router is behind it).
+   */
+  private async publicIpApi(n: NetworkRow): Promise<Network['publicIp']> {
+    const [router, pub] = await Promise.all([this.routerOf(n), this.publicOf(n)]);
+    const routerIp = router?.externalIp ?? null;
+    const agentIp = pub?.ip ?? null;
+    if (!routerIp && !agentIp) return null;
+    const routerPublic = routerIp !== null && isPublicV4(routerIp);
+    return {
+      ip: routerPublic ? routerIp : agentIp,
+      agentIp,
+      routerIp,
+      doubleNat: routerIp !== null && !routerPublic,
+      at: Math.max(router?.externalIp ? router.at : 0, pub?.at ?? 0),
+    };
+  }
 
   /** Vendor on read: the stored one, else OUI; never for a randomised MAC. */
   private async vendorOf(d: NetDeviceRow, mac: string | null) {
@@ -218,6 +250,12 @@ export class NetworkService {
         ),
         router: await this.routerOf(n),
         wifi: await this.wifiApi(n),
+        routerSettings: {
+          remoteAdmin: n.routerRemoteAdmin,
+          autoUpdate: n.routerAutoUpdate,
+          firmwareUpdatedAt: n.routerFirmwareAt,
+        },
+        publicIp: await this.publicIpApi(n),
         createdAt: n.createdAt,
       })),
     );
@@ -235,6 +273,14 @@ export class NetworkService {
   }
 
   // ---- Management ----
+
+  async setRouterSettings(n: NetworkRow, s: RouterSettings): Promise<void> {
+    await this.d.repo.updateNetwork(n.id, {
+      routerRemoteAdmin: s.remoteAdmin,
+      routerAutoUpdate: s.autoUpdate,
+      routerFirmwareAt: s.firmwareUpdatedAt,
+    });
+  }
 
   async setWifi(n: NetworkRow, w: WifiSettings): Promise<void> {
     await this.d.repo.updateNetwork(n.id, {
@@ -266,6 +312,10 @@ export class NetworkService {
       wifiSecurity: 'unknown',
       wifiWps: 'unknown',
       wifiGuest: 'unknown',
+      publicEnc: null,
+      routerRemoteAdmin: 'unknown',
+      routerAutoUpdate: 'unknown',
+      routerFirmwareAt: null,
       createdAt: now,
     };
     await this.d.repo.insertNetwork(row);
@@ -279,7 +329,14 @@ export class NetworkService {
       // New targets need new consent (ADR 0024).
       // Router facts were filtered against the old prefixes, so they go too.
       ...(cidrsChanged
-        ? { cidrs: body.cidrs, consentAt: null, consentBy: null, routerEnc: null, wifiEnc: null }
+        ? {
+            cidrs: body.cidrs,
+            consentAt: null,
+            consentBy: null,
+            routerEnc: null,
+            wifiEnc: null,
+            publicEnc: null,
+          }
         : {}),
     });
   }
@@ -364,7 +421,8 @@ export class NetworkService {
   }
 
   /** Ingest a scan. IPs outside the network's CIDRs are dropped. Returns new device ids. */
-  async report(agentId: string, networkId: string, r: AgentReport, now = Date.now()) {
+  /** `sourceIp`: the address the agent connected from (req.ip), kept only when it is a public IPv4. */
+  async report(agentId: string, networkId: string, r: AgentReport, now = Date.now(), sourceIp?: string) {
     if (r.networkId !== networkId) throw new HirzError('forbidden');
     const n = await this.d.repo.network(networkId);
     if (!n?.consentAt) throw new HirzError('conflict');
@@ -431,6 +489,11 @@ export class NetworkService {
       const w: StoredWifi = { ...r.wifi, at: now };
       await this.d.repo.updateNetwork(n.id, { wifiEnc: await this.seal(n, 'wifi_enc', w) });
     }
+    // The home's public address (2.6d), as seen by this server. Personal data (rough location): sealed.
+    if (sourceIp && isPublicV4(sourceIp)) {
+      const p: StoredPublic = { ip: unmapV4(sourceIp), at: now };
+      await this.d.repo.updateNetwork(n.id, { publicEnc: await this.seal(n, 'public_enc', p) });
+    }
     const baseline = n.baselineAt === null;
     if (baseline) await this.d.repo.updateNetwork(n.id, { baselineAt: now });
     await this.d.repo.updateAgent(agentId, {
@@ -455,6 +518,13 @@ export class NetworkService {
     const nets = (await this.visible(userId)).filter((n) => n.consentAt && n.baselineAt);
     const ids = nets.map((n) => n.id);
     const [devices, agents] = await Promise.all([this.d.repo.devices(ids), this.d.repo.agentsFor(ids)]);
+    const routerSettings: NetworkFacts['routerSettings'] = nets.map((n) => ({
+      networkId: n.id,
+      label: n.name,
+      remoteAdmin: n.routerRemoteAdmin,
+      autoUpdate: n.routerAutoUpdate,
+      firmwareUpdatedAt: n.routerFirmwareAt,
+    }));
     const routers: NetworkFacts['routers'] = [];
     const wifi: NetworkFacts['wifi'] = [];
     const lists = this.d.lists;
@@ -485,6 +555,7 @@ export class NetworkService {
     }
     return {
       routers,
+      routerSettings,
       wifi,
       networks: nets.length,
       devices: devices.map((d) => ({

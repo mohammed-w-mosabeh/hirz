@@ -43,6 +43,8 @@ export const FINDING_KINDS = [
   'net_wps_on',
   'net_router_default_password',
   'net_iot_main_network',
+  'net_router_remote_admin',
+  'net_router_firmware_old',
   'service_breached',
   'checklist_item',
 ] as const;

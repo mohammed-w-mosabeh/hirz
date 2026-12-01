@@ -138,8 +138,15 @@ func igdServer(t *testing.T) *http.Client {
 	mux.HandleFunc("/desc.xml", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, igdXML) })
 	mux.HandleFunc("/ctl/IPConn", func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
-		if !strings.Contains(r.Header.Get("SOAPAction"), "GetGenericPortMappingEntry") || strings.Contains(string(body), "Add") {
-			t.Errorf("unexpected SOAP call %s", r.Header.Get("SOAPAction"))
+		action := r.Header.Get("SOAPAction")
+		if action == `"urn:schemas-upnp-org:service:WANIPConnection:1#GetExternalIPAddress"` {
+			_, _ = io.WriteString(w, `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body>`+
+				`<u:GetExternalIPAddressResponse xmlns:u="urn:schemas-upnp-org:service:WANIPConnection:1">`+
+				`<NewExternalIPAddress>203.0.113.7</NewExternalIPAddress></u:GetExternalIPAddressResponse></s:Body></s:Envelope>`)
+			return
+		}
+		if !strings.Contains(action, "GetGenericPortMappingEntry") || strings.Contains(string(body), "Add") {
+			t.Errorf("unexpected SOAP call %s", action)
 		}
 		soapCalls++
 		switch {
@@ -181,7 +188,7 @@ func TestIGDAndRouter(t *testing.T) {
 		Addr: netip.MustParseAddr("192.168.50.1"), ST: "urn:schemas-upnp-org:device:InternetGatewayDevice:1",
 		Location: "http://192.168.50.1:5000/desc.xml",
 	}})
-	if r == nil || !r.UPnP || r.Manufacturer != "ExampleNet" || r.Model != "XR-100" || len(r.Mappings) != 2 {
+	if r == nil || !r.UPnP || r.Manufacturer != "ExampleNet" || r.Model != "XR-100" || len(r.Mappings) != 2 || r.ExternalIP != "203.0.113.7" {
 		t.Fatalf("%+v", r)
 	}
 	if m := r.Mappings[0]; m.Protocol != "TCP" || m.ExternalPort != 2222 || m.InternalClient != "192.168.50.20" || !m.Enabled {

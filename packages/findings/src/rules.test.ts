@@ -334,6 +334,30 @@ describe('Wi-Fi rules (ADR 0024 amendment 2.6c)', () => {
   });
 });
 
+describe('router settings rules (ADR 0024 amendment 2.6d)', () => {
+  const NOW = Date.UTC(2026, 11, 1);
+  const r = (o: Record<string, unknown> = {}) => ({
+    networkId: 'net_a',
+    label: 'Home',
+    remoteAdmin: 'unknown' as const,
+    autoUpdate: 'unknown' as const,
+    firmwareUpdatedAt: null as number | null,
+    ...o,
+  });
+  const f = (s: ReturnType<typeof r>) =>
+    facts({ now: NOW, network: { networks: 1, devices: [], agentsOffline: [], routerSettings: [s] } });
+  it('remote admin and stale firmware without auto-update are findings; unknown is nothing', () => {
+    expect(kinds(f(r()))).toEqual([]);
+    expect(pillarCaps(f(r())).network).toBe(3 * 2);
+    expect(kinds(f(r({ remoteAdmin: 'yes' })))).toEqual(['net_router_remote_admin:net_a']);
+    const old = NOW - 400 * 86_400_000;
+    expect(kinds(f(r({ firmwareUpdatedAt: old })))).toEqual(['net_router_firmware_old:net_a']);
+    expect(kinds(f(r({ firmwareUpdatedAt: old, autoUpdate: 'yes' })))).toEqual([]);
+    expect(kinds(f(r({ firmwareUpdatedAt: NOW - 100 * 86_400_000 })))).toEqual([]);
+    expect(pillarCaps(f(r({ remoteAdmin: 'no', autoUpdate: 'yes' }))).network).toBe((3 + 2) * 2);
+  });
+});
+
 describe('checklist rule', () => {
   const items = [
     { key: 'a', weight: 3, applicable: true, state: 'todo' as const },

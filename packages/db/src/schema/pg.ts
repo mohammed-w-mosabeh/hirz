@@ -280,6 +280,16 @@ export const networks = pgTable(
     wifiGuest: text('wifi_guest', { enum: ['yes', 'no', 'unknown'] })
       .notNull()
       .default('unknown'),
+    /** Public IPv4 the agent connected from {ip, at}, under the settings key (ADR 0024 amendment 2.6d). */
+    publicEnc: bytes('public_enc'),
+    /** Manual router settings: yes|no|unknown, and the last firmware update (ms) or null. */
+    routerRemoteAdmin: text('router_remote_admin', { enum: ['yes', 'no', 'unknown'] })
+      .notNull()
+      .default('unknown'),
+    routerAutoUpdate: text('router_auto_update', { enum: ['yes', 'no', 'unknown'] })
+      .notNull()
+      .default('unknown'),
+    routerFirmwareAt: ts('router_firmware_at'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('networks_owner_idx').on(t.ownerType, t.ownerId)],

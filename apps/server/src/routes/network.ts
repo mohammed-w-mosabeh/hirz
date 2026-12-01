@@ -15,6 +15,7 @@ import {
   networkListSchema,
   networkUpdateSchema,
   wifiSettingsSchema,
+  routerSettingsSchema,
 } from '@hirz/shared';
 import type { AppContext } from '../context.ts';
 
@@ -88,6 +89,27 @@ export function networkRoutes(app: FastifyInstance, ctx: AppContext): void {
       const u = req.auth!.user.id;
       await S.setWifi(await S.require(u, req.params.id, true), req.body);
       await audit(u, 'network.wifi', req.params.id);
+      return list(u);
+    },
+  );
+
+  r.put(
+    '/api/v1/networks/:id/router-settings',
+    {
+      config: { policy: 'user' },
+      schema: {
+        tags: ['network'],
+        params: idParams,
+        body: routerSettingsSchema,
+        response: { 200: networkListSchema },
+      },
+    },
+    async (req) => {
+      const u = req.auth!.user.id;
+      if (req.body.firmwareUpdatedAt !== null && req.body.firmwareUpdatedAt > Date.now() + 86_400_000)
+        throw new HirzError('validation');
+      await S.setRouterSettings(await S.require(u, req.params.id, true), req.body);
+      await audit(u, 'network.router_settings', req.params.id);
       return list(u);
     },
   );
@@ -208,7 +230,7 @@ export function networkRoutes(app: FastifyInstance, ctx: AppContext): void {
       schema: { tags: ['agent'], body: agentReportSchema },
     },
     async (req, reply) => {
-      const r2 = await S.report(req.agent!.agentId, req.agent!.networkId, req.body);
+      const r2 = await S.report(req.agent!.agentId, req.agent!.networkId, req.body, Date.now(), req.ip);
       return reply.status(200).send(r2);
     },
   );

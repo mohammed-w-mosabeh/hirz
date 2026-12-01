@@ -22,6 +22,7 @@ type Router struct {
 	Manufacturer string        `json:"manufacturer,omitempty"`
 	Model        string        `json:"model,omitempty"`
 	Name         string        `json:"name,omitempty"`
+	ExternalIP   string        `json:"externalIp,omitempty"`
 	Mappings     []PortMapping `json:"mappings"`
 }
 
@@ -147,6 +148,9 @@ func (g IGD) Inspect(ctx context.Context, location string) (Router, error) {
 	if err != nil {
 		return r, nil
 	}
+	if ip, err := g.externalIP(ctx, cu.String(), stype); err == nil {
+		r.ExternalIP = ip
+	}
 	for i := 0; i < 64; i++ {
 		m, err := g.mapping(ctx, cu.String(), stype, i)
 		if err != nil {
@@ -157,24 +161,59 @@ func (g IGD) Inspect(ctx context.Context, location string) (Router, error) {
 	return r, nil
 }
 
-func (g IGD) mapping(ctx context.Context, control, stype string, index int) (PortMapping, error) {
+// soap calls one read-only action on the WAN service. Only Get* actions are ever sent.
+func (g IGD) soap(ctx context.Context, control, stype, action, args string) ([]byte, error) {
+	if !strings.HasPrefix(action, "Get") {
+		return nil, errors.New("only read-only IGD actions")
+	}
 	if _, err := g.check(control); err != nil {
-		return PortMapping{}, err
+		return nil, err
 	}
 	body := `<?xml version="1.0"?><s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/" s:encodingStyle="http://schemas.xmlsoap.org/soap/encoding/"><s:Body>` +
-		`<u:GetGenericPortMappingEntry xmlns:u="` + stype + `"><NewPortMappingIndex>` + strconv.Itoa(index) +
-		`</NewPortMappingIndex></u:GetGenericPortMappingEntry></s:Body></s:Envelope>`
+		`<u:` + action + ` xmlns:u="` + stype + `">` + args + `</u:` + action + `></s:Body></s:Envelope>`
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, control, bytes.NewBufferString(body))
 	req.Header.Set("Content-Type", `text/xml; charset="utf-8"`)
-	req.Header.Set("SOAPAction", `"`+stype+`#GetGenericPortMappingEntry"`)
+	req.Header.Set("SOAPAction", `"`+stype+`#`+action+`"`)
 	res, err := g.client().Do(req)
 	if err != nil {
-		return PortMapping{}, err
+		return nil, err
 	}
 	defer res.Body.Close()
 	data, _ := io.ReadAll(io.LimitReader(res.Body, 64<<10))
 	if res.StatusCode != 200 {
-		return PortMapping{}, fmt.Errorf("soap %d", res.StatusCode)
+		return nil, fmt.Errorf("soap %d", res.StatusCode)
+	}
+	return data, nil
+}
+
+// externalIP asks the gateway for its WAN address (GetExternalIPAddress).
+func (g IGD) externalIP(ctx context.Context, control, stype string) (string, error) {
+	data, err := g.soap(ctx, control, stype, "GetExternalIPAddress", "")
+	if err != nil {
+		return "", err
+	}
+	var env struct {
+		Body struct {
+			Resp struct {
+				IP string `xml:"NewExternalIPAddress"`
+			} `xml:",any"`
+		} `xml:"Body"`
+	}
+	if err := xml.Unmarshal(data, &env); err != nil {
+		return "", err
+	}
+	a, err := netip.ParseAddr(strings.TrimSpace(env.Body.Resp.IP))
+	if err != nil || !a.Is4() && !a.Is6() || a.IsUnspecified() {
+		return "", errors.New("bad external ip")
+	}
+	return a.String(), nil
+}
+
+func (g IGD) mapping(ctx context.Context, control, stype string, index int) (PortMapping, error) {
+	data, err := g.soap(ctx, control, stype, "GetGenericPortMappingEntry",
+		`<NewPortMappingIndex>`+strconv.Itoa(index)+`</NewPortMappingIndex>`)
+	if err != nil {
+		return PortMapping{}, err
 	}
 	var env struct {
 		Body struct {

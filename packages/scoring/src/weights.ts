@@ -69,6 +69,8 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   net_wps_on: { pillar: 'network', severity: 0.4, effortMinutes: 10 },
   net_router_default_password: { pillar: 'network', severity: 0.5, effortMinutes: 10 },
   net_iot_main_network: { pillar: 'network', severity: 0.3, effortMinutes: 30 },
+  net_router_remote_admin: { pillar: 'network', severity: 0.8, effortMinutes: 10 },
+  net_router_firmware_old: { pillar: 'network', severity: 0.5, effortMinutes: 20 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };
