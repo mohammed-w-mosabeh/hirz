@@ -21,4 +21,5 @@ export * from './connected-apps.ts';
 export * from './brokers.ts';
 export * from './usernames.ts';
 export * from './programs.ts';
+export * from './achievements.ts';
 export * from './apprise.ts';

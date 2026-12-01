@@ -258,10 +258,11 @@ describe('breach checks', () => {
     const b = await addIdentity(c, 'second@example-mail.test');
     await c.patch(`/api/v1/identities/${b.id}`, { monitor: false });
     h.ctx.h.sqlite!.client.prepare('DELETE FROM jobs').run();
-    expect(await h.ctx.worker.schedule()).toBe(6); // catalog + identity a + snapshots (user, household) + drills + agent-offline
+    expect(await h.ctx.worker.schedule()).toBe(7); // catalog + identity a + snapshots (user, household) + drills + agent-offline + achievements
     expect(await h.ctx.worker.schedule()).toBe(0);
     const kinds = (await h.ctx.jobs.list()).map((j) => j.kind).sort();
     expect(kinds).toEqual([
+      'achievements',
       'agent-offline',
       'breach-catalog-sync',
       'breach-check',

@@ -917,3 +917,16 @@ export const programEnrollments = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.programKey] })],
 );
+
+/** Badges a user earned (PLAN §9, ADR 0036). */
+export const achievements = pgTable(
+  'achievements',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    earnedAt: ts('earned_at').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
+);

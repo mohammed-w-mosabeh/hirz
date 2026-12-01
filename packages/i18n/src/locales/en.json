@@ -51,7 +51,8 @@
     "services": "Self-hosted services",
     "connectedApps": "Connected apps",
     "brokers": "Data brokers",
-    "programs": "Programs"
+    "programs": "Programs",
+    "achievements": "Achievements"
   },
   "errors": {
     "title": "Something went wrong",
@@ -2756,6 +2757,73 @@
       "freelancer_client_files": {
         "title": "Keep client files out of email attachments",
         "details": "Share client documents through an encrypted, access-controlled folder or vault, and remove old attachments from your mailbox."
+      }
+    }
+  },
+  "achievements": {
+    "title": "Achievements",
+    "intro": "Badges for the milestones you've reached. Each is earned once and keeps the date you got it.",
+    "count": "{earned} of {total} earned",
+    "earned": "Earned {date}",
+    "turnOff": "Turn off badges",
+    "turnOn": "Turn on badges",
+    "off": "Badges are off. Nothing new is awarded while they're off; the ones you already earned come back if you turn them on again.",
+    "items": {
+      "first_import": {
+        "title": "First import",
+        "how": "Import your passwords from a password manager or browser export."
+      },
+      "unique_passwords": {
+        "title": "One of a kind",
+        "how": "Every imported password is unique: no reuse left."
+      },
+      "critical_2fa": {
+        "title": "Second lock",
+        "how": "Every critical account has two-factor sign-in."
+      },
+      "phishing_resistant": {
+        "title": "Phish-proof",
+        "how": "Every critical account uses a passkey or a security key."
+      },
+      "recovery_ready": {
+        "title": "Way back in",
+        "how": "Every critical account has recovery codes stored offline and a recovery email or phone that's yours."
+      },
+      "first_drill": {
+        "title": "Fire drill",
+        "how": "Complete your first recovery drill."
+      },
+      "device_secured": {
+        "title": "Device check",
+        "how": "Check one of your devices, by hand or with the Hirz Agent."
+      },
+      "broker_request": {
+        "title": "Opted out",
+        "how": "Send your first data broker removal request."
+      },
+      "family": {
+        "title": "Family",
+        "how": "Set up a household with at least one other member."
+      },
+      "score_70": {
+        "title": "Solid",
+        "how": "Reach a Hirz Score of 70."
+      },
+      "score_90": {
+        "title": "Fortress",
+        "how": "Reach a Hirz Score of 90."
+      },
+      "streak_4": {
+        "title": "Four in a row",
+        "how": "Finish at least one weekly task four weeks running."
+      },
+      "first_program": {
+        "title": "Program graduate",
+        "how": "Finish a guided program."
+      },
+      "all_programs": {
+        "title": "Every route",
+        "how": "Finish every guided program."
       }
     }
   }

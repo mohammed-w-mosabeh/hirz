@@ -13,6 +13,7 @@ import {
   type ServerKeys,
 } from '@hirz/crypto';
 import { AuditLog, migrateDatabase, openDatabase, type HirzDb, type MigrateResult } from '@hirz/db';
+import { and, eq, isNotNull } from 'drizzle-orm';
 import { HirzError, type HirzConfig } from '@hirz/shared';
 import { resolveMasterKey, type MasterKey } from './keys.ts';
 import { AccountService } from './accounts/service.ts';
@@ -53,6 +54,7 @@ import { BrokerService } from './brokers/service.ts';
 import { HandleService } from './handles/service.ts';
 import { loadPrograms, ProgramService } from './programs/service.ts';
 import { programChecks } from './programs/checks.ts';
+import { AchievementService } from './achievements/service.ts';
 import { loadCurated } from './brokers/registry.ts';
 import { EndpointsRepo } from './repos/endpoints.ts';
 import { blastFor } from './accounts/blast-service.ts';
@@ -109,6 +111,7 @@ export interface AppContext {
   brokers: BrokerService;
   handles: HandleService;
   programs: ProgramService;
+  achievements: AchievementService;
   lookalikes: LookalikeService;
   oui: OuiService;
   drillService: DrillService;
@@ -247,6 +250,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       services: new ServicesService({ egress, meta, providers }),
       handles: undefined as unknown as HandleService,
       programs: undefined as unknown as ProgramService,
+      achievements: undefined as unknown as AchievementService,
       brokers: new BrokerService({ h, egress, meta, providers, curated: loadCurated() }),
       connectedApps: new ConnectedAppsService({
         h,
@@ -521,9 +525,45 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         (await accounts.forUser(userId)).filter((a) => a.status === 'active').map((a) => a.domain),
       kick: () => void ctx.worker.drain(),
     });
+    const programDefs = loadPrograms(new Set(ctx.checklistCatalog.map((i) => i.key)));
+    ctx.achievements = new AchievementService({
+      h,
+      users,
+      programsTotal: programDefs.length,
+      facts: async (user, now) => {
+        const ev = await ctx.findingsService.evaluate(user, now);
+        const pe = h.t.programEnrollments;
+        const [imports, done, checks, streak] = await Promise.all([
+          h.db
+            .select({ id: h.t.vaultImports.id })
+            .from(h.t.vaultImports)
+            .where(eq(h.t.vaultImports.userId, user.id))
+            .limit(1),
+          h.db
+            .select({ k: pe.programKey })
+            .from(pe)
+            .where(and(eq(pe.userId, user.id), isNotNull(pe.completedAt))),
+          programChecks(ctx, user.id),
+          ctx.weekService.streak(user, now),
+        ]);
+        return {
+          imports: imports.length,
+          findings: ev.rows,
+          criticalAccounts: [...ev.accounts.values()].filter(
+            (a) => a.status === 'active' && a.tier === 'critical',
+          ).length,
+          total: ctx.findingsService.score(ev).total,
+          streak,
+          checks,
+          programsCompleted: done.length,
+          programsTotal: programDefs.length,
+        };
+      },
+    });
     ctx.programs = new ProgramService({
       h,
-      defs: loadPrograms(new Set(ctx.checklistCatalog.map((i) => i.key))),
+      defs: programDefs,
+      onComplete: (userId, _key, now) => ctx.achievements.programCompleted(userId, now),
       checklist: async (userId, now) => {
         const user = await users.byId(userId);
         if (!user) throw new HirzError('not_found');
@@ -548,6 +588,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.findingsService.handlers,
         ...ctx.drillService.handlers,
         ...ctx.householdService.handlers,
+        ...ctx.achievements.handlers,
         ...ctx.notify.handlers,
         ...ctx.digest.handlers,
         ...ctx.backups.handlers,
@@ -568,6 +609,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.findingsService.schedules,
         ...ctx.drillService.schedules,
         ...ctx.householdService.schedules,
+        ...ctx.achievements.schedules,
         ...ctx.backups.schedules,
         // Demo data resets nightly (ADR 0018).
         ...(config.demoMode

@@ -70,6 +70,15 @@ test('brokers: a deletion letter is generated locally and only the request recor
   await expect(pm.locator('[data-step="manual:pm_choose"]')).toHaveAttribute('data-done', 'true');
   await expect(pm.locator('[data-step="manual:pm_emergency_kit"]')).toContainText('Write down');
 
+  // Achievements (ADR 0036): the badge grid, and the opt-out.
+  await page.getByRole('link', { name: 'Achievements', exact: true }).click();
+  await expect(page.locator('[data-achievement="broker_request"]')).toHaveAttribute('data-earned', 'true');
+  await expect(page.locator('[data-achievement="score_90"]')).toHaveAttribute('data-earned', 'false');
+  await page.getByRole('button', { name: 'Turn off badges' }).click();
+  await expect(page.getByText('Badges are off.')).toBeVisible();
+  await page.getByRole('button', { name: 'Turn on badges' }).click();
+  await expect(page.locator('[data-achievement="broker_request"]')).toHaveAttribute('data-earned', 'true');
+
   const all = sent.join('\n');
   expect(all).not.toContain('Marker');
   expect(all).not.toContain('marker@example.test');
