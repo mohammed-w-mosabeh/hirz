@@ -45,6 +45,7 @@ import { HibpDomainsRepo } from './repos/hibp-domains.ts';
 import { NetworkRepo } from './repos/network.ts';
 import { DomainsRepo } from './repos/domains.ts';
 import { DomainService } from './domains/service.ts';
+import { blastFor } from './accounts/blast-service.ts';
 import { JOB_LOOKALIKE_SCAN, LookalikeService } from './domains/lookalikes.ts';
 import type { DnsBackend } from './egress/dns.ts';
 import type { TlsProbe } from './egress/tls-probe.ts';
@@ -312,6 +313,14 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       drills: (user, now) => ctx.drillService.facts(user, now),
       stealerHits: (userId) => ctx.infostealerHits.forUser(userId),
       network: (userId, now) => ctx.networkService.facts(userId, now),
+      blast: async (user, accounts) => {
+        const b = await blastFor(ctx, user, accounts);
+        return new Map(
+          b.nodes
+            .filter((n) => n.accountId)
+            .map((n) => [n.accountId!, { reach: n.reach, criticalReach: n.criticalReach }]),
+        );
+      },
       domains: (userId) => ctx.domains.facts(userId),
       stealerHitOwnedBy: async (userId, id) => {
         const hit = await ctx.infostealerHits.ownedBy(userId, id);

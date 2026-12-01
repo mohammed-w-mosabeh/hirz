@@ -39,6 +39,8 @@ export interface AccountFact {
   updatedAt: number;
   /** Enrolled security keys / passkey providers (ADR 0022). */
   keys?: number;
+  /** Accounts this one can take over (ADR 0027 blast radius). */
+  blast?: { reach: number; criticalReach: number };
   /** Recovery codes stored (a way back in without a key). */
   codesStored?: boolean;
   /** Recovery drills (ADR 0022): the pending drill's due date and the latest completed drill. */
@@ -344,6 +346,21 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       details: {},
       factsAt: h.changedAt,
     });
+  }
+
+  // ---- Blast radius (ADR 0027) ----
+  for (const a of facts.accounts) {
+    if (a.status !== 'active' || a.tier === 'critical' || !a.blast) continue;
+    if (a.blast.reach >= 5 || a.blast.criticalReach >= 1)
+      add({
+        kind: 'crit_blast_hub',
+        severity: KINDS.crit_blast_hub.severity,
+        tier: a.tier,
+        subjectType: 'account',
+        subjectId: a.id,
+        details: { count: a.blast.reach, critical: a.blast.criticalReach },
+        factsAt: 0,
+      });
   }
 
   // ---- Home network ----

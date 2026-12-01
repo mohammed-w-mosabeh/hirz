@@ -805,6 +805,13 @@
         "skipped": "Skip for now"
       },
       "allSkipped": "Check at least one item to finish the drill."
+    },
+    "blast": {
+      "title": "Blast radius",
+      "intro": "Who can take over what: an email address resets the accounts that use it, the mail provider controls the address, and a password manager opens everything in it. Protect the top of this list first.",
+      "reach": "{count, plural, one {opens # account} other {opens # accounts}}{critical, plural, =0 {} one {, # critical} other {, # critical}}",
+      "note": "Based on the sign-in and recovery details you recorded, the mail providers of your addresses, your only carrier and your only password manager. Red boxes are critical accounts.",
+      "graphLabel": "What {name} can take over: {count} accounts"
     }
   },
   "findings": {
@@ -1134,6 +1141,12 @@
         "why": "Someone registered a name that looks like your domain. Lookalikes are used for phishing your contacts and customers, or to catch mistyped email.",
         "fix": "Check what it hosts. If it impersonates you, report it to the registrar’s abuse contact; consider registering obvious variants yourself. Accept the risk here if it’s harmless.",
         "short": "Lookalike domain"
+      },
+      "crit_blast_hub": {
+        "title": "{name}: opens {count} other accounts but isn’t marked critical",
+        "why": "Whoever takes over this account can reset or open {count} others ({critical} of them critical), so it deserves the strongest protection.",
+        "fix": "Mark it as critical on the Accounts page, then follow its hardening checklist: phishing-resistant 2FA, recovery codes stored offline.",
+        "short": "Unprotected hub"
       }
     }
   },

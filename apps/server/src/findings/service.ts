@@ -43,6 +43,11 @@ export interface FindingsServiceDeps {
   catalog: readonly CatalogItem[];
   /** household tag → other members holding it (ADR 0019); absent outside households. */
   householdReuse?: (userId: string) => Promise<Map<string, number>>;
+  /** Reach per account in the blast-radius graph (ADR 0027). */
+  blast?: (
+    user: User,
+    accounts: readonly Account[],
+  ) => Promise<Map<string, { reach: number; criticalReach: number }>>;
   /** Resolve / reopen the hit behind an infostealer finding. */
   stealerHitOwnedBy?: (
     userId: string,
@@ -102,6 +107,7 @@ export class FindingsService {
     const network = await this.d.network?.(user.id, now);
     const domains = await this.d.domains?.(user.id);
     const { accounts } = await this.d.accounts.list(user, { withPrivate: false });
+    const blast = (await this.d.blast?.(user, accounts)) ?? new Map();
     const { merged } = await this.d.vault.mergedEntries(user.id);
     const identities = await this.d.identities.forUser(user.id);
     const links = await this.d.identities.breachesForUser(user.id);
@@ -143,6 +149,7 @@ export class FindingsService {
         keys: a.keyIds.length,
         codesStored: a.recovery.codesStored,
         drill: drills.get(a.id),
+        blast: blast.get(a.id),
       })),
       entries: merged.map((e) => ({
         id: e.id,

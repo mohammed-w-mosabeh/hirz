@@ -11,9 +11,11 @@ import {
   spofReportSchema,
   type Account,
   type Recovery,
+  blastRadiusSchema,
 } from '@hirz/shared';
 import { carrierLocked, EMPTY_RECOVERY } from '../accounts/service.ts';
 import type { AppContext } from '../context.ts';
+import { blastFor } from '../accounts/blast-service.ts';
 import type { AuthState } from '../plugins/auth.ts';
 import type { AccountRow } from '../repos/accounts.ts';
 
@@ -156,6 +158,12 @@ export function accountRoutes(app: FastifyInstance, ctx: AppContext): void {
       await ctx.audit.append({ action: 'account.remove', actor: auth.user.id, target: row.id });
       return reply.status(204).send();
     },
+  );
+
+  r.get(
+    '/api/v1/accounts/blast-radius',
+    { config: { policy: 'user' }, schema: { tags: ['accounts'], response: { 200: blastRadiusSchema } } },
+    async (req) => blastFor(ctx, req.auth!.user),
   );
 
   r.get(

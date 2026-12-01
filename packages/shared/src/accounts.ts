@@ -169,3 +169,30 @@ export type SpofGroup = z.infer<typeof spofGroupSchema>;
 export const carrierLockSchema = z
   .object({ phoneIdentityId: z.string().min(1).max(64), locked: z.boolean() })
   .strict();
+
+/** Blast-radius graph (ADR 0027): who can take over which account. */
+export const blastNodeSchema = z.object({
+  /** `id:<identityId>` or `acc:<accountId>`. */
+  id: z.string(),
+  kind: z.enum(['email', 'phone', 'account']),
+  label: z.string(),
+  tier: z.enum(TIERS).nullable(),
+  accountId: z.string().nullable(),
+  /** Accounts this node can take over, directly or through others. */
+  reach: z.number(),
+  criticalReach: z.number(),
+});
+export type BlastNode = z.infer<typeof blastNodeSchema>;
+export const blastEdgeSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  kind: z.enum(['login', 'recovery', 'sms_2fa', 'mailbox', 'carrier', 'vault']),
+});
+export type BlastEdge = z.infer<typeof blastEdgeSchema>;
+export const blastRadiusSchema = z.object({
+  nodes: z.array(blastNodeSchema),
+  edges: z.array(blastEdgeSchema),
+  /** Node ids that reach ≥ 2 accounts, biggest critical reach first. */
+  hubs: z.array(z.string()),
+});
+export type BlastRadius = z.infer<typeof blastRadiusSchema>;
