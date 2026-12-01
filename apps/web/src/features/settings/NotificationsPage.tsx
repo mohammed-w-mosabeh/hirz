@@ -4,6 +4,7 @@ import { Bell, Send, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  parseAppriseUrl,
   ROUTE_GROUPS,
   SEVERITIES,
   type Channel,
@@ -168,7 +169,13 @@ function AddChannel({ available, onAdded }: { available: ChannelType[]; onAdded:
           ? { type, url: f.url, ...opt('secret') }
           : type === 'telegram'
             ? { type, token: f.token, chatId: f.chatId }
-            : { type, to: f.to };
+            : type === 'gotify'
+              ? { type, server: f.server, token: f.token }
+              : type === 'discord' || type === 'slack'
+                ? { type, url: f.url }
+                : type === 'matrix'
+                  ? { type, server: f.server, roomId: f.roomId, token: f.token }
+                  : { type, to: f.to };
     try {
       await api.post('/notifications/channels', {
         name: name || t(`notifications.type.${type}`),
@@ -191,6 +198,20 @@ function AddChannel({ available, onAdded }: { available: ChannelType[]; onAdded:
           <CardDescription>{t('notifications.addHelp')}</CardDescription>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
+          <Field label={t('notifications.apprise')} help={t('notifications.appriseHelp')}>
+            <Input
+              dir="ltr"
+              autoComplete="off"
+              placeholder="discord://… · gotify://… · ntfy://…"
+              onChange={(e) => {
+                const cfg = parseAppriseUrl(e.target.value);
+                if (!cfg || !available.includes(cfg.type)) return;
+                const { type: ty, ...rest } = cfg;
+                setType(ty);
+                setF(Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, String(v)])));
+              }}
+            />
+          </Field>
           <Field label={t('notifications.typeLabel')}>
             <Select value={type} onChange={(e) => setType(e.target.value as ChannelType)}>
               {available.map((x) => (
@@ -233,6 +254,34 @@ function AddChannel({ available, onAdded }: { available: ChannelType[]; onAdded:
               </Field>
               <Field label={t('notifications.telegramChat')}>
                 <Input dir="ltr" {...field('chatId')} required />
+              </Field>
+            </>
+          )}
+          {type === 'gotify' && (
+            <>
+              <Field label={t('notifications.gotifyServer')}>
+                <Input dir="ltr" inputMode="url" {...field('server')} required />
+              </Field>
+              <Field label={t('notifications.gotifyToken')} help={t('notifications.secretHelp')}>
+                <Input dir="ltr" type="password" autoComplete="off" {...field('token')} required />
+              </Field>
+            </>
+          )}
+          {(type === 'discord' || type === 'slack') && (
+            <Field label={t(`notifications.${type}Url`)} help={t('notifications.secretHelp')}>
+              <Input dir="ltr" type="password" autoComplete="off" {...field('url')} required />
+            </Field>
+          )}
+          {type === 'matrix' && (
+            <>
+              <Field label={t('notifications.matrixServer')}>
+                <Input dir="ltr" inputMode="url" {...field('server')} required />
+              </Field>
+              <Field label={t('notifications.matrixRoom')} help={t('notifications.matrixRoomHelp')}>
+                <Input dir="ltr" {...field('roomId')} required />
+              </Field>
+              <Field label={t('notifications.matrixToken')} help={t('notifications.secretHelp')}>
+                <Input dir="ltr" type="password" autoComplete="off" {...field('token')} required />
               </Field>
             </>
           )}

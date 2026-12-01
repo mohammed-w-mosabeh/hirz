@@ -38,7 +38,7 @@ export class EgressError extends Error {
 export interface TransportRequest {
   provider: string;
   url: URL;
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'PUT';
   headers: Record<string, string>;
   body?: string | Uint8Array;
   timeoutMs: number;

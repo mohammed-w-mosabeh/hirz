@@ -97,3 +97,24 @@ window may cross midnight; start ≠ end).
   open findings, and findings first seen in the last 7 days. Job payloads and refs carry those
   numbers, never names.
 - Quiet hours apply to the digest like any other message.
+
+## Amendment (Phase 2, 2026-12-01): Gotify, Discord, Slack, Matrix, Apprise URLs
+
+Four more channel types, each with its own provider (off by default):
+
+| Type      | Provider hosts                    | Request                                                                                         |
+| --------- | --------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `gotify`  | the user's server (user host)     | `POST <server>/message`, `X-Gotify-Key`, priority 2/5/8                                         |
+| `discord` | `discord.com`, `discordapp.com`   | `POST` webhook URL, `content` with `allowed_mentions: { parse: [] }` (never pings)              |
+| `slack`   | `hooks.slack.com`                 | `POST` incoming-webhook URL, `text`                                                             |
+| `matrix`  | the user's homeserver (user host) | `PUT /_matrix/client/v3/rooms/<room>/send/m.room.message/hirz-<time>`, bearer token, `m.notice` |
+
+- Egress now allows `PUT`, which only Matrix uses.
+- Discord and Slack webhook URLs are secrets, so they are encrypted like other channel secrets, and the
+  channel's target shows only the service name.
+
+**Apprise URLs.** `parseAppriseUrl` (shared, used by the add-channel form) turns the Apprise forms of
+the supported services into channel settings: `ntfy(s)://`, `gotify(s)://`, `discord://`,
+`slack://`, `matrix(s)://token@host/!room`, `tgram://`, `json(s)://` and `mailto://` (address only;
+mail goes out through the server's SMTP). The result is still validated by `channelConfigSchema`.
+Hirz doesn't bundle Apprise itself (a Python dependency), and other schemes are rejected.

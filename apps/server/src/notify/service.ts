@@ -2,6 +2,7 @@ import { createHash, createHmac } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import nodemailer from 'nodemailer';
 import {
+  CHANNEL_TYPES,
   channelConfigSchema,
   DEFAULT_ROUTES,
   EVENT_GROUP,
@@ -93,7 +94,7 @@ export class NotifyService {
   async available(): Promise<ChannelType[]> {
     if (this.d.demoMode || !this.d.egress.enabled) return [];
     const s = await this.d.providers.all();
-    const types: ChannelType[] = ['ntfy', 'webhook', 'telegram', 'email'];
+    const types = CHANNEL_TYPES;
     return types.filter((t) => s.get(t)?.enabled && (t !== 'email' || !!this.d.mailer));
   }
 
@@ -200,7 +201,7 @@ export class NotifyService {
     let retryAfter: string | undefined;
     try {
       const res = await this.d.egress.request(req.provider, req.url, {
-        method: 'POST',
+        method: req.method ?? 'POST',
         headers,
         body: req.body,
         maxBytes: 64 * 1024,

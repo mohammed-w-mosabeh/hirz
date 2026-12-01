@@ -127,13 +127,16 @@ export function composeMessage(opts: {
 }
 
 export interface HttpRequest {
-  provider: 'ntfy' | 'webhook' | 'telegram';
+  provider: 'ntfy' | 'webhook' | 'telegram' | 'gotify' | 'discord' | 'slack' | 'matrix';
+  method?: 'POST' | 'PUT';
   url: string;
   headers: Record<string, string>;
   body: string;
 }
 
 const NTFY_PRIORITY: Record<Severity, number> = { info: 2, warning: 3, critical: 5 };
+const GOTIFY_PRIORITY: Record<Severity, number> = { info: 2, warning: 5, critical: 8 };
+const plain = (msg: Message) => `${msg.title}\n\n${msg.message}\n${msg.url}`;
 
 /** Build the outbound request for an HTTP channel; signing is done by the caller (needs crypto). */
 export function buildRequest(
@@ -174,6 +177,45 @@ export function buildRequest(
           sentAt: new Date(now).toISOString(),
         }),
       };
+    case 'gotify':
+      return {
+        provider: 'gotify',
+        url: new URL('message', config.server.endsWith('/') ? config.server : `${config.server}/`).toString(),
+        headers: { 'content-type': 'application/json', 'x-gotify-key': config.token },
+        body: JSON.stringify({
+          title: msg.title,
+          message: msg.message,
+          priority: GOTIFY_PRIORITY[msg.severity],
+          extras: { 'client::notification': { click: { url: msg.url } } },
+        }),
+      };
+    case 'discord':
+      return {
+        provider: 'discord',
+        url: config.url,
+        headers: { 'content-type': 'application/json' },
+        // No pings, whatever the text contains.
+        body: JSON.stringify({ content: plain(msg), allowed_mentions: { parse: [] } }),
+      };
+    case 'slack':
+      return {
+        provider: 'slack',
+        url: config.url,
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: plain(msg) }),
+      };
+    case 'matrix':
+      return {
+        provider: 'matrix',
+        method: 'PUT',
+        // A fresh transaction id per attempt time; Matrix dedupes retries with the same id.
+        url: new URL(
+          `_matrix/client/v3/rooms/${encodeURIComponent(config.roomId)}/send/m.room.message/hirz-${now}`,
+          config.server.endsWith('/') ? config.server : `${config.server}/`,
+        ).toString(),
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${config.token}` },
+        body: JSON.stringify({ msgtype: 'm.notice', body: plain(msg) }),
+      };
     case 'telegram':
       return {
         provider: 'telegram',
@@ -201,5 +243,13 @@ export function targetOf(config: ChannelConfig): string {
       return config.chatId;
     case 'email':
       return config.to;
+    case 'gotify':
+      return new URL(config.server).host;
+    case 'discord':
+      return 'discord.com';
+    case 'slack':
+      return 'hooks.slack.com';
+    case 'matrix':
+      return `${config.roomId} @ ${new URL(config.server).host}`;
   }
 }

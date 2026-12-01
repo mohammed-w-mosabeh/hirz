@@ -326,6 +326,26 @@
       "name": "Hirz — النطاقات المشابهة",
       "purpose": "يراقب تسجيل نطاقات جديدة تشبه نطاقاتك (أخطاء كتابية، حروف متشابهة، امتدادات أخرى)، واختياريًا مواقع حساباتك المهمة.",
       "sends": "استعلامات DNS لبضع مئات من الأسماء المشابهة لكل نطاق مراقَب، يوميًا، إلى خادم DNS الذي يستخدمه هذا الخادم."
+    },
+    "gotify": {
+      "name": "Gotify",
+      "purpose": "إشعارات عبر خادم Gotify الخاص بك.",
+      "sends": "عناوين التنبيهات ونصوصها (لا كلمات مرور أبدًا)، إلى خادم Gotify الذي تحدده."
+    },
+    "discord": {
+      "name": "Discord",
+      "purpose": "تنبيهات تُنشر في قناة Discord عبر Webhook.",
+      "sends": "عناوين التنبيهات ونصوصها (لا كلمات مرور أبدًا)، إلى Discord."
+    },
+    "slack": {
+      "name": "Slack",
+      "purpose": "تنبيهات تُنشر في قناة Slack عبر Webhook وارد.",
+      "sends": "عناوين التنبيهات ونصوصها (لا كلمات مرور أبدًا)، إلى Slack."
+    },
+    "matrix": {
+      "name": "Matrix",
+      "purpose": "تنبيهات تُرسل إلى غرفة Matrix عبر خادمك المنزلي.",
+      "sends": "عناوين التنبيهات ونصوصها (لا كلمات مرور أبدًا)، إلى الخادم المنزلي الذي تحدده."
     }
   },
   "identities": {
@@ -1467,7 +1487,11 @@
       "ntfy": "ntfy",
       "webhook": "ويب هوك",
       "telegram": "تيليجرام",
-      "email": "البريد الإلكتروني"
+      "email": "البريد الإلكتروني",
+      "gotify": "Gotify",
+      "discord": "Discord",
+      "slack": "Slack",
+      "matrix": "Matrix"
     },
     "name": "الاسم",
     "ntfyServer": "خادم ntfy",
@@ -1523,7 +1547,17 @@
       "save": "احفظ ساعات الهدوء",
       "off": "أوقفها",
       "short": "هدوء {start}–{end}"
-    }
+    },
+    "apprise": "رابط Apprise (اختياري)",
+    "appriseHelp": "الصق رابطًا بصيغة Apprise لتعبئة النموذج، مثل discord://id/token أو gotify://host/token.",
+    "gotifyServer": "خادم Gotify",
+    "gotifyToken": "رمز التطبيق",
+    "discordUrl": "رابط Webhook في Discord",
+    "slackUrl": "رابط Webhook الوارد في Slack",
+    "matrixServer": "الخادم المنزلي",
+    "matrixRoom": "معرّف الغرفة",
+    "matrixRoomHelp": "يبدأ بـ «!»، من إعدادات الغرفة (متقدم).",
+    "matrixToken": "رمز وصول لحساب بوت"
   },
   "data": {
     "title": "بياناتك",

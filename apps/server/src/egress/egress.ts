@@ -10,7 +10,7 @@ export { EgressError } from './transport.ts';
 export const HIRZ_USER_AGENT = 'Hirz/0.0.1 (+https://github.com/mohammed-w-mosabeh/hirz)';
 
 export interface EgressRequest {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PUT';
   headers?: Record<string, string>;
   body?: string | Uint8Array;
   timeoutMs?: number;

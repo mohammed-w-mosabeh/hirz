@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { ChannelList } from '@hirz/shared';
-import { composeMessage, localSeconds, quietDelayMs } from '../src/notify/messages.ts';
+import { channelConfigSchema, parseAppriseUrl, type ChannelList } from '@hirz/shared';
+import {
+  buildRequest,
+  composeMessage,
+  localSeconds,
+  quietDelayMs,
+  targetOf,
+} from '../src/notify/messages.ts';
+import type { TransportRequest, TransportResponse } from '../src/egress/transport.ts';
 import { completeSetup, makeHarness, type Client, type Harness } from './harness.ts';
 
 /** Routing, quiet hours and the weekly digest (ADR 0016 amendment). No real delivery. */
@@ -137,5 +144,119 @@ describe('routing and digest', () => {
     expect(await plan(Date.parse('2026-12-01T09:05:00Z'))).toEqual([]);
     await h.ctx.users.update(userId, { timezone: 'Asia/Riyadh' });
     expect(await plan(Date.parse('2026-11-30T06:05:00Z'))).toHaveLength(1); // 09:05 in Riyadh
+  });
+});
+
+describe('more channels and Apprise URLs', () => {
+  const DISCORD = 'https://discord.com/api/webhooks/123456789012/abcdefghijklmnopqrstuvwxyz_ABC-123';
+  it('parses Apprise URLs into valid channel settings', () => {
+    const ok = (u: string) => channelConfigSchema.parse(parseAppriseUrl(u));
+    expect(ok('ntfy://alerts')).toEqual({ type: 'ntfy', server: 'https://ntfy.sh', topic: 'alerts' });
+    expect(ok('ntfys://tk_abcdefgh@push.example.org/home')).toEqual({
+      type: 'ntfy',
+      server: 'https://push.example.org',
+      topic: 'home',
+      token: 'tk_abcdefgh',
+    });
+    expect(ok('gotifys://gotify.example.org/sub/AbCdEfGh123')).toEqual({
+      type: 'gotify',
+      server: 'https://gotify.example.org/sub',
+      token: 'AbCdEfGh123',
+    });
+    expect(ok('discord://123456789012/abcdefghijklmnopqrstuvwxyz_ABC-123')).toEqual({
+      type: 'discord',
+      url: DISCORD,
+    });
+    expect(ok('slack://T0123ABCD/B0123ABCD/abcdefghijKLMNOP1234')).toMatchObject({ type: 'slack' });
+    expect(ok('matrixs://syt_token_abcdef@matrix.example.org/!AbCdEf:example.org')).toEqual({
+      type: 'matrix',
+      server: 'https://matrix.example.org',
+      token: 'syt_token_abcdef',
+      roomId: '!AbCdEf:example.org',
+    });
+    expect(ok('tgram://123456789:AAbbccddeeffgghhiijjkkllmmnnoopp_qq/-100123')).toMatchObject({
+      type: 'telegram',
+      chatId: '-100123',
+    });
+    expect(ok('jsons://hooks.example.org/in/abc')).toEqual({
+      type: 'webhook',
+      url: 'https://hooks.example.org/in/abc',
+    });
+    expect(ok('mailto://me@example.org')).toEqual({ type: 'email', to: 'me@example.org' });
+    for (const bad of ['', 'nonsense', 'pover://x/y', 'discord://onlyone', 'matrix://host/!r:x'])
+      expect(parseAppriseUrl(bad), bad).toBeNull();
+    expect(channelConfigSchema.safeParse(parseAppriseUrl('discord://1/x')).success).toBe(false);
+  });
+
+  it('builds requests: no pings on Discord, PUT for Matrix, token header for Gotify; targets hide secrets', () => {
+    const msg = composeMessage({
+      event: 'new_device',
+      detail: 'minimal',
+      locale: 'en',
+      publicUrl: 'https://hirz.example',
+    });
+    const d = buildRequest({ type: 'discord', url: DISCORD }, msg, 1);
+    expect(JSON.parse(d.body)).toMatchObject({ allowed_mentions: { parse: [] } });
+    const m = buildRequest(
+      {
+        type: 'matrix',
+        server: 'https://matrix.example.org',
+        roomId: '!r:example.org',
+        token: 'syt_abcdefgh',
+      },
+      msg,
+      7,
+    );
+    expect(m.method).toBe('PUT');
+    expect(m.url).toBe(
+      'https://matrix.example.org/_matrix/client/v3/rooms/!r%3Aexample.org/send/m.room.message/hirz-7',
+    );
+    expect(m.headers.authorization).toBe('Bearer syt_abcdefgh');
+    const g = buildRequest({ type: 'gotify', server: 'https://g.example.org', token: 'AbCdEfGh123' }, msg, 1);
+    expect(g.url).toBe('https://g.example.org/message');
+    expect(g.headers['x-gotify-key']).toBe('AbCdEfGh123');
+    expect(targetOf({ type: 'discord', url: DISCORD })).toBe('discord.com');
+    expect(targetOf({ type: 'gotify', server: 'https://g.example.org', token: 'AbCdEfGh123' })).not.toContain(
+      'AbCd',
+    );
+  });
+
+  it('delivers through egress with the provider gate', async () => {
+    const calls: TransportRequest[] = [];
+    const transport = async (r: TransportRequest): Promise<TransportResponse> => {
+      calls.push(r);
+      return { status: 200, headers: {}, body: Buffer.from('{}') };
+    };
+    const h = await makeHarness({}, { transport });
+    try {
+      const { c } = await completeSetup(h);
+      const add = () =>
+        c.post('/api/v1/notifications/channels', {
+          name: 'Room',
+          config: {
+            type: 'matrix',
+            server: 'https://matrix.example.org',
+            roomId: '!r:example.org',
+            token: 'syt_abcdefgh',
+          },
+        });
+      await h.ctx.providers.update('matrix', { enabled: true }, 'test');
+      const ch = (await add()).json() as ChannelList['channels'][number];
+      expect(ch).toMatchObject({
+        type: 'matrix',
+        hasSecret: true,
+        target: '!r:example.org @ matrix.example.org',
+      });
+      const res = (await c.post(`/api/v1/notifications/channels/${ch.id}/test`, {})).json();
+      expect(res).toEqual({ ok: true, error: null });
+      expect(calls[0]).toMatchObject({ method: 'PUT', provider: 'matrix' });
+      await h.ctx.providers.update('matrix', { enabled: false }, 'test');
+      expect(
+        ((await c.post(`/api/v1/notifications/channels/${ch.id}/test`, {})).json() as { ok: boolean }).ok,
+      ).toBe(false);
+      expect(calls).toHaveLength(1);
+    } finally {
+      await h.close();
+    }
   });
 });

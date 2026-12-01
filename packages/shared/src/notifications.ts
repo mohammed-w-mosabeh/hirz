@@ -3,7 +3,16 @@ import { emailSchema } from './breaches.ts';
 
 /** Notification channels API (PLAN §2.11, ADR 0016). */
 
-export const CHANNEL_TYPES = ['ntfy', 'webhook', 'telegram', 'email'] as const;
+export const CHANNEL_TYPES = [
+  'ntfy',
+  'webhook',
+  'telegram',
+  'email',
+  'gotify',
+  'discord',
+  'slack',
+  'matrix',
+] as const;
 export type ChannelType = (typeof CHANNEL_TYPES)[number];
 export const SEVERITIES = ['info', 'warning', 'critical'] as const;
 export type Severity = (typeof SEVERITIES)[number];
@@ -92,6 +101,34 @@ export const channelConfigSchema = z.discriminatedUnion('type', [
     })
     .strict(),
   z.object({ type: z.literal('email'), to: emailSchema }).strict(),
+  // Phase 2 channels (ADR 0016 amendment). Webhook URLs of Discord/Slack are secrets themselves.
+  z.object({ type: z.literal('gotify'), server: httpUrl, token: secret }).strict(),
+  z
+    .object({
+      type: z.literal('discord'),
+      url: z
+        .string()
+        .trim()
+        .regex(/^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d{5,25}\/[A-Za-z0-9_-]{20,100}$/),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('slack'),
+      url: z
+        .string()
+        .trim()
+        .regex(/^https:\/\/hooks\.slack\.com\/services\/[A-Z0-9]{5,20}\/[A-Z0-9]{5,20}\/[A-Za-z0-9]{10,40}$/),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal('matrix'),
+      server: httpUrl,
+      roomId: z.string().regex(/^![A-Za-z0-9._=-]{1,80}:[A-Za-z0-9.-]{1,200}(:\d{1,5})?$/),
+      token: secret,
+    })
+    .strict(),
 ]);
 export type ChannelConfig = z.infer<typeof channelConfigSchema>;
 

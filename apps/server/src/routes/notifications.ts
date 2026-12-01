@@ -37,6 +37,8 @@ export function notificationRoutes(app: FastifyInstance, ctx: AppContext): void 
       target: targetOf(config),
       hasSecret:
         config.type === 'telegram' ||
+        config.type === 'discord' ||
+        config.type === 'slack' ||
         ('token' in config && !!config.token) ||
         ('secret' in config && !!config.secret),
       quietHours: row.quietHours ?? null,

@@ -326,6 +326,26 @@
       "name": "Hirz — lookalike domains",
       "purpose": "Watches for newly registered domains that look like yours (typos, look-alike letters, other endings), and optionally like your critical accounts’ sites.",
       "sends": "DNS lookups of a few hundred look-alike names per watched domain, daily, to this server’s DNS resolver."
+    },
+    "gotify": {
+      "name": "Gotify",
+      "purpose": "Push notifications through your own Gotify server.",
+      "sends": "Alert titles and text (never passwords), to the Gotify server you configure."
+    },
+    "discord": {
+      "name": "Discord",
+      "purpose": "Alerts posted to a Discord channel through a webhook.",
+      "sends": "Alert titles and text (never passwords), to Discord."
+    },
+    "slack": {
+      "name": "Slack",
+      "purpose": "Alerts posted to a Slack channel through an incoming webhook.",
+      "sends": "Alert titles and text (never passwords), to Slack."
+    },
+    "matrix": {
+      "name": "Matrix",
+      "purpose": "Alerts sent to a Matrix room through your homeserver.",
+      "sends": "Alert titles and text (never passwords), to the homeserver you configure."
     }
   },
   "identities": {
@@ -1467,7 +1487,11 @@
       "ntfy": "ntfy",
       "webhook": "Webhook",
       "telegram": "Telegram",
-      "email": "Email"
+      "email": "Email",
+      "gotify": "Gotify",
+      "discord": "Discord",
+      "slack": "Slack",
+      "matrix": "Matrix"
     },
     "name": "Name",
     "ntfyServer": "ntfy server",
@@ -1523,7 +1547,17 @@
       "save": "Save quiet hours",
       "off": "Turn off",
       "short": "quiet {start}–{end}"
-    }
+    },
+    "apprise": "Apprise URL (optional)",
+    "appriseHelp": "Paste an Apprise-style URL to fill in the form, e.g. discord://id/token or gotify://host/token.",
+    "gotifyServer": "Gotify server",
+    "gotifyToken": "Application token",
+    "discordUrl": "Discord webhook URL",
+    "slackUrl": "Slack incoming-webhook URL",
+    "matrixServer": "Homeserver",
+    "matrixRoom": "Room ID",
+    "matrixRoomHelp": "Starts with “!”, from the room’s settings (Advanced).",
+    "matrixToken": "Access token of a bot account"
   },
   "data": {
     "title": "Your data",
