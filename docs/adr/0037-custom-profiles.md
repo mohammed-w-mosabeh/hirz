@@ -45,6 +45,6 @@ pillar and its resulting share; an "Adjust" disclosure on each checklist item.
 
 - Scores of users who customise aren't comparable with the plain profile's; the household score
   averages member scores as they are.
-- Overrides go with the rest of `settings_json`: kept on profile switch, cleared by a data purge.
+- Overrides are kept on profile switch, included in the data export and cleared by a data purge.
 - Instance-wide named profiles (an admin defining "Lawyer" for everyone) are not done; this ADR can be
   extended with a table if that's wanted.

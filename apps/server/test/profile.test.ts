@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Checklist, ProfileView, Score } from '@hirz/shared';
+import { exportUser } from '../src/data/export.ts';
 import { completeSetup, makeHarness, type Harness } from './harness.ts';
 
 /** Custom profiles: pillar multipliers and checklist item overrides (ADR 0037). */
@@ -10,7 +11,7 @@ describe('custom profile API', () => {
 
   it('pillar multipliers reweight the score; null resets; out-of-range values are refused', async () => {
     h = await makeHarness();
-    const { c } = await completeSetup(h);
+    const { c, userId } = await completeSetup(h);
     const view = async () => (await c.get('/api/v1/profile')).json() as ProfileView;
 
     let v = await view();
@@ -47,6 +48,9 @@ describe('custom profile API', () => {
     const total = score.pillars.reduce((a, p) => a + p.weight, 0);
     expect(total).toBeCloseTo(1, 1);
 
+    const exported = await exportUser(h.ctx, (await h.ctx.users.byId(userId))!);
+    expect(exported.profileOverrides).toEqual({ pillars: { devices: 3 }, items: {} });
+    expect(exported.achievementsEnabled).toBe(true);
     v = (await put({ devices: null })).json() as ProfileView;
     expect(v.customized).toBe(false);
     expect(v.pillars.find((p) => p.pillar === 'devices')).toMatchObject({

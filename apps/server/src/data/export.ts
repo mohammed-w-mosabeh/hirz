@@ -5,6 +5,8 @@ import { identityAad } from '../repos/identities.ts';
 import type { UserRow } from '../repos/users.ts';
 import { toApiUser } from '../repos/users.ts';
 
+import { achievementsEnabled } from '../achievements/service.ts';
+import { profileOverrides } from '../profiles/overrides.ts';
 /**
  * Full JSON export of one user's data (PLAN §2.12, ADR 0017). Decrypted where the user can read it in
  * the app; never credentials, sessions, Client Secret wraps or notification secrets.
@@ -64,6 +66,8 @@ export async function exportUser(ctx: AppContext, user: UserRow, now = Date.now(
     handleHits: await ctx.handles.export(user.id),
     programs: await ctx.programs.export(user.id),
     achievements: await ctx.achievements.export(user.id),
+    achievementsEnabled: achievementsEnabled(user),
+    profileOverrides: profileOverrides(user),
     imports: imports.map((i) => ({
       id: i.id,
       sourceType: i.sourceType,
