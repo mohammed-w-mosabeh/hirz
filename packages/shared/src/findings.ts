@@ -86,6 +86,7 @@ export const FINDING_KINDS = [
   'svc_image_old',
   'apps_review_due',
   'broker_reply_overdue',
+  'id_handle_accounts',
   'service_breached',
   'checklist_item',
 ] as const;

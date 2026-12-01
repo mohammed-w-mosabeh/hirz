@@ -61,6 +61,7 @@ export async function exportUser(ctx: AppContext, user: UserRow, now = Date.now(
     devices: (await ctx.devices.list(user.id, now)).devices,
     connectedAppReviews: await ctx.connectedApps.export(user.id),
     brokerRequests: await ctx.brokers.export(user.id),
+    handleHits: await ctx.handles.export(user.id),
     imports: imports.map((i) => ({
       id: i.id,
       sourceType: i.sourceType,

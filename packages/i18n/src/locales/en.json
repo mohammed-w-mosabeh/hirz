@@ -370,6 +370,11 @@
       "name": "California data broker registry",
       "purpose": "Downloads the official list of data brokers registered with the California Privacy Protection Agency (names, websites, privacy contacts), so you can send them deletion requests.",
       "sends": "A weekly download of a public file from cppa.ca.gov. Nothing about you is sent."
+    },
+    "username_check": {
+      "name": "Username exposure",
+      "purpose": "Looks up your own handles on a fixed list of popular sites (adapted from the Sherlock Project), to find accounts you may have forgotten to close.",
+      "sends": "Your handle, in a request to each listed site's public profile page, only when you run the check (at most once a day per handle)."
     }
   },
   "identities": {
@@ -408,7 +413,24 @@
     "phone": "Phone number",
     "phoneHelp": "Stored encrypted and used only for the SMS single-point-of-failure report. Never sent to any provider.",
     "phoneNotChecked": "Used for SIM-swap risk; not checked against breaches",
-    "hibpAttribution": "Breach and stealer log data from"
+    "hibpAttribution": "Breach and stealer log data from",
+    "typeUsername": "Username",
+    "username": "Username (handle)",
+    "usernameHelp": "One of your own handles, without the @. Stored encrypted; only checked if you ask, on a fixed list of sites.",
+    "usernameNote": "Never sent to breach providers.",
+    "handles": {
+      "intro": "Find sites where this handle has a profile: accounts you may have forgotten to close.",
+      "off": "The username check is off. An administrator can turn on “Username exposure” in Privacy & providers.",
+      "check": "Check where it's used",
+      "checking": "Checking…",
+      "checkedAt": "Checked {date}{unknown, plural, =0 {} one { · # site couldn't be checked} other { · # sites couldn't be checked}}",
+      "never": "Not checked yet.",
+      "none": "No profile found on the {count} sites checked.",
+      "inInventory": "In your accounts",
+      "add": "Mine: add to accounts",
+      "notMine": "Not mine",
+      "answered": "Already answered: {sites}"
+    }
   },
   "breaches": {
     "title": "Breaches",
@@ -892,6 +914,7 @@
     "none": "Nothing open. Well done.",
     "unknownSubject": "An entry without a website",
     "anEmail": "An email address",
+    "aUsername": "One of your usernames",
     "howToFix": "How to fix:",
     "openGuide": "Open the site’s guide",
     "markFixed": "Mark as fixed",
@@ -1346,6 +1369,12 @@
         "why": "The legal deadline to answer your request has passed. Brokers that don't answer often keep selling your data.",
         "fix": "Send a reminder (use “Sent again” on the Data brokers page). If there's still no answer, complain to the regulator: the ICO (UK), your country's data protection authority (EU) or CalPrivacy (California).",
         "short": "Broker hasn't replied"
+      },
+      "id_handle_accounts": {
+        "title": "{name}: your handle is on sites you haven't listed",
+        "why": "A profile with your handle exists on sites missing from your accounts. Forgotten accounts still hold your data and can be breached or taken over.",
+        "fix": "On the Identities page, mark each site as yours (it's added to your accounts so you can secure or delete it) or as not yours.",
+        "short": "Forgotten accounts?"
       }
     }
   },

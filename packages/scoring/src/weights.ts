@@ -124,6 +124,8 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   apps_review_due: { pillar: 'identity', severity: 0.25, effortMinutes: 15 },
   // A data broker hasn't answered a deletion request in time (ADR 0033).
   broker_reply_overdue: { pillar: 'identity', severity: 0.15, effortMinutes: 10 },
+  // Your handle is on sites missing from your inventory: accounts you may have forgotten (ADR 0034).
+  id_handle_accounts: { pillar: 'identity', severity: 0.1, effortMinutes: 15 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };

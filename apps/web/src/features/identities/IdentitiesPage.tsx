@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { AtSign, Phone, RefreshCw, ShieldAlert, ShieldCheck, Trash2 } from 'lucide-react';
+import { AtSign, Phone, RefreshCw, ShieldAlert, ShieldCheck, Trash2, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { BreachList, BreachStatus, Identity, IdentityList, UserBreach } from '@hirz/shared';
@@ -15,6 +15,7 @@ import { Field } from '../../components/ui/field.tsx';
 import { Input } from '../../components/ui/input.tsx';
 import { Select } from '../../components/ui/select.tsx';
 import { InfostealerSection } from './InfostealerSection.tsx';
+import { HandleExposure } from './HandleExposure.tsx';
 
 /** Identities & breaches (PLAN §2.2). */
 export function IdentitiesPage() {
@@ -158,7 +159,7 @@ export function IdentitiesPage() {
 
 function AddIdentity({ onAdded }: { onAdded: () => Promise<unknown> }) {
   const { t } = useTranslation();
-  const [type, setType] = useState<'email' | 'phone'>('email');
+  const [type, setType] = useState<'email' | 'phone' | 'username'>('email');
   const [value, setValue] = useState('');
   const [error, setError] = useState<unknown>(null);
   const submit = async (e: FormEvent) => {
@@ -177,21 +178,19 @@ function AddIdentity({ onAdded }: { onAdded: () => Promise<unknown> }) {
       <div className="flex flex-wrap items-end gap-2">
         <div className="w-40">
           <Field label={t('identities.type')}>
-            <Select value={type} onChange={(e) => setType(e.target.value as 'email' | 'phone')}>
+            <Select value={type} onChange={(e) => setType(e.target.value as 'email' | 'phone' | 'username')}>
               <option value="email">{t('identities.typeEmail')}</option>
               <option value="phone">{t('identities.typePhone')}</option>
+              <option value="username">{t('identities.typeUsername')}</option>
             </Select>
           </Field>
         </div>
         <div className="min-w-64 flex-1">
-          <Field
-            label={t(type === 'email' ? 'identities.email' : 'identities.phone')}
-            help={t(type === 'email' ? 'identities.emailHelp' : 'identities.phoneHelp')}
-          >
+          <Field label={t(`identities.${type}`)} help={t(`identities.${type}Help`)}>
             <Input
-              type={type === 'email' ? 'email' : 'tel'}
+              type={type === 'email' ? 'email' : type === 'phone' ? 'tel' : 'text'}
               dir="ltr"
-              autoComplete={type === 'email' ? 'email' : 'tel'}
+              autoComplete={type === 'email' ? 'email' : type === 'phone' ? 'tel' : 'username'}
               value={value}
               onChange={(e) => setValue(e.target.value)}
               required
@@ -230,6 +229,8 @@ function IdentityRow({
     <li className="flex flex-wrap items-center gap-3 py-3">
       {i.type === 'phone' ? (
         <Phone aria-hidden className="size-4 text-fg-muted" />
+      ) : i.type === 'username' ? (
+        <UserRound aria-hidden className="size-4 text-fg-muted" />
       ) : (
         <AtSign aria-hidden className="size-4 text-fg-muted" />
       )}
@@ -239,6 +240,8 @@ function IdentityRow({
         </p>
         {i.type === 'phone' ? (
           <p className="text-xs text-fg-muted">{t('identities.phoneNotChecked')}</p>
+        ) : i.type === 'username' ? (
+          <p className="text-xs text-fg-muted">{t('identities.usernameNote')}</p>
         ) : (
           <p className="text-xs text-fg-muted">
             {i.lastCheckedAt
@@ -277,6 +280,7 @@ function IdentityRow({
       >
         <Trash2 aria-hidden className="size-4" />
       </Button>
+      {i.type === 'username' && <HandleExposure identity={i} />}
     </li>
   );
 }

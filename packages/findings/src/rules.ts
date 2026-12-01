@@ -179,6 +179,8 @@ export interface Facts {
   services?: readonly Pick<ServiceContainer, 'name' | 'product' | 'ports' | 'issues'>[];
   platforms?: readonly PlatformFact[];
   brokerOverdue?: readonly BrokerOverdueFact[];
+  /** Own handles found on sites not in the inventory (ADR 0034). */
+  handleAccounts?: readonly { identityId: string; label: string | null; count: number }[];
 }
 
 /** A deletion request to a data broker past its reply deadline (ADR 0033). */
@@ -487,6 +489,18 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       subjectId: r.id,
       details: { label: r.brokerName, law: r.law },
       factsAt: r.followUpAt,
+    });
+
+  // ---- Username exposure (ADR 0034): accounts you may have forgotten ----
+  for (const h of facts.handleAccounts ?? [])
+    add({
+      kind: 'id_handle_accounts',
+      severity: KINDS.id_handle_accounts.severity,
+      tier: 'normal',
+      subjectType: 'identity',
+      subjectId: h.identityId,
+      details: { label: h.label, count: h.count },
+      factsAt: 0,
     });
 
   // ---- Blast radius (ADR 0027) ----

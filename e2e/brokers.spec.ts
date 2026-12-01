@@ -54,6 +54,13 @@ test('brokers: a deletion letter is generated locally and only the request recor
   await row.getByRole('button', { name: 'They confirmed' }).click();
   await expect(row).toContainText('Deleted (confirmed)');
 
+  // A username identity (ADR 0034): added, and its check is off until the provider is on.
+  await page.getByRole('link', { name: 'Identities & breaches', exact: true }).click();
+  await page.getByLabel('Type', { exact: true }).selectOption('username');
+  await page.getByLabel('Username (handle)').fill('@mona-handle');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.locator('[data-handle-exposure]')).toContainText('The username check is off');
+
   const all = sent.join('\n');
   expect(all).not.toContain('Marker');
   expect(all).not.toContain('marker@example.test');

@@ -50,6 +50,7 @@ import type { DockerTransport } from './egress/docker.ts';
 import { ServicesService } from './selfhosted/service.ts';
 import { ConnectedAppsService } from './connected/service.ts';
 import { BrokerService } from './brokers/service.ts';
+import { HandleService } from './handles/service.ts';
 import { loadCurated } from './brokers/registry.ts';
 import { EndpointsRepo } from './repos/endpoints.ts';
 import { blastFor } from './accounts/blast-service.ts';
@@ -104,6 +105,7 @@ export interface AppContext {
   services: ServicesService;
   connectedApps: ConnectedAppsService;
   brokers: BrokerService;
+  handles: HandleService;
   lookalikes: LookalikeService;
   oui: OuiService;
   drillService: DrillService;
@@ -240,6 +242,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       domains: undefined as unknown as DomainService,
       devices: new DeviceService(new EndpointsRepo(h)),
       services: new ServicesService({ egress, meta, providers }),
+      handles: undefined as unknown as HandleService,
       brokers: new BrokerService({ h, egress, meta, providers, curated: loadCurated() }),
       connectedApps: new ConnectedAppsService({
         h,
@@ -350,6 +353,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       devices: (userId) => ctx.devices.facts(userId),
       platforms: (userId) => ctx.connectedApps.facts(userId),
       brokerRequests: (userId, now) => ctx.brokers.facts(userId, now),
+      handles: (userId) => ctx.handles.facts(userId),
       services: async (userId) => ((await users.byId(userId))?.role === 'admin' ? ctx.services.facts() : []),
       stealerHitOwnedBy: async (userId, id) => {
         const hit = await ctx.infostealerHits.ownedBy(userId, id);
@@ -501,6 +505,18 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         for (const id of userIds) await ctx.notify.notify(id, event, {}, key);
       },
     });
+    ctx.handles = new HandleService({
+      h,
+      egress,
+      providers,
+      identities,
+      users,
+      jobs,
+      decrypt: (u, b, a) => ctx.decryptFor(u, b, a),
+      accountDomains: async (userId) =>
+        (await accounts.forUser(userId)).filter((a) => a.status === 'active').map((a) => a.domain),
+      kick: () => void ctx.worker.drain(),
+    });
     ctx.worker = new Worker({
       queue: jobs,
       handlers: {
@@ -511,6 +527,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.domains.handlers,
         ...ctx.services.handlers,
         ...ctx.brokers.handlers,
+        ...ctx.handles.handlers,
         ...ctx.lookalikes.handlers,
         ...ctx.oui.handlers,
         ...ctx.datasetSync.handlers,

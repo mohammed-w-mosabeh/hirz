@@ -35,6 +35,18 @@ const identityBase = {
 export const identityCreateSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('email'), value: emailSchema, ...identityBase }).strict(),
   z.object({ type: z.literal('phone'), value: phoneSchema, ...identityBase }).strict(),
+  // Own handles for the username-exposure check (ADR 0034); never sent to breach providers.
+  z
+    .object({
+      type: z.literal('username'),
+      value: z
+        .string()
+        .trim()
+        .transform((v) => v.replace(/^@/, ''))
+        .pipe(z.string().regex(/^[A-Za-z0-9._-]{1,39}$/, 'invalid username')),
+      label: identityBase.label,
+    })
+    .strict(),
 ]);
 
 export const identityUpdateSchema = z

@@ -13,7 +13,13 @@ export function useSubjectName() {
         ? t(`checklist.items.${f.subject.id}.title`)
         : (f.subject.label ??
           f.subject.domain ??
-          t(f.subject.type === 'identity' ? 'findings.anEmail' : 'findings.unknownSubject'))
+          t(
+            f.kind === 'id_handle_accounts'
+              ? 'findings.aUsername'
+              : f.subject.type === 'identity'
+                ? 'findings.anEmail'
+                : 'findings.unknownSubject',
+          ))
     }\u2069`;
 }
 

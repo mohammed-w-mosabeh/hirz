@@ -93,7 +93,12 @@ export function identityRoutes(app: FastifyInstance, ctx: AppContext): void {
       const auth = req.auth!;
       if ((await ctx.identities.forUser(auth.user.id)).length >= 50) throw new HirzError('conflict');
       const { type } = req.body;
-      const value = type === 'email' ? normalizeEmail(req.body.value) : normalizePhone(req.body.value);
+      const value =
+        type === 'email'
+          ? normalizeEmail(req.body.value)
+          : type === 'phone'
+            ? normalizePhone(req.body.value)
+            : req.body.value.toLowerCase();
       const monitor = type === 'email' && req.body.monitor;
       const id = newId('idn');
       const row: IdentityRow = {

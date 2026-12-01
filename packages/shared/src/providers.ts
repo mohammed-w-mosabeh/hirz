@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { USERNAME_SITE_HOSTS } from './usernames.ts';
 
 /**
  * Every external service Hirz can talk to (ADR 0009). The Privacy page renders this list and the egress
@@ -162,6 +163,17 @@ export const PROVIDERS = [
     apiKey: 'none',
     personal: false,
     termsUrl: 'https://hirz.dev/docs/agent#check-from-outside',
+    termsVerified: true,
+  },
+  {
+    // Username exposure (ADR 0034): profile lookups of the user's own handles on a fixed site list.
+    id: 'username_check',
+    category: 'accounts',
+    hosts: USERNAME_SITE_HOSTS,
+    userHost: false,
+    apiKey: 'none',
+    personal: true,
+    termsUrl: 'https://github.com/sherlock-project/sherlock',
     termsVerified: true,
   },
   {

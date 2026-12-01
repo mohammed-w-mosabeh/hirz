@@ -866,3 +866,27 @@ export const brokerRequests = sqliteTable(
   },
   (t) => [index('broker_requests_user_idx').on(t.userId)],
 );
+
+/** Last username-exposure run per handle identity (ADR 0034). */
+export const handleChecks = sqliteTable('handle_checks', {
+  identityId: text('identity_id')
+    .primaryKey()
+    .references(() => identities.id, { onDelete: 'cascade' }),
+  checkedAt: ts('checked_at').notNull(),
+  unknown: int('unknown').notNull(),
+});
+
+/** Sites where the user's own handle has a profile (ADR 0034). Site keys only, never the handle. */
+export const handleHits = sqliteTable(
+  'handle_hits',
+  {
+    identityId: text('identity_id')
+      .notNull()
+      .references(() => identities.id, { onDelete: 'cascade' }),
+    site: text('site').notNull(),
+    status: text('status', { enum: ['found', 'dismissed', 'added'] }).notNull(),
+    firstSeen: ts('first_seen').notNull(),
+    lastSeen: ts('last_seen').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.identityId, t.site] })],
+);

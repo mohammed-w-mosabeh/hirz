@@ -69,6 +69,8 @@ export interface FindingsServiceDeps {
   platforms?: (userId: string) => Promise<PlatformFact[]>;
   /** Deletion requests past their reply deadline (ADR 0033). */
   brokerRequests?: (userId: string, now: number) => Promise<BrokerOverdueFact[]>;
+  /** Own handles found on sites missing from the inventory (ADR 0034). */
+  handles?: (userId: string) => Promise<{ identityId: string; label: string | null; count: number }[]>;
   /** Infostealer hits (ADR 0023). */
   stealerHits?: (userId: string) => Promise<
     {
@@ -122,6 +124,7 @@ export class FindingsService {
     const services = (await this.d.services?.(user.id)) ?? [];
     const platforms = (await this.d.platforms?.(user.id)) ?? [];
     const brokerOverdue = (await this.d.brokerRequests?.(user.id, now)) ?? [];
+    const handleAccounts = (await this.d.handles?.(user.id)) ?? [];
     const { accounts } = await this.d.accounts.list(user, { withPrivate: false });
     const blast = (await this.d.blast?.(user, accounts)) ?? new Map();
     const { merged } = await this.d.vault.mergedEntries(user.id);
@@ -203,6 +206,7 @@ export class FindingsService {
       services,
       platforms,
       brokerOverdue,
+      handleAccounts,
       // A status change also counts as a change (a reopened hit reopens a user-resolved finding).
       stealerHits: hits.map((h) => ({
         id: h.id,
