@@ -28,6 +28,9 @@ export const AUTO_CHECKS = [
   'recovery_codes_critical',
   'breach_monitoring',
   'carrier_lock',
+  'wifi_strong',
+  'wps_upnp_off',
+  'guest_network',
 ] as const;
 export type AutoCheck = (typeof AUTO_CHECKS)[number];
 

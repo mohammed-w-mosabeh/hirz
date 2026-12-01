@@ -110,14 +110,17 @@ items:
     effortMinutes: 15
   - key: wifi_encryption
     section: networks
+    auto: wifi_strong
     priority: essential
     effortMinutes: 10
   - key: wps_upnp_off
     section: networks
+    auto: wps_upnp_off
     priority: optional
     effortMinutes: 10
   - key: guest_network
     section: networks
+    auto: guest_network
     priority: optional
     effortMinutes: 20
   - key: vpn_public

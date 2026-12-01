@@ -126,6 +126,7 @@ describe('router facts (UPnP IGD)', () => {
 const MANUF = [
   '# comment',
   'AA:BB:CC\tSynth\tSynthetic Devices Ltd',
+  '24:0A:C4\tEspressif\tEspressif Inc.',
   '70:B3:D5:12:30:00/36\tTiny\tTiny Block Corp',
   '00:1B:C5:0A:00:00/28\tMid\tMid Block Inc',
   'not a line',
@@ -184,5 +185,112 @@ describe('OUI vendors', () => {
 
     const sched = await Promise.all(h.ctx.oui.schedules.map((s) => s(Date.now())));
     expect(sched.flat().map((j) => j.kind)).toEqual([JOB_OUI_SYNC]);
+  });
+});
+
+describe('Wi-Fi settings, agent Wi-Fi, router and IoT heuristics (2.6c)', () => {
+  it('manual settings win over the agent; the SSID is sealed; weak Wi-Fi and WPS are findings', async () => {
+    const { net, report } = await start();
+    expect((await networks())[0]!.wifi).toEqual({
+      security: 'unknown',
+      wps: 'unknown',
+      guestNetwork: 'unknown',
+      detected: null,
+      effectiveSecurity: 'unknown',
+    });
+
+    expect((await report({ wifi: { ssid: 'marker-ssid', security: 'wep' } })).statusCode).toBe(200);
+    let w = (await networks())[0]!.wifi;
+    expect(w.detected).toMatchObject({ ssid: 'marker-ssid', security: 'wep' });
+    expect(w.effectiveSecurity).toBe('wep');
+    const raw = () => JSON.stringify(h.ctx.h.sqlite!.client.prepare('SELECT * FROM networks').all());
+    expect(raw()).not.toMatch(/marker-ssid/);
+    expect(await openKinds()).toContain('net_wifi_weak');
+
+    const put = await c.req('PUT', `/api/v1/networks/${net.id}/wifi`, {
+      security: 'wpa3',
+      wps: 'yes',
+      guestNetwork: 'no',
+    });
+    expect(put.statusCode, put.body).toBe(200);
+    w = (await networks())[0]!.wifi;
+    expect(w).toMatchObject({ security: 'wpa3', wps: 'yes', effectiveSecurity: 'wpa3' });
+    let kinds = await openKinds();
+    expect(kinds).not.toContain('net_wifi_weak');
+    expect(kinds).toContain('net_wps_on');
+
+    // WPA3 everywhere auto-ticks the Wi-Fi checklist item.
+    const cl = (await c.get('/api/v1/checklist')).json() as {
+      items: { key: string; state: string; autoDone: boolean }[];
+    };
+    expect(cl.items.find((i) => i.key === 'wifi_encryption')).toMatchObject({
+      state: 'done',
+      autoDone: true,
+    });
+
+    await c.req('PUT', `/api/v1/networks/${net.id}/wifi`, {
+      security: 'wpa3',
+      wps: 'no',
+      guestNetwork: 'no',
+    });
+    kinds = await openKinds();
+    expect(kinds).not.toContain('net_wps_on');
+
+    expect(
+      (
+        await c.req('PUT', `/api/v1/networks/${net.id}/wifi`, {
+          security: 'wpa4',
+          wps: 'no',
+          guestNetwork: 'no',
+        })
+      ).statusCode,
+    ).toBe(400);
+
+    // New prefixes drop what the agent saw.
+    await c.req('PATCH', `/api/v1/networks/${net.id}`, { cidrs: ['192.168.60.0/24'] });
+    expect((await networks())[0]!.wifi.detected).toBeNull();
+  });
+
+  it('router on the default-password list: reminder until the checklist item is done; no login', async () => {
+    const { report } = await start();
+    calls.length = 0;
+    await report({
+      router: { ip: '192.168.50.1', upnp: false, manufacturer: 'NETGEAR, Inc.', mappings: [] },
+    });
+    expect(await openKinds()).toContain('net_router_default_password');
+    expect(calls).toHaveLength(0);
+    expect((await c.req('PUT', '/api/v1/checklist/router_password', { state: 'done' })).statusCode).toBe(200);
+    expect(await openKinds()).not.toContain('net_router_default_password');
+
+    await report({ router: { ip: '192.168.50.1', upnp: false, manufacturer: 'AVM GmbH', mappings: [] } });
+    await c.req('PUT', '/api/v1/checklist/router_password', { state: 'todo' });
+    expect(await openKinds()).not.toContain('net_router_default_password');
+  });
+
+  it('smart devices on a main network are a finding (count only); a guest network clears it', async () => {
+    manuf = MANUF;
+    const { net, report } = await start();
+    await report({
+      devices: [
+        { ip: '192.168.50.40', mac: '24:0a:c4:00:00:01', openPorts: [] },
+        { ip: '192.168.50.41', mac: '24:0a:c4:00:00:02', openPorts: [] },
+        { ip: '192.168.50.42', mac: 'aa:bb:cc:00:00:09', openPorts: [] },
+      ],
+    });
+    // No vendor data yet → no heuristic.
+    expect(await openKinds()).not.toContain('net_iot_main_network');
+    await h.ctx.providers.update('oui_manuf', { enabled: true }, 'test');
+    await h.ctx.oui.sync();
+    const ev = await h.ctx.findingsService.evaluate((await h.ctx.users.byId(userId))!);
+    const f = ev.rows.find((r) => r.kind === 'net_iot_main_network' && r.status === 'open')!;
+    expect(f.detailsJson).toMatchObject({ count: 2 });
+    expect(JSON.stringify(f)).not.toMatch(/24:0a|192\.168\.50\.4/);
+
+    await c.req('PUT', `/api/v1/networks/${net.id}/wifi`, {
+      security: 'unknown',
+      wps: 'unknown',
+      guestNetwork: 'yes',
+    });
+    expect(await openKinds()).not.toContain('net_iot_main_network');
   });
 });

@@ -256,6 +256,18 @@ export const networks = sqliteTable(
     baselineAt: ts('baseline_at'),
     /** Latest router facts {router, dnsServers, at} under the settings key (ADR 0024 amendment 2.6b). */
     routerEnc: bytes('router_enc'),
+    /** Agent-seen Wi-Fi {ssid, security, at} under the settings key (ADR 0024 amendment 2.6c). */
+    wifiEnc: bytes('wifi_enc'),
+    /** Manual Wi-Fi settings: wpa3|wpa2|wpa|wep|open|unknown, and yes|no|unknown. */
+    wifiSecurity: text('wifi_security', { enum: ['wpa3', 'wpa2', 'wpa', 'wep', 'open', 'unknown'] })
+      .notNull()
+      .default('unknown'),
+    wifiWps: text('wifi_wps', { enum: ['yes', 'no', 'unknown'] })
+      .notNull()
+      .default('unknown'),
+    wifiGuest: text('wifi_guest', { enum: ['yes', 'no', 'unknown'] })
+      .notNull()
+      .default('unknown'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('networks_owner_idx').on(t.ownerType, t.ownerId)],

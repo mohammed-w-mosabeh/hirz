@@ -150,6 +150,25 @@ const cidrList = z
   })
   .transform((list) => [...new Set(list.map((c) => (checkCidr(c) as ParsedCidr).cidr))]);
 
+/** Wi-Fi settings (ADR 0024 amendment 2.6c). */
+export const WIFI_SECURITY = ['wpa3', 'wpa2', 'wpa', 'wep', 'open', 'unknown'] as const;
+export type WifiSecurity = (typeof WIFI_SECURITY)[number];
+export const TRISTATE = ['yes', 'no', 'unknown'] as const;
+export type Tristate = (typeof TRISTATE)[number];
+/** What a manager says about the network; `guestNetwork` = this network is a guest/IoT network. */
+export const wifiSettingsSchema = z
+  .object({
+    security: z.enum(WIFI_SECURITY),
+    wps: z.enum(TRISTATE),
+    guestNetwork: z.enum(TRISTATE),
+  })
+  .strict();
+export type WifiSettings = z.infer<typeof wifiSettingsSchema>;
+/** Wi-Fi the agent's computer is connected to, from nmcli. */
+export const agentWifiSchema = z
+  .object({ ssid: z.string().max(64), security: z.enum(WIFI_SECURITY) })
+  .strict();
+
 export const networkCreateSchema = z
   .object({ name: z.string().trim().min(1).max(80), cidrs: cidrList })
   .strict();
@@ -201,6 +220,12 @@ export const networkSchema = z.object({
   devices: z.array(netDeviceSchema),
   /** Latest router facts from the agent, if any. */
   router: routerSchema.extend({ dnsServers: z.array(z.string()), at: z.number() }).nullable(),
+  wifi: wifiSettingsSchema.extend({
+    /** What the agent saw, if anything. */
+    detected: agentWifiSchema.extend({ at: z.number() }).nullable(),
+    /** Manual security if known, else the agent's. */
+    effectiveSecurity: z.enum(WIFI_SECURITY),
+  }),
   createdAt: z.number(),
 });
 export type Network = z.infer<typeof networkSchema>;
@@ -262,6 +287,7 @@ export const agentReportSchema = z
       .max(4096),
     router: routerSchema.optional(),
     dnsServers: z.array(ipText).max(4).optional(),
+    wifi: agentWifiSchema.optional(),
   })
   .strict();
 export type AgentReport = z.infer<typeof agentReportSchema>;

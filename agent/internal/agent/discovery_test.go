@@ -244,3 +244,20 @@ func TestScanWithMulticast(t *testing.T) {
 		t.Fatalf("%v %+v", err, res)
 	}
 }
+
+func TestNmcliWifi(t *testing.T) {
+	out := "no:Neighbour:WPA2\nyes:Home\\:5G:WPA2 WPA3\nno::\n"
+	w, ok := ParseNmcliWifi(out)
+	if !ok || w.SSID != "Home:5G" || w.Security != "wpa3" {
+		t.Fatalf("got %+v %v", w, ok)
+	}
+	if _, ok := ParseNmcliWifi("no:Other:WPA2\n"); ok {
+		t.Fatal("inactive network must not be reported")
+	}
+	cases := map[string]string{"WPA2": "wpa2", "WPA1": "wpa", "WEP": "wep", "": "open", "--": "open", "WPA2 802.1X": "wpa2", "???": "unknown"}
+	for in, want := range cases {
+		if got := ClassifySecurity(in); got != want {
+			t.Errorf("%q: got %s want %s", in, got, want)
+		}
+	}
+}

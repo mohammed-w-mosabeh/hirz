@@ -108,10 +108,16 @@ test('network: consent, the real agent enrols and verifies its signed config, a 
     .click();
   await expect(card.locator('[data-device="192.168.250.1"]')).toContainText('Trusted');
 
+  // Wi-Fi settings (2.6c): saved on change, and WEP becomes a finding.
+  await card.getByLabel('Encryption').selectOption('wep');
+  await page.reload();
+  await expect(card.getByLabel('Encryption')).toHaveValue('wep');
+
   // The new device becomes findings (the alert delivery itself is covered by the server tests).
   await page.getByRole('link', { name: 'Findings', exact: true }).click();
   await expect(page.getByText(/192\.168\.250\.5\W*: device not reviewed/)).toBeVisible();
   await expect(page.getByText(/192\.168\.250\.5\W*: risky service open/)).toBeVisible();
   await expect(page.getByText(/192\.168\.250\.1\W*: device not reviewed/)).toHaveCount(0);
+  await expect(page.getByText(/Wi-Fi is weakly protected/)).toBeVisible();
   expect(violations).toEqual([]);
 });

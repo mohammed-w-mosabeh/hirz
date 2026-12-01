@@ -40,6 +40,7 @@ type Scanner struct {
 	ListenUDP   func() (PacketConn, error)
 	Gateway     func() (netip.Addr, bool)
 	DNSServers  func() []string
+	Wifi        func(ctx context.Context) *Wifi
 	HTTP        *http.Client
 	DiscoverFor time.Duration
 }
@@ -49,6 +50,7 @@ type Result struct {
 	Devices    []Device
 	Router     *Router
 	DNSServers []string
+	Wifi       *Wifi
 }
 
 // DefaultProbePorts are tried to decide whether a host is up (and to fill the ARP cache).
@@ -70,6 +72,7 @@ func NewScanner(prefixes []netip.Prefix, ports []int) *Scanner {
 		ListenUDP:    func() (PacketConn, error) { return net.ListenPacket("udp4", ":0") },
 		Gateway:      readGateway,
 		DNSServers:   readResolvers,
+		Wifi:         readNmcliWifi,
 		DiscoverFor:  3 * time.Second,
 	}
 }
@@ -260,6 +263,9 @@ func (s *Scanner) Scan(ctx context.Context) (Result, error) {
 	res := Result{Devices: devices, Router: s.router(ctx, replies)}
 	if s.DNSServers != nil {
 		res.DNSServers = s.DNSServers()
+	}
+	if s.Wifi != nil {
+		res.Wifi = s.Wifi(ctx)
 	}
 	return res, ctx.Err()
 }

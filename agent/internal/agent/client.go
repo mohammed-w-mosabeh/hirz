@@ -41,6 +41,7 @@ type Report struct {
 	Devices    []Device `json:"devices"`
 	Router     *Router  `json:"router,omitempty"`
 	DNSServers []string `json:"dnsServers,omitempty"`
+	Wifi       *Wifi    `json:"wifi,omitempty"`
 }
 
 // Client talks to one Hirz server.

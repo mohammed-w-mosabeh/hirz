@@ -39,6 +39,10 @@ export const FINDING_KINDS = [
   'net_agent_offline',
   'net_upnp_enabled',
   'net_upnp_mapping',
+  'net_wifi_weak',
+  'net_wps_on',
+  'net_router_default_password',
+  'net_iot_main_network',
   'service_breached',
   'checklist_item',
 ] as const;

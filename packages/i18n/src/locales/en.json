@@ -943,6 +943,30 @@
         "why": "A UPnP port forward makes a service on a device inside your network reachable from anywhere on the internet.",
         "fix": "Review the forwards on the Network page. Remove any you don’t recognise on the router and restart the device that opened them, then turn UPnP off.",
         "short": "UPnP port forwards"
+      },
+      "net_wifi_weak": {
+        "title": "{name}: Wi-Fi is weakly protected",
+        "why": "An open network, or one protected by WEP or the original WPA, can be joined or listened to by anyone near your home.",
+        "fix": "In the router’s admin page choose WPA2 or WPA3 with a long password, then reconnect your devices.",
+        "short": "Weak Wi-Fi"
+      },
+      "net_wps_on": {
+        "title": "{name}: WPS is on",
+        "why": "The 8-digit WPS PIN can be guessed on many routers, which gets an attacker past your Wi-Fi password.",
+        "fix": "Turn WPS off in the router’s admin page, then update the Wi-Fi settings on the Network page.",
+        "short": "WPS on"
+      },
+      "net_router_default_password": {
+        "title": "{name}: did you change the router password?",
+        "why": "This manufacturer has sold routers with one shared admin password that is published online. Hirz didn’t try to log in; this is a reminder.",
+        "fix": "Change the router’s admin password to a long, unique one, then tick “Change your router’s admin password” on the checklist.",
+        "short": "Router password"
+      },
+      "net_iot_main_network": {
+        "title": "{name}: {count, plural, one {# smart device} other {# smart devices}} on the main network",
+        "why": "Smart-home gadgets rarely get updates. If one is compromised while on your main network, the attacker can reach your computers and phones.",
+        "fix": "Create a guest or IoT network on the router and move them there. If this network already is one, choose “Yes” in the Wi-Fi settings.",
+        "short": "Smart devices on main network"
       }
     }
   },
@@ -1639,6 +1663,28 @@
       "upnpOn": "UPnP is on: any device on the network can open ports to the internet.",
       "upnpOff": "The router didn’t answer UPnP.",
       "mappings": "{count, plural, one {# port forward} other {# port forwards}} open from the internet:"
+    },
+    "wifi": {
+      "title": "Wi-Fi",
+      "intro": "Tell Hirz how your router is set up. The agent can’t read all of this, so your answers come first.",
+      "detected": "The agent sees “{ssid}” ({security}), {when}.",
+      "securityLabel": "Encryption",
+      "wpsLabel": "WPS",
+      "guestLabel": "Guest or IoT network?",
+      "guestHelp": "Choose “Yes” if this is a separate network for guests or smart devices.",
+      "security": {
+        "wpa3": "WPA3",
+        "wpa2": "WPA2",
+        "wpa": "WPA (old)",
+        "wep": "WEP",
+        "open": "Open (no password)",
+        "unknown": "I don’t know"
+      },
+      "tristate": {
+        "yes": "Yes",
+        "no": "No",
+        "unknown": "I don’t know"
+      }
     }
   }
 }

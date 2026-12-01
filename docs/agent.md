@@ -19,6 +19,9 @@ ADR 0024 for the design.
 - If your router (the default gateway, inside the ranges) answers UPnP, the agent reads its model and
   **lists** its UPnP port forwards. It never adds, changes or removes a forward. It also reports the DNS
   servers from `/etc/resolv.conf`.
+- If `nmcli` is available (NetworkManager, usually only when running the binary directly), it reports
+  the name and security type of the Wi-Fi the computer is connected to, without rescanning. You can
+  also set Wi-Fi encryption, WPS and "guest network" by hand on the Network page; your answers win.
 - Device vendor names come from Wireshark's `manuf` file, which your server downloads weekly. This is
   off by default; an administrator turns it on under Settings → Providers. Randomised (private) MAC
   addresses have no vendor.

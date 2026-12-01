@@ -112,6 +112,7 @@ export class FindingsService {
         .map((a) => ({ methods: a.effectiveMethods, codesStored: a.recovery.codesStored })),
       monitoredEmails: identities.filter((i) => i.type === 'email' && i.monitor).length,
       phoneIds: identities.filter((i) => i.type === 'phone').map((i) => i.id),
+      ...(network ? { network: { wifi: network.wifi ?? [], routers: network.routers ?? [] } } : {}),
     });
     const facts: Facts = {
       now,

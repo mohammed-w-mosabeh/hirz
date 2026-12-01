@@ -127,6 +127,13 @@
       "when": 1796057286002,
       "tag": "0017_bouncy_famine",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796113401954,
+      "tag": "0018_slimy_the_watchers",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,7 @@ import {
   networkCreateSchema,
   networkListSchema,
   networkUpdateSchema,
+  wifiSettingsSchema,
 } from '@hirz/shared';
 import type { AppContext } from '../context.ts';
 
@@ -67,6 +68,26 @@ export function networkRoutes(app: FastifyInstance, ctx: AppContext): void {
       const u = req.auth!.user.id;
       await S.update(await S.require(u, req.params.id, true), req.body);
       await audit(u, 'network.update', req.params.id);
+      return list(u);
+    },
+  );
+
+  // Wi-Fi facts are the user's own description of their network: no re-auth (ADR 0024 amendment 2.6c).
+  r.put(
+    '/api/v1/networks/:id/wifi',
+    {
+      config: { policy: 'user' },
+      schema: {
+        tags: ['network'],
+        params: idParams,
+        body: wifiSettingsSchema,
+        response: { 200: networkListSchema },
+      },
+    },
+    async (req) => {
+      const u = req.auth!.user.id;
+      await S.setWifi(await S.require(u, req.params.id, true), req.body);
+      await audit(u, 'network.wifi', req.params.id);
       return list(u);
     },
   );

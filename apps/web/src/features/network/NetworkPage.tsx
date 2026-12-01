@@ -2,7 +2,15 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Router, ShieldAlert, Trash2, Wifi } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RISKY_PORTS, type Network, type NetworkList, type NetDevice } from '@hirz/shared';
+import {
+  RISKY_PORTS,
+  TRISTATE,
+  WIFI_SECURITY,
+  type Network,
+  type NetworkList,
+  type NetDevice,
+  type WifiSettings,
+} from '@hirz/shared';
 import { api, ApiError } from '../../lib/api.ts';
 import { useFormat } from '../../lib/format.ts';
 import { keys, useMe } from '../../lib/queries.ts';
@@ -12,6 +20,7 @@ import { Button } from '../../components/ui/button.tsx';
 import { Card, CardDescription, CardTitle } from '../../components/ui/card.tsx';
 import { Field } from '../../components/ui/field.tsx';
 import { Input } from '../../components/ui/input.tsx';
+import { Select } from '../../components/ui/select.tsx';
 import { ReauthPanel } from '../settings/ReauthPanel.tsx';
 
 /** Home network: networks, consent, agents and devices (PLAN §2.6, ADR 0024). */
@@ -241,6 +250,8 @@ function NetworkCard({
 
       {n.router && <RouterSection r={n.router} />}
 
+      <WifiSection n={n} onSave={(w) => void guarded(() => api.put(`/networks/${n.id}/wifi`, w))} />
+
       {n.devices.length > 0 && (
         <section className="space-y-2" aria-label={t('network.devices.title')}>
           <h3 className="font-medium">
@@ -376,6 +387,74 @@ function RouterSection({ r }: { r: NonNullable<Network['router']> }) {
           </ul>
         </div>
       )}
+    </section>
+  );
+}
+
+function WifiSection({ n, onSave }: { n: Network; onSave: (w: WifiSettings) => void }) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const current: WifiSettings = {
+    security: n.wifi.security,
+    wps: n.wifi.wps,
+    guestNetwork: n.wifi.guestNetwork,
+  };
+  const set = <K extends keyof WifiSettings>(k: K, v: WifiSettings[K]) => onSave({ ...current, [k]: v });
+  const d = n.wifi.detected;
+  return (
+    <section className="space-y-2 text-sm" aria-label={t('network.wifi.title')}>
+      <h3 className="font-medium">{t('network.wifi.title')}</h3>
+      <p className="text-xs text-fg-muted">{t('network.wifi.intro')}</p>
+      {d && (
+        <p className="text-xs text-fg-muted">
+          {t('network.wifi.detected', {
+            ssid: d.ssid,
+            security: t(`network.wifi.security.${d.security}`),
+            when: fmt.dateTime(d.at),
+          })}
+        </p>
+      )}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label={t('network.wifi.securityLabel')}>
+          <Select
+            value={current.security}
+            disabled={!n.canManage}
+            onChange={(e) => set('security', e.target.value as WifiSettings['security'])}
+          >
+            {WIFI_SECURITY.map((v) => (
+              <option key={v} value={v}>
+                {t(`network.wifi.security.${v}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t('network.wifi.wpsLabel')}>
+          <Select
+            value={current.wps}
+            disabled={!n.canManage}
+            onChange={(e) => set('wps', e.target.value as WifiSettings['wps'])}
+          >
+            {TRISTATE.map((v) => (
+              <option key={v} value={v}>
+                {t(`network.wifi.tristate.${v}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+        <Field label={t('network.wifi.guestLabel')} help={t('network.wifi.guestHelp')}>
+          <Select
+            value={current.guestNetwork}
+            disabled={!n.canManage}
+            onChange={(e) => set('guestNetwork', e.target.value as WifiSettings['guestNetwork'])}
+          >
+            {TRISTATE.map((v) => (
+              <option key={v} value={v}>
+                {t(`network.wifi.tristate.${v}`)}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      </div>
     </section>
   );
 }

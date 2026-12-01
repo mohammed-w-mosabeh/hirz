@@ -65,6 +65,7 @@ func (r *Runner) Once(ctx context.Context) (time.Duration, error) {
 		Devices:    res.Devices,
 		Router:     res.Router,
 		DNSServers: res.DNSServers,
+		Wifi:       res.Wifi,
 	}
 	if r.DryRun {
 		if r.Out != nil {

@@ -286,6 +286,54 @@ describe('router rules (ADR 0024 amendment 2.6b)', () => {
   });
 });
 
+describe('Wi-Fi rules (ADR 0024 amendment 2.6c)', () => {
+  const w = (o: Partial<NonNullable<NonNullable<Facts['network']>['wifi']>[number]> = {}) => ({
+    networkId: 'net_a',
+    label: 'Home',
+    security: 'wpa2' as const,
+    wps: 'no' as const,
+    guestNetwork: 'no' as const,
+    defaultPasswordRisk: false,
+    iotDevices: 0,
+    ...o,
+  });
+  const net = (wifi: ReturnType<typeof w>[], checklist?: Facts['checklist']) =>
+    facts({
+      network: { networks: 1, devices: [], agentsOffline: [], wifi },
+      ...(checklist ? { checklist } : {}),
+    });
+
+  it('weak Wi-Fi scales with the protocol; WPS, default password and IoT placement are findings', () => {
+    expect(kinds(net([w()]))).toEqual([]);
+    const sev = (s: 'open' | 'wep' | 'wpa') => deriveFindings(net([w({ security: s })]))[0]!.severity;
+    expect([sev('open'), sev('wep'), sev('wpa')]).toEqual([1, 1, 0.6]);
+    expect(kinds(net([w({ wps: 'yes', defaultPasswordRisk: true, iotDevices: 2 })]))).toEqual([
+      'net_iot_main_network:net_a',
+      'net_router_default_password:net_a',
+      'net_wps_on:net_a',
+    ]);
+    // A guest/IoT network may hold smart devices.
+    expect(kinds(net([w({ iotDevices: 2, guestNetwork: 'yes' })]))).toEqual([]);
+    expect(deriveFindings(net([w({ iotDevices: 2 })]))[0]!.details).toEqual({ label: 'Home', count: 2 });
+  });
+
+  it('the router-password checklist item clears the default-password heuristic', () => {
+    const items = (state: 'todo' | 'done' | 'na') => ({
+      answered: true,
+      items: [{ key: 'router_password', weight: 3, applicable: true, state }],
+    });
+    const has = (state: 'todo' | 'done' | 'na') =>
+      kinds(net([w({ defaultPasswordRisk: true })], items(state))).includes(
+        'net_router_default_password:net_a',
+      );
+    expect([has('todo'), has('done'), has('na')]).toEqual([true, false, false]);
+  });
+
+  it('known security adds capacity', () => {
+    expect(pillarCaps(net([w(), w({ networkId: 'net_b', security: 'unknown' })])).network).toBe((3 + 2) * 2);
+  });
+});
+
 describe('checklist rule', () => {
   const items = [
     { key: 'a', weight: 3, applicable: true, state: 'todo' as const },

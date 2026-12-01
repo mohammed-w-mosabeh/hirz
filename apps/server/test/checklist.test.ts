@@ -81,8 +81,44 @@ describe('catalog and auto-checks (pure)', () => {
       monitoredEmails: 1,
       phoneIds: ['p1'],
       carrierLocked: new Set(['p1']),
+      network: {
+        wifi: [
+          { security: 'wpa3', wps: 'no', guestNetwork: 'no' },
+          { security: 'unknown', wps: 'no', guestNetwork: 'yes' },
+        ],
+        routers: [{ upnp: false }],
+      },
     });
     expect(Object.values(some).every((v) => v === true)).toBe(true);
+    // Network checks: unknown security alone proves nothing; one weak network or UPnP on is enough to fail.
+    const net = (
+      wifi: { security: string; wps: string; guestNetwork: string }[],
+      routers = [{ upnp: false }],
+    ) =>
+      autoChecks({
+        imports: 0,
+        reuseGroups: [],
+        criticalAccounts: [],
+        monitoredEmails: 0,
+        phoneIds: [],
+        carrierLocked: new Set(),
+        network: { wifi, routers },
+      });
+    expect(net([{ security: 'unknown', wps: 'unknown', guestNetwork: 'unknown' }])).toMatchObject({
+      wifi_strong: false,
+      wps_upnp_off: false,
+      guest_network: false,
+    });
+    expect(
+      net([
+        { security: 'wpa2', wps: 'no', guestNetwork: 'no' },
+        { security: 'wep', wps: 'no', guestNetwork: 'no' },
+      ]).wifi_strong,
+    ).toBe(false);
+    expect(net([{ security: 'wpa2', wps: 'no', guestNetwork: 'no' }], [{ upnp: true }]).wps_upnp_off).toBe(
+      false,
+    );
+    expect(net([{ security: 'wpa2', wps: 'no', guestNetwork: 'no' }], []).wps_upnp_off).toBe(false);
     expect(
       autoChecks({
         imports: 1,

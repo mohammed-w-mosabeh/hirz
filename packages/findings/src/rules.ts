@@ -92,6 +92,17 @@ export interface NetworkFact {
   agentsOffline: readonly { id: string; label: string }[];
   /** Router facts per network (ADR 0024 amendment 2.6b). */
   routers?: readonly { networkId: string; label: string; upnp: boolean; openMappings: number }[];
+  /** Wi-Fi and placement facts per network (ADR 0024 amendment 2.6c). */
+  wifi?: readonly {
+    networkId: string;
+    label: string;
+    security: 'wpa3' | 'wpa2' | 'wpa' | 'wep' | 'open' | 'unknown';
+    wps: 'yes' | 'no' | 'unknown';
+    guestNetwork: 'yes' | 'no' | 'unknown';
+    /** The router's manufacturer is on Hirz's shared-default-password list. */
+    defaultPasswordRisk: boolean;
+    iotDevices: number;
+  }[];
 }
 
 export interface Facts {
@@ -349,6 +360,39 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       });
   }
 
+  // The user confirming they changed the router password clears the default-password heuristic.
+  const routerPwState = facts.checklist?.items.find((i) => i.key === 'router_password')?.state;
+  for (const w of facts.network?.wifi ?? []) {
+    const base = {
+      tier: 'high' as const,
+      subjectType: 'network' as const,
+      subjectId: w.networkId,
+      factsAt: 0,
+      details: { label: w.label },
+    };
+    if (w.security === 'open' || w.security === 'wep' || w.security === 'wpa')
+      add({
+        ...base,
+        kind: 'net_wifi_weak',
+        severity: w.security === 'wpa' ? 0.6 : KINDS.net_wifi_weak.severity,
+        details: { label: w.label, security: w.security },
+      });
+    if (w.wps === 'yes') add({ ...base, kind: 'net_wps_on', severity: KINDS.net_wps_on.severity });
+    if (w.defaultPasswordRisk && routerPwState !== 'done' && routerPwState !== 'na')
+      add({
+        ...base,
+        kind: 'net_router_default_password',
+        severity: KINDS.net_router_default_password.severity,
+      });
+    if (w.iotDevices > 0 && w.guestNetwork !== 'yes')
+      add({
+        ...base,
+        kind: 'net_iot_main_network',
+        severity: KINDS.net_iot_main_network.severity,
+        details: { label: w.label, count: w.iotDevices },
+      });
+  }
+
   // ---- Checklist ----
   if (facts.checklist?.answered) {
     for (const item of facts.checklist.items) {
@@ -392,7 +436,10 @@ export function pillarCaps(
         .reduce((s, i) => s + i.weight / 3, 0)
     : 0;
   const network = facts.network?.networks
-    ? (facts.network.networks * 3 + facts.network.devices.length + (facts.network.routers?.length ?? 0) * 2) *
+    ? (facts.network.networks * 3 +
+        facts.network.devices.length +
+        (facts.network.routers?.length ?? 0) * 2 +
+        (facts.network.wifi?.filter((w) => w.security !== 'unknown').length ?? 0) * 2) *
       TIER_MULTIPLIER.high
     : 0;
   return { passwords, twofa, critical, identity, checklist, network };

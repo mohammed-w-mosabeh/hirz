@@ -251,3 +251,27 @@ network whose `guestNetwork` isn't "yes".
 - `net_wps_on`: 0.4.
 
 The Wi-Fi settings add 2 to the network pillar capacity once security is known.
+
+**As built (2026-12-01):**
+
+- The agent runs `nmcli -t -f ACTIVE,SSID,SECURITY dev wifi list --rescan no`, so it never triggers a
+  scan. It maps the security column to the enum: WPA3/SAE/OWE → wpa3, WPA2/802.1X → wpa2, WPA1 → wpa,
+  WEP → wep, empty → open. No nmcli (the usual case in a container) means no `wifi` in the report.
+- The agent's Wi-Fi is sealed in `networks.wifi_enc` (AAD per network). Like the router facts, it is
+  cleared when the prefixes change.
+- The manual settings are plain columns (`wifi_security`, `wifi_wps`, `wifi_guest`). They are set with
+  `PUT /api/v1/networks/:id/wifi` by a manager. That route needs **no re-auth**: it only describes the
+  user's own router, and changes no scan targets.
+- `guestNetwork = yes` means **this registered network is a guest/IoT network**, so smart devices on it
+  are expected.
+- The default-password list is matched **by manufacturer only** (a substring of the UPnP
+  `manufacturer`). Newer models of several listed brands ship unique passwords, so the finding is
+  worded as a reminder ("did you change it?"). It clears when `router_password` is done or N/A.
+- IoT matching needs vendor names, so it only works when the `oui_manuf` provider is on. Details hold
+  the count only.
+- Checklist auto-ticks (ADR 0015) from the same facts:
+  - `wifi_encryption` ← `wifi_strong`: every network with known security uses WPA2/WPA3, and at least
+    one is known.
+  - `wps_upnp_off`: WPS is known to be off everywhere, and every router seen has UPnP off (at least one
+    of each).
+  - `guest_network`: some network is marked as a guest/IoT network.

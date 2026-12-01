@@ -21,7 +21,10 @@ import {
   type NetDevice,
   type Network,
   type RouterFacts,
+  type WifiSecurity,
+  type WifiSettings,
 } from '@hirz/shared';
+import type { NetLists } from './lists.ts';
 import { isPrivateMac } from './oui.ts';
 import type { HouseholdsRepo } from '../repos/households.ts';
 import type { JobHandler, Schedule } from '../jobs/worker.ts';
@@ -50,6 +53,8 @@ export interface NetworkServiceDeps {
   bidxKey: Uint8Array;
   /** MAC → vendor (OUI); absent when vendor data is off. */
   vendor?: (mac: string | null) => Promise<string | null>;
+  /** Router default-password and IoT vendor lists (2.6c); absent → those findings are off. */
+  lists?: NetLists;
   /** Notify every user who can see the network (names nothing but the network). */
   notify?: (userIds: string[], event: 'new_device' | 'agent_offline', key: string) => Promise<void>;
 }
@@ -60,10 +65,20 @@ export interface NetworkFacts {
   devices: { id: string; label: string; trusted: boolean | null; riskyPorts: number[] }[];
   agentsOffline: { id: string; label: string }[];
   routers: { networkId: string; label: string; upnp: boolean; openMappings: number }[];
+  wifi: {
+    networkId: string;
+    label: string;
+    security: WifiSecurity;
+    wps: WifiSettings['wps'];
+    guestNetwork: WifiSettings['guestNetwork'];
+    defaultPasswordRisk: boolean;
+    iotDevices: number;
+  }[];
 }
 
 type StoredRouter = RouterFacts & { dnsServers: string[]; at: number };
-const routerAad = (id: string) => ({ table: 'networks', column: 'router_enc', rowId: id });
+type StoredWifi = { ssid: string; security: WifiSecurity; at: number };
+const netAad = (id: string, column: 'router_enc' | 'wifi_enc') => ({ table: 'networks', column, rowId: id });
 
 const token = (prefix: string) => `${prefix}${toBase64Url(randomBytes(32))}`;
 export const riskyPorts = (ports: readonly number[]) => ports.filter((p) => p in RISKY_PORTS);
@@ -125,15 +140,33 @@ export class NetworkService {
     return new TextDecoder().decode(await decrypt(this.d.settingsKey, blob, deviceAad(id, column)));
   }
 
-  private async routerOf(n: NetworkRow): Promise<StoredRouter | null> {
-    if (!n.routerEnc) return null;
+  private async unseal<T>(n: NetworkRow, column: 'router_enc' | 'wifi_enc'): Promise<T | null> {
+    const blob = column === 'router_enc' ? n.routerEnc : n.wifiEnc;
+    if (!blob) return null;
     try {
       return JSON.parse(
-        new TextDecoder().decode(await decrypt(this.d.settingsKey, n.routerEnc, routerAad(n.id))),
-      ) as StoredRouter;
+        new TextDecoder().decode(await decrypt(this.d.settingsKey, blob, netAad(n.id, column))),
+      ) as T;
     } catch {
       return null;
     }
+  }
+  private async seal(n: NetworkRow, column: 'router_enc' | 'wifi_enc', value: unknown): Promise<Buffer> {
+    return Buffer.from(await encrypt(this.d.settingsKey, JSON.stringify(value), netAad(n.id, column)));
+  }
+  private routerOf = (n: NetworkRow) => this.unseal<StoredRouter>(n, 'router_enc');
+  private wifiOf = (n: NetworkRow) => this.unseal<StoredWifi>(n, 'wifi_enc');
+
+  /** Vendor on read: the stored one, else OUI; never for a randomised MAC. */
+  private async vendorOf(d: NetDeviceRow, mac: string | null) {
+    const privateMac = mac !== null && isPrivateMac(mac);
+    const vendor = privateMac ? null : (d.vendor ?? (await this.d.vendor?.(mac)) ?? null);
+    return { vendor, privateMac };
+  }
+
+  /** Manual security wins; the agent's value fills in only when the manual one is unknown. */
+  private effectiveSecurity(n: NetworkRow, detected: StoredWifi | null): WifiSecurity {
+    return n.wifiSecurity !== 'unknown' ? n.wifiSecurity : (detected?.security ?? 'unknown');
   }
 
   private agentApi(a: AgentRow, now: number): Agent {
@@ -169,14 +202,12 @@ export class NetworkService {
             .filter((d) => d.networkId === n.id)
             .map(async (d): Promise<NetDevice> => {
               const mac = await this.open(d.macEnc, d.id, 'mac_enc');
-              const privateMac = mac !== null && isPrivateMac(mac);
               return {
                 id: d.id,
                 ip: d.ip,
                 mac,
                 hostname: await this.open(d.hostnameEnc, d.id, 'hostname_enc'),
-                vendor: privateMac ? null : (d.vendor ?? (await this.d.vendor?.(mac)) ?? null),
-                privateMac,
+                ...(await this.vendorOf(d, mac)),
                 openPorts: d.openPorts,
                 riskyPorts: riskyPorts(d.openPorts),
                 trusted: d.trusted,
@@ -186,12 +217,32 @@ export class NetworkService {
             }),
         ),
         router: await this.routerOf(n),
+        wifi: await this.wifiApi(n),
         createdAt: n.createdAt,
       })),
     );
   }
 
+  private async wifiApi(n: NetworkRow): Promise<Network['wifi']> {
+    const detected = await this.wifiOf(n);
+    return {
+      security: n.wifiSecurity,
+      wps: n.wifiWps,
+      guestNetwork: n.wifiGuest,
+      detected,
+      effectiveSecurity: this.effectiveSecurity(n, detected),
+    };
+  }
+
   // ---- Management ----
+
+  async setWifi(n: NetworkRow, w: WifiSettings): Promise<void> {
+    await this.d.repo.updateNetwork(n.id, {
+      wifiSecurity: w.security,
+      wifiWps: w.wps,
+      wifiGuest: w.guestNetwork,
+    });
+  }
 
   async create(
     userId: string,
@@ -211,6 +262,10 @@ export class NetworkService {
       consentBy: null,
       baselineAt: null,
       routerEnc: null,
+      wifiEnc: null,
+      wifiSecurity: 'unknown',
+      wifiWps: 'unknown',
+      wifiGuest: 'unknown',
       createdAt: now,
     };
     await this.d.repo.insertNetwork(row);
@@ -223,7 +278,9 @@ export class NetworkService {
       ...(body.name !== undefined ? { name: body.name } : {}),
       // New targets need new consent (ADR 0024).
       // Router facts were filtered against the old prefixes, so they go too.
-      ...(cidrsChanged ? { cidrs: body.cidrs, consentAt: null, consentBy: null, routerEnc: null } : {}),
+      ...(cidrsChanged
+        ? { cidrs: body.cidrs, consentAt: null, consentBy: null, routerEnc: null, wifiEnc: null }
+        : {}),
     });
   }
 
@@ -367,9 +424,12 @@ export class NetworkService {
         dnsServers: r.dnsServers ?? [],
         at: now,
       };
-      await this.d.repo.updateNetwork(n.id, {
-        routerEnc: Buffer.from(await encrypt(this.d.settingsKey, JSON.stringify(stored), routerAad(n.id))),
-      });
+      await this.d.repo.updateNetwork(n.id, { routerEnc: await this.seal(n, 'router_enc', stored) });
+    }
+    // Wi-Fi the agent's computer is on (2.6c): the SSID can be personal, so it is sealed too.
+    if (r.wifi) {
+      const w: StoredWifi = { ...r.wifi, at: now };
+      await this.d.repo.updateNetwork(n.id, { wifiEnc: await this.seal(n, 'wifi_enc', w) });
     }
     const baseline = n.baselineAt === null;
     if (baseline) await this.d.repo.updateNetwork(n.id, { baselineAt: now });
@@ -395,7 +455,9 @@ export class NetworkService {
     const nets = (await this.visible(userId)).filter((n) => n.consentAt && n.baselineAt);
     const ids = nets.map((n) => n.id);
     const [devices, agents] = await Promise.all([this.d.repo.devices(ids), this.d.repo.agentsFor(ids)]);
-    const routers = [];
+    const routers: NetworkFacts['routers'] = [];
+    const wifi: NetworkFacts['wifi'] = [];
+    const lists = this.d.lists;
     for (const n of nets) {
       const r = await this.routerOf(n);
       if (r)
@@ -405,9 +467,25 @@ export class NetworkService {
           upnp: r.upnp,
           openMappings: r.mappings.filter((m) => m.enabled).length,
         });
+      let iotDevices = 0;
+      if (lists)
+        for (const d of devices.filter((x) => x.networkId === n.id)) {
+          const { vendor } = await this.vendorOf(d, await this.open(d.macEnc, d.id, 'mac_enc'));
+          if (lists.isIot(vendor)) iotDevices++;
+        }
+      wifi.push({
+        networkId: n.id,
+        label: n.name,
+        security: this.effectiveSecurity(n, await this.wifiOf(n)),
+        wps: n.wifiWps,
+        guestNetwork: n.wifiGuest,
+        defaultPasswordRisk: !!lists?.defaultPasswordRisk(r?.manufacturer),
+        iotDevices,
+      });
     }
     return {
       routers,
+      wifi,
       networks: nets.length,
       devices: devices.map((d) => ({
         id: d.id,

@@ -44,6 +44,7 @@ import { DomainSearchService } from './breaches/domains.ts';
 import { HibpDomainsRepo } from './repos/hibp-domains.ts';
 import { NetworkRepo } from './repos/network.ts';
 import { NetworkService } from './network/service.ts';
+import { loadNetLists } from './network/lists.ts';
 import { OuiService } from './network/oui.ts';
 import { DrillService } from './drills/service.ts';
 import { BreachesRepo } from './repos/breaches.ts';
@@ -386,6 +387,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       settingsKey: keys.settings,
       bidxKey: keys.bidx,
       vendor: (mac) => ctx.oui.vendor(mac),
+      lists: loadNetLists(),
       notify: async (userIds, event, key) => {
         for (const id of userIds) await ctx.notify.notify(id, event, {}, key);
       },

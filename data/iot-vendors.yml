@@ -1,0 +1,27 @@
+# Vendor-name fragments of companies whose network devices are mostly smart-home / IoT gadgets
+# (ADR 0024 amendment 2.6c). Hirz's own list.
+#
+# Matched case-insensitively against a device's vendor name (from the OUI data, which is off by
+# default). Brands that also make phones, laptops or routers are left out on purpose to avoid
+# flagging ordinary computers. The finding reports a count only, never which devices.
+vendors:
+  - espressif
+  - tuya
+  - shelly
+  - allterco
+  - itead
+  - signify
+  - philips lighting
+  - lifx
+  - wyze
+  - ring llc
+  - arlo
+  - nest labs
+  - ecobee
+  - irobot
+  - roku
+  - sonos
+  - hikvision
+  - dahua
+  - reolink
+  - yeelink
