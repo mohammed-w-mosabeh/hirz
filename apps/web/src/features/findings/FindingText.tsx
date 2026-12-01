@@ -15,6 +15,14 @@ export function useSubjectName() {
     }\u2069`;
 }
 
+/** Finding details as translation variables (names are isolated so Latin text can't reorder Arabic). */
+const detailVars = (f: Finding) =>
+  Object.fromEntries(
+    Object.entries(f.details)
+      .filter(([, v]) => typeof v === 'string' || typeof v === 'number')
+      .map(([k, v]) => [k, typeof v === 'string' ? `\u2068${v}\u2069` : v]),
+  );
+
 /** "What happened" headline. */
 export function FindingTitle({ f }: { f: Finding }) {
   const { t } = useTranslation();
@@ -22,20 +30,21 @@ export function FindingTitle({ f }: { f: Finding }) {
   const raw = f.details.count ?? f.details.members; // members: pw_household_reused (ADR 0019)
   const count = typeof raw === 'number' ? raw : 0;
   const breach = typeof f.details.breach === 'string' ? `\u2068${f.details.breach}\u2069` : '';
-  return <>{t(`findings.kind.${f.kind}.title`, { name, count, breach })}</>;
+  return <>{t(`findings.kind.${f.kind}.title`, { ...detailVars(f), name, count, breach })}</>;
 }
 
 /** Why it matters + how to fix, with the site's own guide when the datasets know one. */
 export function FindingBody({ f }: { f: Finding }) {
   const { t } = useTranslation();
+  const name = useSubjectName()(f);
   return (
     <div className="space-y-1 text-sm">
-      <p className="text-fg-muted">{t(`findings.kind.${f.kind}.why`)}</p>
+      <p className="text-fg-muted">{t(`findings.kind.${f.kind}.why`, { ...detailVars(f), name })}</p>
       <p>
         <span className="font-medium">{t('findings.howToFix')} </span>
         {f.kind === 'checklist_item'
           ? t(`checklist.items.${f.subject.id}.details`)
-          : t(`findings.kind.${f.kind}.fix`)}
+          : t(`findings.kind.${f.kind}.fix`, { ...detailVars(f), name })}
       </p>
       {f.fixUrl && (
         <a className="underline" href={f.fixUrl} target="_blank" rel="noreferrer noopener">
