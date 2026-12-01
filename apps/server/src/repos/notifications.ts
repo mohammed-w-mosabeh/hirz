@@ -27,6 +27,11 @@ export class NotificationsRepo {
       .orderBy(asc(t.createdAt));
   }
 
+  /** Every channel (the digest schedule filters them). */
+  async all(): Promise<ChannelRow[]> {
+    return this.h.db.select().from(this.h.t.notificationChannels);
+  }
+
   async byId(id: string): Promise<ChannelRow | undefined> {
     const [row] = await this.h.db.select().from(this.t).where(eq(this.t.id, id)).limit(1);
     return row;

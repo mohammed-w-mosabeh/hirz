@@ -672,7 +672,9 @@ export const notificationChannels = sqliteTable(
     configEnc: bytes('config_enc').notNull(),
     minSeverity: text('min_severity', { enum: ['info', 'warning', 'critical'] }).notNull(),
     detail: text('detail', { enum: ['minimal', 'full'] }).notNull(),
-    quietHours: json<Record<string, unknown>>('quiet_hours'),
+    quietHours: json<{ start: string; end: string; allowCritical: boolean }>('quiet_hours'),
+    /** Route groups (ADR 0016 amendment); null = the defaults (every alert group, no digest). */
+    routes: json<string[]>('routes'),
     enabled: bool('enabled').notNull(),
     lastSentAt: ts('last_sent_at'),
     lastError: text('last_error'),

@@ -3,7 +3,15 @@ import { Link } from '@tanstack/react-router';
 import { Bell, Send, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { SEVERITIES, type Channel, type ChannelList, type ChannelType, type Severity } from '@hirz/shared';
+import {
+  ROUTE_GROUPS,
+  SEVERITIES,
+  type Channel,
+  type ChannelList,
+  type ChannelType,
+  type RouteGroup,
+  type Severity,
+} from '@hirz/shared';
 import { api } from '../../lib/api.ts';
 import { useFormat } from '../../lib/format.ts';
 import { ErrorMessage } from '../../components/ErrorMessage.tsx';
@@ -124,6 +132,7 @@ function ChannelRow({ c, onChange }: { c: Channel; onChange: () => Promise<unkno
           <Trash2 aria-hidden className="size-4" />
         </Button>
       </div>
+      <ChannelRouting c={c} run={run} />
       {result && (
         <Alert tone={result.ok ? 'ok' : 'danger'}>
           {result.ok
@@ -252,5 +261,76 @@ function AddChannel({ available, onAdded }: { available: ChannelType[]; onAdded:
         <Button type="submit">{t('notifications.addSubmit')}</Button>
       </form>
     </Card>
+  );
+}
+
+/** Routing and quiet hours for one channel (ADR 0016 amendment). */
+function ChannelRouting({ c, run }: { c: Channel; run: (fn: () => Promise<unknown>) => Promise<void> }) {
+  const { t } = useTranslation();
+  const [start, setStart] = useState(c.quietHours?.start ?? '22:00');
+  const [end, setEnd] = useState(c.quietHours?.end ?? '07:00');
+  const [critical, setCritical] = useState(c.quietHours?.allowCritical ?? true);
+  const patch = (body: object) => void run(() => api.patch(`/notifications/channels/${c.id}`, body));
+  const toggleRoute = (g: RouteGroup) =>
+    patch({ routes: c.routes.includes(g) ? c.routes.filter((r) => r !== g) : [...c.routes, g] });
+  return (
+    <details className="ms-7 text-sm" data-routing={c.id}>
+      <summary className="cursor-pointer text-fg-muted">
+        {t('notifications.routing.summary', { count: c.routes.length })}
+        {c.quietHours &&
+          ` · ${t('notifications.quiet.short', { start: c.quietHours.start, end: c.quietHours.end })}`}
+      </summary>
+      <div className="mt-2 space-y-3">
+        <fieldset className="space-y-1">
+          <legend className="font-medium">{t('notifications.routing.title')}</legend>
+          {ROUTE_GROUPS.map((g) => (
+            <label key={g} className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                className="size-4 accent-brand-700"
+                checked={c.routes.includes(g)}
+                onChange={() => toggleRoute(g)}
+              />
+              {t(`notifications.routing.group.${g}`)}
+            </label>
+          ))}
+        </fieldset>
+        <fieldset className="space-y-2">
+          <legend className="font-medium">{t('notifications.quiet.title')}</legend>
+          <p className="text-xs text-fg-muted">{t('notifications.quiet.help')}</p>
+          <div className="flex flex-wrap items-end gap-3">
+            <Field label={t('notifications.quiet.start')}>
+              <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} className="w-32" />
+            </Field>
+            <Field label={t('notifications.quiet.end')}>
+              <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className="w-32" />
+            </Field>
+            <label className="flex items-center gap-2 pb-2">
+              <input
+                type="checkbox"
+                className="size-4 accent-brand-700"
+                checked={critical}
+                onChange={(e) => setCritical(e.target.checked)}
+              />
+              {t('notifications.quiet.allowCritical')}
+            </label>
+          </div>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => patch({ quietHours: { start, end, allowCritical: critical } })}
+            >
+              {t('notifications.quiet.save')}
+            </Button>
+            {c.quietHours && (
+              <Button size="sm" variant="ghost" onClick={() => patch({ quietHours: null })}>
+                {t('notifications.quiet.off')}
+              </Button>
+            )}
+          </div>
+        </fieldset>
+      </div>
+    </details>
   );
 }

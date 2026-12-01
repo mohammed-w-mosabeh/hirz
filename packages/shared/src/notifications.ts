@@ -18,9 +18,47 @@ export const NOTIFY_EVENTS = [
   'domain_expiry',
   'cert_expiry',
   'lookalike_found',
+  'digest',
   'test',
 ] as const;
 export type NotifyEvent = (typeof NOTIFY_EVENTS)[number];
+
+/** Per-channel routing (ADR 0016 amendment): which groups of events a channel receives. */
+export const ROUTE_GROUPS = ['breaches', 'network', 'domains', 'digest'] as const;
+export type RouteGroup = (typeof ROUTE_GROUPS)[number];
+/** `null` = always delivered (tests). */
+export const EVENT_GROUP: Record<NotifyEvent, RouteGroup | null> = {
+  service_breached: 'breaches',
+  identity_breach: 'breaches',
+  infostealer_hit: 'breaches',
+  domain_breach: 'breaches',
+  new_device: 'network',
+  agent_offline: 'network',
+  domain_expiry: 'domains',
+  cert_expiry: 'domains',
+  lookalike_found: 'domains',
+  digest: 'digest',
+  test: null,
+};
+/** Routing of channels that never chose: every alert group, no digest (it's opt-in). */
+export const DEFAULT_ROUTES: readonly RouteGroup[] = ['breaches', 'network', 'domains'];
+
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'HH:MM');
+/** Quiet hours in the user's time zone; the window may cross midnight. */
+export const quietHoursSchema = z
+  .object({
+    start: hhmm,
+    end: hhmm,
+    /** Critical alerts still go out during quiet hours. */
+    allowCritical: z.boolean(),
+  })
+  .strict()
+  .refine((q) => q.start !== q.end, 'empty window');
+export type QuietHours = z.infer<typeof quietHoursSchema>;
+const routesSchema = z
+  .array(z.enum(ROUTE_GROUPS))
+  .max(ROUTE_GROUPS.length)
+  .transform((r) => [...new Set(r)]);
 
 const httpUrl = z
   .string()
@@ -63,6 +101,8 @@ export const channelCreateSchema = z
     minSeverity: z.enum(SEVERITIES).default('warning'),
     detail: z.enum(DETAIL_LEVELS).default('minimal'),
     config: channelConfigSchema,
+    quietHours: quietHoursSchema.nullable().optional(),
+    routes: routesSchema.optional(),
   })
   .strict();
 
@@ -72,6 +112,8 @@ export const channelUpdateSchema = z
     minSeverity: z.enum(SEVERITIES).optional(),
     detail: z.enum(DETAIL_LEVELS).optional(),
     enabled: z.boolean().optional(),
+    quietHours: quietHoursSchema.nullable().optional(),
+    routes: routesSchema.optional(),
   })
   .strict();
 
@@ -85,6 +127,8 @@ export const channelSchema = z.object({
   /** Non-secret settings shown to the owner. */
   target: z.string(),
   hasSecret: z.boolean(),
+  quietHours: quietHoursSchema.nullable(),
+  routes: z.array(z.enum(ROUTE_GROUPS)),
   lastSentAt: z.number().nullable(),
   lastError: z.string().nullable(),
   createdAt: z.number(),

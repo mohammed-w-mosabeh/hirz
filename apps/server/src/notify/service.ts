@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import nodemailer from 'nodemailer';
 import {
   channelConfigSchema,
+  DEFAULT_ROUTES,
+  EVENT_GROUP,
+  type RouteGroup,
   type ChannelConfig,
   type ChannelType,
   type HirzConfig,
@@ -24,6 +27,7 @@ import {
   composeMessage,
   EVENT_SEVERITY,
   meetsSeverity,
+  quietDelayMs,
   type EventData,
   type Message,
 } from './messages.ts';
@@ -56,7 +60,10 @@ export function smtpMailer(smtp: NonNullable<HirzConfig['smtp']>): Mailer {
 
 type User = Pick<UserRow, 'id' | 'dekWrapped' | 'locale'>;
 export type NotifyRefs =
-  { findingId: string } | { identityId: string; linkIds: string[] } | Record<string, never>;
+  | { findingId: string }
+  | { identityId: string; linkIds: string[] }
+  | { digest: { score: number | null; delta: number | null; open: number; fresh: number } }
+  | Record<string, never>;
 
 export interface NotifyDeps {
   repo: NotificationsRepo;
@@ -103,13 +110,29 @@ export class NotifyService {
   /** Queue `event` on every enabled channel of the user that wants its severity. */
   async notify(userId: string, event: NotifyEvent, refs: NotifyRefs, eventKey: string): Promise<number> {
     const key = createHash('sha256').update(eventKey).digest('hex').slice(0, 24);
+    const severity = EVENT_SEVERITY[event];
+    const group = EVENT_GROUP[event];
     let queued = 0;
+    let timeZone: string | undefined;
+    const now = Date.now();
     for (const ch of await this.d.repo.forUser(userId)) {
-      if (!ch.enabled || !meetsSeverity(EVENT_SEVERITY[event], ch.minSeverity)) continue;
+      if (!ch.enabled) continue;
+      // Routing (ADR 0016 amendment): the digest is opted into per channel, so it skips the severity bar.
+      const routes = (ch.routes as RouteGroup[] | null) ?? DEFAULT_ROUTES;
+      if (group && !routes.includes(group)) continue;
+      if (event !== 'digest' && !meetsSeverity(severity, ch.minSeverity)) continue;
+      // Quiet hours hold the message until the window ends; critical alerts may break through.
+      let runAt: number | undefined;
+      const q = ch.quietHours;
+      if (q && !(severity === 'critical' && q.allowCritical)) {
+        timeZone ??= (await this.d.users.byId(userId))?.timezone ?? 'UTC';
+        const delay = quietDelayMs(q, timeZone, now);
+        if (delay > 0) runAt = now + delay;
+      }
       const job = await this.d.queue.enqueue(
         JOB_NOTIFY,
         { channelId: ch.id, event, refs },
-        { dedupeKey: `${JOB_NOTIFY}:${ch.id}:${event}:${key}`, maxAttempts: 6 },
+        { dedupeKey: `${JOB_NOTIFY}:${ch.id}:${event}:${key}`, maxAttempts: 6, ...(runAt ? { runAt } : {}) },
       );
       if (job) queued++;
     }
@@ -125,6 +148,8 @@ export class NotifyService {
       const breach = typeof f.detailsJson.breach === 'string' ? f.detailsJson.breach : undefined;
       return { site: acc?.domain, breaches: breach ? [breach] : [] };
     }
+    // The digest carries counts only (ADR 0016 amendment).
+    if (event === 'digest') return 'digest' in refs ? { digest: refs.digest } : null;
     // Never names sites, devices or the address, whatever the channel's detail level (ADR 0023).
     if (
       event === 'infostealer_hit' ||

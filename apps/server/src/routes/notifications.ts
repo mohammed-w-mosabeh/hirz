@@ -9,6 +9,7 @@ import {
   channelUpdateSchema,
   HirzError,
   testResultSchema,
+  DEFAULT_ROUTES,
   type Channel,
 } from '@hirz/shared';
 import type { AppContext } from '../context.ts';
@@ -38,6 +39,8 @@ export function notificationRoutes(app: FastifyInstance, ctx: AppContext): void 
         config.type === 'telegram' ||
         ('token' in config && !!config.token) ||
         ('secret' in config && !!config.secret),
+      quietHours: row.quietHours ?? null,
+      routes: (row.routes as Channel['routes'] | null) ?? [...DEFAULT_ROUTES],
       lastSentAt: row.lastSentAt,
       lastError: row.lastError,
       createdAt: row.createdAt,
@@ -81,7 +84,8 @@ export function notificationRoutes(app: FastifyInstance, ctx: AppContext): void 
         configEnc: await N.seal(auth.user, id, b.config),
         minSeverity: b.minSeverity,
         detail: b.detail,
-        quietHours: null,
+        quietHours: b.quietHours ?? null,
+        routes: b.routes ?? null,
         enabled: true,
         lastSentAt: null,
         lastError: null,

@@ -66,3 +66,34 @@ and disclosed. PLAN §18.4: tokens are never logged or stored in plaintext.
 - Apprise URLs for every channel: P2 (PLAN §2.11).
 - Sending email over HTTP APIs (Mailgun and similar): ties users to a vendor. SMTP works with any of
   them.
+
+## Amendment (Phase 2, 2026-12-01): routing, quiet hours, weekly digest
+
+**Routing.** Each channel has `routes`, a set of groups:
+
+- `breaches`: service breached, identity breach, infostealer hit, domain breach;
+- `network`: new device, agent offline;
+- `domains`: domain or certificate expiry, lookalike;
+- `digest`.
+
+A channel created before this change has `null`, which means every alert group but no digest. A test
+message always goes out. The severity threshold (`min_severity`) still applies to alerts.
+
+**Quiet hours.** `quiet_hours = { start, end, allowCritical }` (HH:MM, in the user's `timezone`; the
+window may cross midnight; start ≠ end).
+
+- When a message is queued inside the window, its notify job gets `run_at` = the end of the window,
+  so it is delayed, never dropped.
+- Critical events skip the wait when `allowCritical` is set.
+- The check happens at enqueue time. Changing the quiet hours doesn't move messages already queued.
+
+**Weekly digest** (event `digest`, info):
+
+- **Opt-in per channel** via the `digest` route. It ignores the channel's severity threshold, because
+  choosing the route is the opt-in.
+- **Schedule:** the planner looks every minute for users with a digest channel whose local time is
+  Monday 09:00 or later. One job per user and week, keyed on that Monday's local date.
+- **Content:** numbers only, at every detail level: score, change since the snapshot 7 days earlier,
+  open findings, and findings first seen in the last 7 days. Job payloads and refs carry those
+  numbers, never names.
+- Quiet hours apply to the digest like any other message.

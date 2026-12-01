@@ -1447,6 +1447,11 @@
       "title": "Hirz: a lookalike of a watched domain was registered",
       "titleFull": "Hirz: a lookalike of a watched domain was registered",
       "body": "Open Hirz (Domains) to see it and decide what to do."
+    },
+    "digest": {
+      "title": "Hirz weekly: score {score} ({delta})",
+      "titleFull": "Hirz weekly: score {score} ({delta})",
+      "body": "{open} open findings, {fresh} new this week. Open Hirz for this week’s tasks."
     }
   },
   "notifications": {
@@ -1498,7 +1503,27 @@
     "testFailed": "The test failed ({code}). Check the settings and try again.",
     "lastSent": "last sent {when}",
     "lastError": "Last error: {code}",
-    "remove": "Remove {name}"
+    "remove": "Remove {name}",
+    "routing": {
+      "summary": "{count, plural, one {# kind of alert} other {# kinds of alerts}}",
+      "title": "Send to this channel",
+      "group": {
+        "breaches": "Breaches and infostealer hits",
+        "network": "Home network (new devices, agent offline)",
+        "domains": "Domains (expiry, certificates, lookalikes)",
+        "digest": "Weekly digest (Monday morning, numbers only)"
+      }
+    },
+    "quiet": {
+      "title": "Quiet hours",
+      "help": "In your time zone. Alerts during quiet hours wait until they end.",
+      "start": "From",
+      "end": "Until",
+      "allowCritical": "Critical alerts still come through",
+      "save": "Save quiet hours",
+      "off": "Turn off",
+      "short": "quiet {start}–{end}"
+    }
   },
   "data": {
     "title": "Your data",

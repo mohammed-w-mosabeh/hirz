@@ -51,6 +51,7 @@ import type { TlsProbe } from './egress/tls-probe.ts';
 import { NetworkService } from './network/service.ts';
 import { loadNetLists } from './network/lists.ts';
 import { OuiService } from './network/oui.ts';
+import { DigestService } from './notify/digest.ts';
 import { DrillService } from './drills/service.ts';
 import { BreachesRepo } from './repos/breaches.ts';
 import { FindingsRepo } from './repos/findings.ts';
@@ -100,6 +101,7 @@ export interface AppContext {
   checklist: ChecklistRepo;
   notifications: NotificationsRepo;
   notify: NotifyService;
+  digest: DigestService;
   backups: BackupService;
   checklistCatalog: readonly CatalogItem[];
   findingsService: FindingsService;
@@ -230,6 +232,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       checklist: new ChecklistRepo(h),
       notifications: new NotificationsRepo(h),
       notify: undefined as unknown as NotifyService,
+      digest: undefined as unknown as DigestService,
       backups: new BackupService(h, config, keys.kek, { scryptLogN: opts.scryptLogN }),
       checklistCatalog: loadChecklist(),
       findingsService: undefined as unknown as FindingsService,
@@ -341,6 +344,13 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       mailer: opts.mailer ?? (config.smtp ? smtpMailer(config.smtp) : undefined),
       encryptFor: (u, v, a) => ctx.encryptFor(u, v, a),
       decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
+    });
+    ctx.digest = new DigestService({
+      channels: ctx.notifications,
+      users,
+      findings: ctx.findingsService,
+      findingsRepo: ctx.findings,
+      notify: (u, e, r, k) => ctx.notify.notify(u, e, r, k),
     });
     ctx.breachService = new BreachService({
       identities,
@@ -468,10 +478,12 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.drillService.handlers,
         ...ctx.householdService.handlers,
         ...ctx.notify.handlers,
+        ...ctx.digest.handlers,
         ...ctx.backups.handlers,
         ...(config.demoMode ? { 'demo-reset': async () => void (await seedDemo(ctx)) } : {}),
       },
       schedules: [
+        ...ctx.digest.schedules,
         ...ctx.breachService.schedules,
         ...ctx.infostealer.schedules,
         ...ctx.domainSearch.schedules,

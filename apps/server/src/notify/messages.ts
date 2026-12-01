@@ -8,6 +8,8 @@ export interface EventData {
   site?: string;
   /** Public breach names (full detail only). */
   breaches?: string[];
+  /** Weekly digest numbers (any detail level). */
+  digest?: { score: number | null; delta: number | null; open: number; fresh: number };
 }
 
 export interface Message {
@@ -28,6 +30,7 @@ export const EVENT_SEVERITY: Record<NotifyEvent, Severity> = {
   domain_expiry: 'critical',
   cert_expiry: 'warning',
   lookalike_found: 'warning',
+  digest: 'info',
   test: 'info',
 };
 export const EVENT_PATH: Record<NotifyEvent, string> = {
@@ -40,9 +43,47 @@ export const EVENT_PATH: Record<NotifyEvent, string> = {
   domain_expiry: '/domains',
   cert_expiry: '/domains',
   lookalike_found: '/domains',
+  digest: '/',
   test: '/settings/notifications',
 };
 const RANK: Record<Severity, number> = { info: 0, warning: 1, critical: 2 };
+
+/** Seconds since local midnight in `timeZone` (falls back to UTC for an unknown zone). */
+export function localSeconds(now: number, timeZone: string): number {
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(now);
+  } catch {
+    return Math.floor((now % 86_400_000) / 1000);
+  }
+  const n = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+  return n('hour') * 3600 + n('minute') * 60 + n('second');
+}
+
+/**
+ * How long to hold a message for quiet hours (ADR 0016 amendment): 0 outside the window, else the time
+ * until it ends. The window may cross midnight ("22:00"–"07:00").
+ */
+export function quietDelayMs(
+  q: { start: string; end: string } | null,
+  timeZone: string,
+  now: number,
+): number {
+  if (!q) return 0;
+  const secs = (hm: string) => Number(hm.slice(0, 2)) * 3600 + Number(hm.slice(3, 5)) * 60;
+  const s = secs(q.start);
+  const e = secs(q.end);
+  const cur = localSeconds(now, timeZone);
+  const inside = s < e ? cur >= s && cur < e : cur >= s || cur < e;
+  if (!inside) return 0;
+  return ((((e - cur) % 86_400) + 86_400) % 86_400) * 1000;
+}
 export const meetsSeverity = (event: Severity, min: Severity) => RANK[event] >= RANK[min];
 
 type NotifyCatalog = Record<NotifyEvent, { title: string; titleFull: string; body: string }>;
@@ -67,15 +108,20 @@ export function composeMessage(opts: {
   const cat = (resources[opts.locale] ?? resources.en).translation.notify as unknown as NotifyCatalog;
   const t = cat[opts.event];
   const full = opts.detail === 'full' && (opts.data?.site || opts.data?.breaches?.length);
+  const g = opts.data?.digest;
   const vars = {
     site: clean(opts.data?.site ?? ''),
     breaches: clean((opts.data?.breaches ?? []).slice(0, 5).join(', '), 300),
+    score: g?.score === null || g?.score === undefined ? '–' : String(g.score),
+    delta: g?.delta === null || g?.delta === undefined ? '±0' : g.delta > 0 ? `+${g.delta}` : String(g.delta),
+    open: String(g?.open ?? 0),
+    fresh: String(g?.fresh ?? 0),
   };
   return {
     event: opts.event,
     severity: EVENT_SEVERITY[opts.event],
-    title: full ? fill(t.titleFull, vars) : t.title,
-    message: t.body,
+    title: full ? fill(t.titleFull, vars) : fill(t.title, vars),
+    message: fill(t.body, vars),
     url: new URL(EVENT_PATH[opts.event], opts.publicUrl).toString(),
   };
 }
