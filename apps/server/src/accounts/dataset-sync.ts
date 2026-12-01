@@ -6,7 +6,7 @@ import { JobError, type JobHandler, type Schedule } from '../jobs/worker.ts';
 import type { AccountsRepo, DatasetId } from '../repos/accounts.ts';
 import type { MetaRepo } from '../repos/meta.ts';
 import type { ProvidersRepo } from '../repos/providers.ts';
-import { DatasetParseError, parsePasskeysV1, parseTwofaV4 } from './datasets.ts';
+import { DatasetParseError, parseJdm, parsePasskeysV1, parseTwofaV4 } from './datasets.ts';
 
 export const JOB_DATASETS_SYNC = 'datasets-sync';
 export const metaSyncedKey = (d: DatasetId) => `datasets.${d}.synced_at`;
@@ -30,6 +30,13 @@ export const DATASET_SOURCES: readonly Source[] = [
     provider: 'passkeys_directory',
     url: 'https://passkeys-api.2fa.directory/v1/all.json',
     parse: parsePasskeysV1,
+  },
+  {
+    // Account deletion links (ADR 0028). MIT repository; the data file isn't named in the licence.
+    dataset: 'deletion',
+    provider: 'justdeleteme',
+    url: 'https://raw.githubusercontent.com/jdm-contrib/jdm/master/_data/sites.json',
+    parse: parseJdm,
   },
 ];
 

@@ -91,6 +91,41 @@ export function parsePasskeysV1(json: unknown): Map<string, PasskeySite> {
   return out;
 }
 
+/** How to delete an account (JustDeleteMe `sites.json`, ADR 0028). */
+export const DELETION_DIFFICULTIES = ['easy', 'medium', 'hard', 'limited', 'impossible'] as const;
+export interface DeletionSite {
+  url: string | null;
+  difficulty: (typeof DELETION_DIFFICULTIES)[number];
+  /** Deletion is done by emailing the service. */
+  byEmail: boolean;
+}
+
+/** `[{ name, url, difficulty, domains: [...], email? }]`; the first entry naming a domain wins. */
+export function parseJdm(json: unknown): Map<string, DeletionSite> {
+  if (!Array.isArray(json)) throw new DatasetParseError('not an array');
+  if (json.length > MAX_ENTRIES) throw new DatasetParseError('too many entries');
+  const out = new Map<string, DeletionSite>();
+  for (const v of json) {
+    if (!isObject(v) || !Array.isArray(v.domains)) continue;
+    const difficulty = DELETION_DIFFICULTIES.find((d) => d === v.difficulty);
+    if (!difficulty) continue;
+    const site: DeletionSite = {
+      url: safeHttpsUrl(v.url),
+      difficulty,
+      byEmail: typeof v.email === 'string' && v.email.length > 0,
+    };
+    for (const d of v.domains.slice(0, 50)) {
+      if (typeof d !== 'string') continue;
+      const domain = d
+        .trim()
+        .toLowerCase()
+        .replace(/^www\./, '');
+      if (DOMAIN_RE.test(domain) && !out.has(domain)) out.set(domain, site);
+    }
+  }
+  return out;
+}
+
 /** Look up a domain, then its parents (accounts.example.com → example.com). */
 export function lookupSite<T>(map: ReadonlyMap<string, T>, domain: string): T | null {
   for (const d of domainAndParents(domain)) {

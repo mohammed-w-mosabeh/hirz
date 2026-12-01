@@ -405,6 +405,7 @@ export class FindingsService {
         },
         details: r.detailsJson,
         fixUrl:
+          (r.kind === 'acc_dormant' ? acc?.site.deletion?.url : undefined) ??
           (passkeyKind ? acc?.site.passkeys?.documentation : undefined) ??
           acc?.site.twofa?.documentation ??
           null,

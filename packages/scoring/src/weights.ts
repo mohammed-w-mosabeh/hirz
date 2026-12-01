@@ -97,6 +97,8 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   dom_lookalike: { pillar: 'network', severity: 0.3, effortMinutes: 15 },
   // An account that opens many others (or a critical one) isn't treated as critical (ADR 0027).
   crit_blast_hub: { pillar: 'critical', severity: 0.5, effortMinutes: 5 },
+  // An account the user marked dormant: delete it to shrink what can leak (ADR 0028).
+  acc_dormant: { pillar: 'identity', severity: 0.2, effortMinutes: 15 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };

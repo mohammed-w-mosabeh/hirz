@@ -102,6 +102,15 @@ export const siteSupportSchema = z.object({
       documentation: z.string().nullable(),
     })
     .nullable(),
+  /** JustDeleteMe entry (ADR 0028); absent when the dataset is off. */
+  deletion: z
+    .object({
+      url: z.string().nullable(),
+      difficulty: z.enum(['easy', 'medium', 'hard', 'limited', 'impossible']),
+      byEmail: z.boolean(),
+    })
+    .nullable()
+    .optional(),
 });
 export type SiteSupport = z.infer<typeof siteSupportSchema>;
 

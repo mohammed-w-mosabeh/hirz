@@ -275,6 +275,17 @@ export function AccountEditor({
           )}
         </div>
       )}
+      {a.site.deletion && (status === 'dormant' || a.status === 'dormant') && (
+        <p className="text-sm" data-deletion>
+          {t(`accounts.deletion.${a.site.deletion.difficulty}`)}{' '}
+          {a.site.deletion.byEmail && t('accounts.deletion.byEmail')}{' '}
+          {a.site.deletion.url && (
+            <a className="underline" href={a.site.deletion.url} target="_blank" rel="noreferrer noopener">
+              {t('accounts.deletion.open')}
+            </a>
+          )}
+        </p>
+      )}
       {a.knownBreaches.length > 0 && (
         <div className="text-sm">
           <p className="font-medium text-danger">

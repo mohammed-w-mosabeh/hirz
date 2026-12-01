@@ -570,7 +570,7 @@ export const siteDatasets = sqliteTable(
   'site_datasets',
   {
     id: text('id').primaryKey(),
-    dataset: text('dataset', { enum: ['twofa', 'passkeys'] }).notNull(),
+    dataset: text('dataset', { enum: ['twofa', 'passkeys', 'deletion'] }).notNull(),
     domain: text('domain').notNull(),
     data: json<Record<string, unknown>>('data').notNull(),
     syncedAt: ts('synced_at').notNull(),

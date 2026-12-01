@@ -348,6 +348,19 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
     });
   }
 
+  // ---- Dormant accounts (ADR 0028): marked unused, not yet deleted ----
+  for (const a of facts.accounts)
+    if (a.status === 'dormant')
+      add({
+        kind: 'acc_dormant',
+        severity: KINDS.acc_dormant.severity,
+        tier: a.tier,
+        subjectType: 'account',
+        subjectId: a.id,
+        details: { difficulty: a.site.deletion?.difficulty ?? null },
+        factsAt: 0,
+      });
+
   // ---- Blast radius (ADR 0027) ----
   for (const a of facts.accounts) {
     if (a.status !== 'active' || a.tier === 'critical' || !a.blast) continue;

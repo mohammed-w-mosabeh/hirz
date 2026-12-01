@@ -124,6 +124,17 @@ export const PROVIDERS = [
     termsVerified: true,
   },
   {
+    // Account deletion links (ADR 0028). Repository is MIT; the data file isn't named in it, so unverified.
+    id: 'justdeleteme',
+    category: 'datasets',
+    hosts: ['raw.githubusercontent.com'],
+    userHost: false,
+    apiKey: 'none',
+    personal: false,
+    termsUrl: 'https://github.com/jdm-contrib/jdm/blob/master/LICENSE',
+    termsVerified: false,
+  },
+  {
     // MAC vendor names (ADR 0024 amendment 2.6b). Fetched weekly; registry reuse terms unclear, so not bundled.
     id: 'oui_manuf',
     category: 'datasets',

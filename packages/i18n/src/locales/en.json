@@ -346,6 +346,11 @@
       "name": "Matrix",
       "purpose": "Alerts sent to a Matrix room through your homeserver.",
       "sends": "Alert titles and text (never passwords), to the homeserver you configure."
+    },
+    "justdeleteme": {
+      "name": "JustDeleteMe — account deletion links",
+      "purpose": "How to delete accounts you no longer use: a link to each site’s deletion page and how hard it is.",
+      "sends": "Nothing about you: a weekly download of the public list."
     }
   },
   "identities": {
@@ -812,6 +817,15 @@
       "reach": "{count, plural, one {opens # account} other {opens # accounts}}{critical, plural, =0 {} one {, # critical} other {, # critical}}",
       "note": "Based on the sign-in and recovery details you recorded, the mail providers of your addresses, your only carrier and your only password manager. Red boxes are critical accounts.",
       "graphLabel": "What {name} can take over: {count} accounts"
+    },
+    "deletion": {
+      "easy": "Deletion is easy.",
+      "medium": "Deletion takes a few steps.",
+      "hard": "Deletion is hard: expect to contact support.",
+      "limited": "Only some data can be deleted.",
+      "impossible": "This site doesn’t let you delete the account: remove what you can and change the password to a random one.",
+      "byEmail": "It’s done by email.",
+      "open": "Open the deletion page"
     }
   },
   "findings": {
@@ -1147,6 +1161,12 @@
         "why": "Whoever takes over this account can reset or open {count} others ({critical} of them critical), so it deserves the strongest protection.",
         "fix": "Mark it as critical on the Accounts page, then follow its hardening checklist: phishing-resistant 2FA, recovery codes stored offline.",
         "short": "Unprotected hub"
+      },
+      "acc_dormant": {
+        "title": "{name}: unused account, delete it",
+        "why": "Accounts you don’t use still hold your data and can still be breached or taken over, without you noticing.",
+        "fix": "Delete the account using the site’s deletion page, then set its status to “deleted” on the Accounts page.",
+        "short": "Unused account"
       }
     }
   },

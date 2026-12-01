@@ -8,7 +8,7 @@ import type { IdentitiesRepo } from '../repos/identities.ts';
 import type { UserRow } from '../repos/users.ts';
 import type { VaultRepo } from '../repos/vault.ts';
 import { effectiveMethods, hardening, smsSpof, type KeyFacts, type VaultFacts } from './analyze.ts';
-import { lookupSite, type PasskeySite, type TwofaSite } from './datasets.ts';
+import { lookupSite, type DeletionSite, type PasskeySite, type TwofaSite } from './datasets.ts';
 import type { DatasetSync } from './dataset-sync.ts';
 import { domainAndParents, suggestTier, type TierTable } from './tiers.ts';
 
@@ -32,7 +32,7 @@ export const EMPTY_RECOVERY: Recovery = {
   codesStored: false,
   verified: false,
 };
-const NO_SITE: SiteSupport = { twofa: null, passkeys: null };
+const NO_SITE: SiteSupport = { twofa: null, passkeys: null, deletion: null };
 const keyOf = (domain: string, bidx: string | null) => `${domain}|${bidx ?? ''}`;
 
 /** Carrier port-out lock confirmations live in the user's settings (ADR 0013). */
@@ -134,13 +134,19 @@ export class AccountService {
     const rows = await this.d.accounts.datasetRows(domains.flatMap(domainAndParents));
     const twofa = new Map<string, TwofaSite>();
     const passkeys = new Map<string, PasskeySite>();
+    const deletion = new Map<string, DeletionSite>();
     for (const r of rows) {
       if (r.dataset === 'twofa') twofa.set(r.domain, r.data as unknown as TwofaSite);
-      else passkeys.set(r.domain, r.data as unknown as PasskeySite);
+      else if (r.dataset === 'passkeys') passkeys.set(r.domain, r.data as unknown as PasskeySite);
+      else deletion.set(r.domain, r.data as unknown as DeletionSite);
     }
     return (domain: string): SiteSupport =>
-      twofa.size || passkeys.size
-        ? { twofa: lookupSite(twofa, domain), passkeys: lookupSite(passkeys, domain) }
+      twofa.size || passkeys.size || deletion.size
+        ? {
+            twofa: lookupSite(twofa, domain),
+            passkeys: lookupSite(passkeys, domain),
+            deletion: lookupSite(deletion, domain),
+          }
         : NO_SITE;
   }
 

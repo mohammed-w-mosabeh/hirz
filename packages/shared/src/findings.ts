@@ -65,6 +65,7 @@ export const FINDING_KINDS = [
   'dom_securitytxt_missing',
   'dom_lookalike',
   'crit_blast_hub',
+  'acc_dormant',
   'service_breached',
   'checklist_item',
 ] as const;
