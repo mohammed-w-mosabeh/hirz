@@ -15,6 +15,8 @@ export const NOTIFY_EVENTS = [
   'domain_breach',
   'new_device',
   'agent_offline',
+  'domain_expiry',
+  'cert_expiry',
   'test',
 ] as const;
 export type NotifyEvent = (typeof NOTIFY_EVENTS)[number];

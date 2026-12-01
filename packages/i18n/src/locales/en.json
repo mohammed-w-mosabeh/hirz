@@ -316,6 +316,11 @@
       "name": "Hirz — domain checks",
       "purpose": "Checks your own domains: DNS records for email security (SPF, DKIM, DMARC, MTA-STS, TLS-RPT), CAA, DNSSEC and takeover-prone CNAMEs.",
       "sends": "Your domain names, to this server’s DNS resolver."
+    },
+    "rdap": {
+      "name": "RDAP — domain registration data",
+      "purpose": "Reads your domains’ expiry date and registrar lock from the registry, using IANA’s list of registry servers.",
+      "sends": "Your domain names, to the registry of each domain’s top-level domain (and a download of IANA’s server list)."
     }
   },
   "identities": {
@@ -1056,6 +1061,48 @@
         "why": "{hosts} points to a name that no longer exists. Whoever registers that name, or claims it at the hosting service, controls your subdomain.",
         "fix": "Delete the CNAME record now, or point it at something you control.",
         "short": "Dangling CNAME"
+      },
+      "dom_expiring": {
+        "title": "{name}: registration expires soon",
+        "why": "If the registration lapses, your website and email stop working, and someone else can register the domain and receive your mail.",
+        "fix": "Renew it at your registrar now and turn on auto-renew with a payment method that won’t expire.",
+        "short": "Domain expiring"
+      },
+      "dom_transfer_unlocked": {
+        "title": "{name}: registrar lock is off",
+        "why": "Without a transfer lock, a compromised registrar account or a social-engineering attack can move your domain away.",
+        "fix": "Turn on “transfer lock” (clientTransferProhibited) in your registrar’s settings.",
+        "short": "Transfer unlocked"
+      },
+      "dom_cert_invalid": {
+        "title": "{name}: TLS certificate isn’t valid",
+        "why": "Browsers show a warning for {hosts}, and visitors learn to click through warnings, which is how interception works.",
+        "fix": "Install a valid certificate covering every name (for example with Let’s Encrypt) and check the chain is complete.",
+        "short": "Invalid certificate"
+      },
+      "dom_cert_expiring": {
+        "title": "{name}: TLS certificate expires soon",
+        "why": "When it expires, browsers block the site and some mail servers refuse to deliver.",
+        "fix": "Renew the certificate, or fix the automatic renewal that should have done it.",
+        "short": "Certificate expiring"
+      },
+      "dom_tls_old": {
+        "title": "{name}: website uses an outdated TLS version",
+        "why": "TLS 1.0 and 1.1 have known weaknesses and are refused by current browsers.",
+        "fix": "Allow only TLS 1.2 and 1.3 on the web server.",
+        "short": "Old TLS"
+      },
+      "dom_hsts_missing": {
+        "title": "{name}: no HSTS",
+        "why": "Without HSTS, a visitor’s first request can be downgraded to plain HTTP by someone on the same network.",
+        "fix": "Send “Strict-Transport-Security: max-age=31536000” on HTTPS responses.",
+        "short": "No HSTS"
+      },
+      "dom_securitytxt_missing": {
+        "title": "{name}: no security.txt",
+        "why": "A security.txt file tells people who find a problem with your site how to reach you.",
+        "fix": "Publish /.well-known/security.txt with at least a “Contact:” line (see securitytxt.org).",
+        "short": "No security.txt"
       }
     }
   },
@@ -1374,6 +1421,16 @@
       "title": "Hirz: test notification",
       "titleFull": "Hirz: test notification",
       "body": "This channel works. You will get alerts here."
+    },
+    "domain_expiry": {
+      "title": "Hirz: a domain registration expires soon",
+      "titleFull": "Hirz: a domain registration expires soon",
+      "body": "Open Hirz (Domains) and renew it before it lapses."
+    },
+    "cert_expiry": {
+      "title": "Hirz: a TLS certificate expires soon",
+      "titleFull": "Hirz: a TLS certificate expires soon",
+      "body": "Open Hirz (Domains) to see which one, then renew it."
     }
   },
   "notifications": {
@@ -1863,7 +1920,11 @@
       },
       "mtaSts": {
         "ok": "MTA-STS published",
-        "missing": "No MTA-STS"
+        "missing": "No MTA-STS",
+        "enforce": "MTA-STS policy: enforce",
+        "testing": "MTA-STS policy: testing",
+        "policy_none": "MTA-STS policy mode is “none”",
+        "policy_missing": "MTA-STS record published but the policy file is missing"
       },
       "tlsRpt": {
         "ok": "TLS-RPT published",
@@ -1878,6 +1939,26 @@
       "caa": {
         "ok": "CAA record restricts certificate authorities",
         "missing": "No CAA record"
+      },
+      "expiry": {
+        "date": "Registration expires {date}",
+        "unknown": "Registry didn’t give an expiry date"
+      },
+      "lock": {
+        "on": "Registrar transfer lock on",
+        "off": "Registrar transfer lock off"
+      },
+      "tls": {
+        "valid": "{host}: certificate valid until {date} ({protocol})",
+        "invalid": "{host}: certificate not valid ({error})"
+      },
+      "hsts": {
+        "ok": "HSTS on",
+        "missing": "No HSTS (or max-age under 180 days)"
+      },
+      "securityTxt": {
+        "ok": "security.txt published",
+        "missing": "No security.txt"
       }
     }
   }

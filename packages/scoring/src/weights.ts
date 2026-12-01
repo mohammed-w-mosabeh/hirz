@@ -84,6 +84,15 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   dom_caa_missing: { pillar: 'network', severity: 0.1, effortMinutes: 10 },
   dom_dnssec_off: { pillar: 'network', severity: 0.2, effortMinutes: 20 },
   dom_dangling_cname: { pillar: 'network', severity: 1.0, effortMinutes: 15 },
+  // RDAP / TLS / HTTPS (amendment 2.7b). Expiry: ≤ 7 days (or expired) 1.0, ≤ 30 days 0.6.
+  dom_expiring: { pillar: 'network', severity: 1.0, effortMinutes: 10 },
+  dom_transfer_unlocked: { pillar: 'network', severity: 0.3, effortMinutes: 5 },
+  dom_cert_invalid: { pillar: 'network', severity: 1.0, effortMinutes: 20 },
+  // ≤ 3 days 1.0, ≤ 14 days 0.8.
+  dom_cert_expiring: { pillar: 'network', severity: 0.8, effortMinutes: 15 },
+  dom_tls_old: { pillar: 'network', severity: 0.4, effortMinutes: 30 },
+  dom_hsts_missing: { pillar: 'network', severity: 0.2, effortMinutes: 10 },
+  dom_securitytxt_missing: { pillar: 'network', severity: 0.05, effortMinutes: 10 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };

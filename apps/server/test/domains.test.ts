@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { DomainList } from '@hirz/shared';
 import { checkDomain, dmarcVerdict, spfVerdict } from '../src/domains/checks.ts';
-import { registrable } from '../src/domains/service.ts';
+import { expiryThreshold, registrable } from '../src/domains/service.ts';
+import { parseBootstrap, parseMtaStsPolicy, parseRdap } from '../src/domains/web.ts';
+import type { TransportRequest, TransportResponse } from '../src/egress/transport.ts';
+import type { TlsInfo } from '../src/egress/tls-probe.ts';
 import { purgeUserData } from '../src/data/purge.ts';
 import { buildQuery, parseResponse, type DnsAnswer, type DnsType } from '../src/egress/dns.ts';
 import { completeSetup, makeHarness, type Client, type Harness } from './harness.ts';
@@ -233,5 +236,156 @@ describe('domains API', () => {
     expect((await list()).domains).toHaveLength(1);
     await purgeUserData(h.ctx.h, userId);
     expect((await list()).domains).toHaveLength(0);
+  });
+});
+
+describe('RDAP, TLS and HTTPS checks (2.7b)', () => {
+  const DAY = 86_400_000;
+  it('parsers and thresholds', () => {
+    const b = parseBootstrap({
+      services: [
+        [
+          ['org', 'NGO'],
+          ['http://insecure.test/', 'https://rdap.org-registry.test/rdap/'],
+        ],
+        [['net'], ['http://only-http.test/']],
+        'junk',
+      ],
+    });
+    expect(b.get('org')).toBe('https://rdap.org-registry.test/rdap/');
+    expect(b.get('ngo')).toBe('https://rdap.org-registry.test/rdap/');
+    expect(b.has('net')).toBe(false);
+    expect(
+      parseRdap({
+        events: [
+          { eventAction: 'registration', eventDate: '2010-01-01T00:00:00Z' },
+          { eventAction: 'expiration', eventDate: '2027-01-02T00:00:00Z' },
+        ],
+        status: ['active', 'client transfer prohibited'],
+      }),
+    ).toEqual({ expiresAt: Date.parse('2027-01-02T00:00:00Z'), transferLock: true });
+    expect(parseRdap({ status: ['active'] })).toEqual({ expiresAt: null, transferLock: false });
+    expect(parseRdap({})).toEqual({ expiresAt: null, transferLock: null });
+    expect(parseMtaStsPolicy('version: STSv1\nmode: enforce\nmx: mx.mail.test\nmax_age: 86400')).toBe(
+      'enforce',
+    );
+    expect(parseMtaStsPolicy('version: STSv1\nmode: none')).toBe('none');
+    expect(parseMtaStsPolicy('<html>not found</html>')).toBe('missing');
+    const now = Date.UTC(2026, 11, 1);
+    expect(expiryThreshold(null, now)).toBeNull();
+    expect(expiryThreshold(now + 90 * DAY, now)).toBeNull();
+    expect(expiryThreshold(now + 45 * DAY, now)).toBe(60);
+    expect(expiryThreshold(now + 20 * DAY, now)).toBe(30);
+    expect(expiryThreshold(now + 5 * DAY, now)).toBe(7);
+    expect(expiryThreshold(now - DAY, now)).toBe(1);
+  });
+
+  it('expiry, lock, certificates, HSTS, security.txt, MTA-STS policy; alerts once per threshold', async () => {
+    const now = Date.now();
+    const zone: Zone = {
+      ...GOOD,
+      'example.org': { ...GOOD['example.org'], A: ['198.51.100.10'] },
+      'www.example.org': { CNAME: ['example.org'], A: ['198.51.100.10'] },
+    };
+    const reqs: string[] = [];
+    const transport = async (req: TransportRequest): Promise<TransportResponse> => {
+      reqs.push(req.url.toString());
+      const json = (b: unknown): TransportResponse => ({
+        status: 200,
+        headers: {},
+        body: Buffer.from(JSON.stringify(b)),
+      });
+      const text = (b: string, headers: Record<string, string> = {}): TransportResponse => ({
+        status: 200,
+        headers,
+        body: Buffer.from(b),
+      });
+      switch (req.url.toString()) {
+        case 'https://data.iana.org/rdap/dns.json':
+          return json({ services: [[['org'], ['https://rdap.registry.test/']]] });
+        case 'https://rdap.registry.test/domain/example.org':
+          return json({
+            events: [{ eventAction: 'expiration', eventDate: new Date(now + 5 * DAY).toISOString() }],
+            status: ['active'],
+          });
+        case 'https://example.org/':
+          return text('<html>', { 'strict-transport-security': 'max-age=300' });
+        case 'https://example.org/.well-known/security.txt':
+          return { status: 404, headers: {}, body: Buffer.from('') };
+        case 'https://mta-sts.example.org/.well-known/mta-sts.txt':
+          return text('version: STSv1\nmode: testing\n');
+      }
+      return { status: 404, headers: {}, body: Buffer.alloc(0) };
+    };
+    const tlsProbe = async (host: string): Promise<TlsInfo> =>
+      host === 'example.org'
+        ? { host, valid: true, error: null, validTo: now + 10 * DAY, protocol: 'TLSv1.3' }
+        : { host, valid: false, error: 'HOSTNAME_MISMATCH', validTo: now + 80 * DAY, protocol: 'TLSv1.2' };
+    const h = await makeHarness({}, { dns: fakeDns(zone), transport, tlsProbe });
+    try {
+      const { c, userId } = await completeSetup(h);
+      await h.ctx.providers.update('domain_checks', { enabled: true }, 'test');
+      await h.ctx.providers.update('ntfy', { enabled: true }, 'test');
+      await c.post('/api/v1/notifications/channels', {
+        name: 'Phone',
+        config: { type: 'ntfy', topic: 'marker_dom' },
+      });
+      await c.post('/api/v1/domains', { name: 'example.org' });
+      const id = ((await c.get('/api/v1/domains')).json() as DomainList).domains[0]!.id;
+
+      // RDAP off: no registry traffic.
+      await c.post(`/api/v1/domains/${id}/check`, {});
+      expect(reqs.some((u) => u.includes('iana') || u.includes('rdap'))).toBe(false);
+      let d = ((await c.get('/api/v1/domains')).json() as DomainList).domains[0]!;
+      expect(d.checks!.web).toMatchObject({
+        rdap: null,
+        hsts: false,
+        securityTxt: false,
+        mtaStsMode: 'testing',
+      });
+      expect(d.checks!.web!.tls.map((t) => [t.host, t.valid])).toEqual([
+        ['example.org', true],
+        ['www.example.org', false],
+      ]);
+
+      await h.ctx.providers.update('rdap', { enabled: true }, 'test');
+      await c.post(`/api/v1/domains/${id}/check`, {});
+      d = ((await c.get('/api/v1/domains')).json() as DomainList).domains[0]!;
+      expect(d.checks!.web!.rdap).toMatchObject({ transferLock: false });
+
+      const ev = await h.ctx.findingsService.evaluate((await h.ctx.users.byId(userId))!);
+      const open = ev.rows.filter((r) => r.status === 'open' && r.subjectId === id);
+      expect(open.map((r) => r.kind).sort()).toEqual(
+        [
+          'dom_cert_expiring',
+          'dom_cert_invalid',
+          'dom_expiring',
+          'dom_hsts_missing',
+          'dom_securitytxt_missing',
+          'dom_transfer_unlocked',
+        ].sort(),
+      );
+      expect(open.find((r) => r.kind === 'dom_expiring')!.severity).toBe(1000);
+
+      const notifies = () =>
+        (
+          h.ctx.h.sqlite!.client.prepare("SELECT payload FROM jobs WHERE kind='notify'").all() as {
+            payload: string;
+          }[]
+        )
+          .map((r) => JSON.parse(r.payload) as { event: string })
+          .filter((p) => p.event === 'domain_expiry' || p.event === 'cert_expiry');
+      expect(
+        notifies()
+          .map((p) => p.event)
+          .sort(),
+      ).toEqual(['cert_expiry', 'domain_expiry']);
+      // The same thresholds again: no new alerts. Payloads name nothing.
+      await c.post(`/api/v1/domains/${id}/check`, {});
+      expect(notifies()).toHaveLength(2);
+      expect(JSON.stringify(notifies())).not.toContain('example.org');
+    } finally {
+      await h.close();
+    }
   });
 });

@@ -90,3 +90,50 @@ now" (rate-limited, inline).
   up, so ownership proof adds friction without adding safety. Lookups stay inside the named domain.
 - **Encrypting domain names:** account domains are already stored plain (ADR 0013), and the daily
   checks need the name in clear on the server anyway.
+
+## Amendment (2.7b, 2026-12-01): registration, TLS, HTTPS and expiry alerts
+
+**RDAP.** A new provider `rdap` (category `network`, off by default) reads IANA's bootstrap file
+(`data.iana.org/rdap/dns.json`, cached for a day) and queries the TLD's HTTPS RDAP server for
+`domain/<name>`.
+
+- The registry hosts aren't fixed, so `rdap` is a user-host provider. HTTPS, the SSRF rules and the
+  no-redirect rule still apply.
+- From the response Hirz keeps the `expiration` event and whether `status` contains client or server
+  transfer prohibited. A TLD without RDAP, or a failed lookup, gives `rdap: null` (unknown).
+
+**TLS.** `Egress.tls` handshakes with `host:443` (SNI, with verification done by hand), for the apex
+and `www` when they have an address. It resolves first and refuses blocked addresses, using the same
+rules as HTTP egress. It records validity (chain plus name), the error code, `valid_to` and the
+negotiated protocol. The probe lives in the egress module.
+
+**HTTPS** (provider `domain_checks`, via normal egress):
+
+- `GET https://<first valid TLS host>/`: HSTS counts when `max-age` is at least 180 days. The header is
+  read even from a redirect response.
+- `/.well-known/security.txt`: must return 200 with a `Contact:` line.
+- When the `_mta-sts` record exists, `https://mta-sts.<domain>/.well-known/mta-sts.txt`: its `mode`.
+  A missing file or `mode: none` means MTA-STS doesn't count toward `dom_mail_tls`.
+
+Results go in `checks_json.web`. Registration expiry and the earliest certificate expiry also go in
+`domains.expires_at` and `cert_expires_at`.
+
+**Findings:**
+
+| Kind                      | Severity                                 |
+| ------------------------- | ---------------------------------------- |
+| `dom_expiring`            | ≤ 30 days: 0.6; ≤ 7 days or expired: 1.0 |
+| `dom_transfer_unlocked`   | 0.3                                      |
+| `dom_cert_invalid`        | 1.0 (hosts and error code in details)    |
+| `dom_cert_expiring`       | ≤ 14 days: 0.8; ≤ 3 days: 1.0            |
+| `dom_tls_old`             | 0.4 (TLS 1.0/1.1 negotiated)             |
+| `dom_hsts_missing`        | 0.2                                      |
+| `dom_securitytxt_missing` | 0.05                                     |
+
+A domain with TLS results adds 2 to capacity, and one with RDAP results adds 1.
+
+**Alerts.** After each check, Hirz finds the smallest threshold in 60/30/7/1 days that the registration
+or certificate expiry has crossed. It notifies everyone who can see the domain (events `domain_expiry`,
+critical; `cert_expiry`, warning). The key is domain + threshold + expiry date, so each threshold
+alerts once per expiry date, and a renewal starts over. The messages name no domain at any detail
+level, like the network alerts.

@@ -46,6 +46,7 @@ import { NetworkRepo } from './repos/network.ts';
 import { DomainsRepo } from './repos/domains.ts';
 import { DomainService } from './domains/service.ts';
 import type { DnsBackend } from './egress/dns.ts';
+import type { TlsProbe } from './egress/tls-probe.ts';
 import { NetworkService } from './network/service.ts';
 import { loadNetLists } from './network/lists.ts';
 import { OuiService } from './network/oui.ts';
@@ -147,6 +148,8 @@ export interface ContextOptions {
   outsideProbe?: (ip: string, ports: readonly number[]) => Promise<number[]>;
   /** DNS backend for the domain checks (tests: synthetic zone data). */
   dns?: DnsBackend;
+  /** TLS probe for the domain checks (tests). */
+  tlsProbe?: TlsProbe;
 }
 
 export async function createContext(config: HirzConfig, opts: ContextOptions = {}): Promise<AppContext> {
@@ -174,6 +177,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       transport: opts.transport,
       tcpProbe: opts.outsideProbe,
       dns: opts.dns,
+      tlsProbe: opts.tlsProbe,
     });
     const identities = new IdentitiesRepo(h);
     const breaches = new BreachesRepo(h);
@@ -401,6 +405,9 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       households: ctx.households,
       egress,
       providers,
+      notify: async (userIds, event, key) => {
+        for (const id of userIds) await ctx.notify.notify(id, event, {}, key);
+      },
       enqueue: async (kind, payload, dedupeKey) => !!(await jobs.enqueue(kind, payload, { dedupeKey })),
     });
     ctx.networkService = new NetworkService({

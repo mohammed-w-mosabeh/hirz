@@ -159,6 +159,18 @@ export const PROVIDERS = [
     termsVerified: true,
   },
   {
+    // Registration expiry and registrar lock (ADR 0025 amendment 2.7b). The registry's RDAP server
+    // comes from IANA's bootstrap file, so the host isn't fixed; HTTPS and SSRF rules still apply.
+    id: 'rdap',
+    category: 'network',
+    hosts: [],
+    userHost: true,
+    apiKey: 'none',
+    personal: false,
+    termsUrl: 'https://data.iana.org/rdap/dns.json',
+    termsVerified: true,
+  },
+  {
     id: 'ntfy',
     category: 'notifications',
     hosts: [],

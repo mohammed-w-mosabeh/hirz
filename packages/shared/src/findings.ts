@@ -56,6 +56,13 @@ export const FINDING_KINDS = [
   'dom_caa_missing',
   'dom_dnssec_off',
   'dom_dangling_cname',
+  'dom_expiring',
+  'dom_transfer_unlocked',
+  'dom_cert_invalid',
+  'dom_cert_expiring',
+  'dom_tls_old',
+  'dom_hsts_missing',
+  'dom_securitytxt_missing',
   'service_breached',
   'checklist_item',
 ] as const;

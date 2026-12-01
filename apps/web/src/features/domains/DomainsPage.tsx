@@ -101,9 +101,51 @@ const TONE = { ok: 'text-ok', warn: 'text-warn', bad: 'text-danger', unknown: 't
 function verdicts(
   c: DomainChecks,
   name: string,
+  date: (ms: number) => string,
 ): { key: string; v: Verdict; params?: Record<string, string> }[] {
   const failed = (what: string) => c.errors.includes(what);
   const rows: { key: string; v: Verdict; params?: Record<string, string> }[] = [];
+  const w = c.web;
+  const now = Date.now();
+  const DAY = 86_400_000;
+  if (w?.rdap) {
+    const exp = w.rdap.expiresAt;
+    rows.push(
+      exp === null
+        ? { key: 'expiry.unknown', v: 'unknown' }
+        : {
+            key: 'expiry.date',
+            v: exp - now <= 7 * DAY ? 'bad' : exp - now <= 30 * DAY ? 'warn' : 'ok',
+            params: { date: date(exp) },
+          },
+    );
+    if (w.rdap.transferLock !== null)
+      rows.push({
+        key: w.rdap.transferLock ? 'lock.on' : 'lock.off',
+        v: w.rdap.transferLock ? 'ok' : 'warn',
+      });
+  }
+  for (const t of w?.tls ?? [])
+    rows.push(
+      !t.valid
+        ? { key: 'tls.invalid', v: 'bad', params: { host: t.host, error: t.error ?? '' } }
+        : {
+            key: 'tls.valid',
+            v: t.validTo !== null && t.validTo - now <= 14 * DAY ? 'warn' : 'ok',
+            params: {
+              host: t.host,
+              date: t.validTo !== null ? date(t.validTo) : '?',
+              protocol: t.protocol ?? '',
+            },
+          },
+    );
+  if (w && w.hsts !== null)
+    rows.push({ key: w.hsts ? 'hsts.ok' : 'hsts.missing', v: w.hsts ? 'ok' : 'warn' });
+  if (w && w.securityTxt !== null)
+    rows.push({
+      key: w.securityTxt ? 'securityTxt.ok' : 'securityTxt.missing',
+      v: w.securityTxt ? 'ok' : 'unknown',
+    });
   rows.push({
     key: c.dangling.length ? 'dangling.bad' : 'dangling.ok',
     v: c.dangling.length ? 'bad' : 'ok',
@@ -144,7 +186,14 @@ function verdicts(
             v: c.dkim.userSelectors ? 'warn' : 'unknown',
           },
     );
-    rows.push({ key: c.mtaSts ? 'mtaSts.ok' : 'mtaSts.missing', v: c.mtaSts ? 'ok' : 'warn' });
+    const mode = w?.mtaStsMode ?? null;
+    rows.push(
+      !c.mtaSts
+        ? { key: 'mtaSts.missing', v: 'warn' }
+        : mode === 'missing' || mode === 'none'
+          ? { key: `mtaSts.policy_${mode}`, v: 'warn' }
+          : { key: mode ? `mtaSts.${mode}` : 'mtaSts.ok', v: 'ok' },
+    );
     rows.push({ key: c.tlsRpt ? 'tlsRpt.ok' : 'tlsRpt.missing', v: c.tlsRpt ? 'ok' : 'warn' });
   } else {
     rows.push({ key: 'noMail', v: 'ok' });
@@ -202,7 +251,7 @@ function DomainCard({ d, guarded }: { d: Domain; guarded: (fn: () => Promise<unk
         <Alert tone="warn">{t('domains.notDelegated')}</Alert>
       ) : (
         <ul className="space-y-1 text-sm" aria-label={t('domains.results')}>
-          {verdicts(c, d.name).map(({ key, v, params }) => {
+          {verdicts(c, d.name, fmt.date).map(({ key, v, params }) => {
             const Icon = ICON[v];
             return (
               <li key={key} className="flex gap-2" data-check={key}>

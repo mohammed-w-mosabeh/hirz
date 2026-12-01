@@ -493,10 +493,38 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
     }
     // Without the user's selectors Hirz can't know DKIM is missing, only that common ones aren't used.
     if (c.mail && c.dkim.userSelectors && c.dkim.found.length === 0) emit('dom_dkim_missing');
-    if (c.mail && (!c.mtaSts || !c.tlsRpt)) emit('dom_mail_tls', { mtaSts: c.mtaSts, tlsRpt: c.tlsRpt });
+    // A published MTA-STS record whose policy file is missing or in mode "none" protects nothing.
+    const stsOk = c.mtaSts && c.web?.mtaStsMode !== 'none' && c.web?.mtaStsMode !== 'missing';
+    if (c.mail && (!stsOk || !c.tlsRpt)) emit('dom_mail_tls', { mtaSts: stsOk, tlsRpt: c.tlsRpt });
     if (!c.caa && !failed(`CAA ${d.name}`)) emit('dom_caa_missing');
     if (c.dnssec === false) emit('dom_dnssec_off');
     if (c.dangling.length) emit('dom_dangling_cname', { hosts: c.dangling.join(', ') });
+
+    const w = c.web;
+    if (!w) continue;
+    const exp = w.rdap?.expiresAt ?? null;
+    if (exp !== null && exp - facts.now <= 30 * DAY)
+      add({
+        ...base,
+        kind: 'dom_expiring',
+        severity: exp - facts.now <= 7 * DAY ? KINDS.dom_expiring.severity : 0.6,
+        details: { ...label, expiresAt: exp },
+      });
+    if (w.rdap?.transferLock === false) emit('dom_transfer_unlocked');
+    const bad = w.tls.filter((t) => !t.valid);
+    if (bad.length)
+      emit('dom_cert_invalid', { hosts: bad.map((t) => t.host).join(', '), error: bad[0]!.error });
+    const soonest = Math.min(...w.tls.filter((t) => t.valid && t.validTo !== null).map((t) => t.validTo!));
+    if (Number.isFinite(soonest) && soonest - facts.now <= 14 * DAY)
+      add({
+        ...base,
+        kind: 'dom_cert_expiring',
+        severity: soonest - facts.now <= 3 * DAY ? 1 : KINDS.dom_cert_expiring.severity,
+        details: { ...label, validTo: soonest },
+      });
+    if (w.tls.some((t) => t.protocol === 'TLSv1' || t.protocol === 'TLSv1.1')) emit('dom_tls_old');
+    if (w.hsts === false) emit('dom_hsts_missing');
+    if (w.securityTxt === false) emit('dom_securitytxt_missing');
   }
 
   // ---- Checklist ----
@@ -554,7 +582,9 @@ export function pillarCaps(
       TIER_MULTIPLIER.high
     : 0;
   // Each checked, delegated domain adds capacity to the same pillar (ADR 0025).
-  const domains = (facts.domains?.domains ?? []).filter((d) => d.checks?.resolves).length * 4;
+  const domains = (facts.domains?.domains ?? [])
+    .filter((d) => d.checks?.resolves)
+    .reduce((n, d) => n + 4 + (d.checks!.web?.tls.length ? 2 : 0) + (d.checks!.web?.rdap ? 1 : 0), 0);
   return {
     passwords,
     twofa,

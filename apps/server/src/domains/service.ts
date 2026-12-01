@@ -8,11 +8,23 @@ import type { DomainRow, DomainsRepo } from '../repos/domains.ts';
 import type { JobHandler, Schedule } from '../jobs/worker.ts';
 import type { ProvidersRepo } from '../repos/providers.ts';
 import { checkDomain } from './checks.ts';
+import { WebChecks } from './web.ts';
 
 /** Owned domains (PLAN §2.7, ADR 0025): CRUD, daily DNS checks, facts for the findings engine. */
 
 export const JOB_DOMAIN_CHECK = 'domain-check';
 const DAY = 86_400_000;
+/** Alert this many days before a domain or certificate expires (PLAN §2.7). */
+export const EXPIRY_THRESHOLDS = [60, 30, 7, 1] as const;
+
+/** The smallest threshold the expiry has crossed, or null (not within 60 days / unknown). */
+export function expiryThreshold(expiresAt: number | null, now: number): number | null {
+  if (expiresAt === null) return null;
+  const days = (expiresAt - now) / DAY;
+  let hit: number | null = null;
+  for (const t of EXPIRY_THRESHOLDS) if (days <= t) hit = t;
+  return hit;
+}
 
 export interface DomainServiceDeps {
   repo: DomainsRepo;
@@ -20,6 +32,8 @@ export interface DomainServiceDeps {
   egress: Egress;
   providers: ProvidersRepo;
   enqueue: (kind: string, payload: Record<string, unknown>, dedupeKey: string) => Promise<boolean>;
+  /** Notify every user who can see the domain (names nothing but the event). */
+  notify?: (userIds: string[], event: 'domain_expiry' | 'cert_expiry', key: string) => Promise<void>;
 }
 
 /** Per-user facts for the findings engine. */
@@ -36,8 +50,15 @@ export function registrable(name: string): string | null {
 
 export class DomainService {
   private readonly d: DomainServiceDeps;
+  private readonly web: WebChecks;
   constructor(d: DomainServiceDeps) {
     this.d = d;
+    this.web = new WebChecks(d.egress);
+  }
+
+  private async viewers(row: DomainRow): Promise<string[]> {
+    if (row.ownerType === 'user') return [row.ownerId];
+    return (await this.d.households.members(row.ownerId)).map((m) => m.userId);
   }
 
   async enabled(): Promise<boolean> {
@@ -143,17 +164,43 @@ export class DomainService {
     if (!row) return null;
     if (!(await this.enabled())) throw new HirzError('conflict', 'checks_disabled');
     try {
-      const checks = await checkDomain((n, t) => this.d.egress.dns('domain_checks', n, t), row.name, {
+      const lookup = (n: string, t: Parameters<Egress['dns']>[2]) => this.d.egress.dns('domain_checks', n, t);
+      const checks = await checkDomain(lookup, row.name, {
         dkimSelectors: row.dkimSelectors,
         subdomains: row.subdomains,
         now,
       });
-      await this.d.repo.update(row.id, { checksJson: checks, lastCheckedAt: now });
+      if (checks.resolves) {
+        // Web hosts: the apex and www, when they have an address.
+        const webHosts: string[] = [];
+        for (const h of [row.name, `www.${row.name}`]) {
+          const [a4, a6] = await Promise.all([lookup(h, 'A'), lookup(h, 'AAAA')]);
+          if (a4.status === 'ok' || a6.status === 'ok') webHosts.push(h);
+        }
+        const rdapOn = this.d.egress.enabled && !!(await this.d.providers.get('rdap'))?.enabled;
+        checks.web = await this.web.web(row.name, webHosts, checks.mtaSts, rdapOn, now);
+      }
+      const certs = (checks.web?.tls ?? []).map((t) => t.validTo).filter((v): v is number => v !== null);
+      const expiresAt = checks.web?.rdap?.expiresAt ?? null;
+      const certExpiresAt = certs.length ? Math.min(...certs) : null;
+      await this.d.repo.update(row.id, { checksJson: checks, lastCheckedAt: now, expiresAt, certExpiresAt });
+      await this.alert(row, expiresAt, certExpiresAt, now);
       return checks;
     } catch (e) {
       if (e instanceof EgressError) throw new HirzError('conflict', 'checks_disabled');
       throw e;
     }
+  }
+
+  /** One alert per threshold per expiry date (the notify queue dedupes on the key). */
+  private async alert(row: DomainRow, expiresAt: number | null, certExpiresAt: number | null, now: number) {
+    if (!this.d.notify) return;
+    const dom = expiryThreshold(expiresAt, now);
+    if (dom !== null)
+      await this.d.notify(await this.viewers(row), 'domain_expiry', `${row.id}:dom:${dom}:${expiresAt}`);
+    const cert = expiryThreshold(certExpiresAt, now);
+    if (cert !== null)
+      await this.d.notify(await this.viewers(row), 'cert_expiry', `${row.id}:cert:${cert}:${certExpiresAt}`);
   }
 
   async facts(userId: string): Promise<DomainFacts> {

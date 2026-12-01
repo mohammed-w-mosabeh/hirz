@@ -3,6 +3,7 @@ import { isPublicV4, providerDef, type ProviderId } from '@hirz/shared';
 import type { ProvidersRepo } from '../repos/providers.ts';
 import { systemDns, type DnsAnswer, type DnsBackend, type DnsType } from './dns.ts';
 import { tcpProbe, type TcpProbe } from './tcp-probe.ts';
+import { tlsProbe, type TlsInfo, type TlsProbe } from './tls-probe.ts';
 import { EgressError, nodeTransport, type Transport, type TransportResponse } from './transport.ts';
 
 export { EgressError } from './transport.ts';
@@ -30,6 +31,8 @@ export interface EgressOptions {
   tcpProbe?: TcpProbe;
   /** DNS backend for the domain checks (tests replace it). */
   dns?: DnsBackend;
+  /** TLS certificate probe for the domain checks (tests replace it). */
+  tlsProbe?: TlsProbe;
   log?: EgressLogger;
 }
 
@@ -47,6 +50,7 @@ export class Egress {
   private readonly transport: Transport;
   private readonly probe: TcpProbe;
   private readonly dnsBackend: DnsBackend;
+  private readonly tlsBackend: TlsProbe;
   /** Set by buildApp to the Fastify logger (which redacts secrets). */
   log: EgressLogger | undefined;
 
@@ -56,6 +60,7 @@ export class Egress {
     this.transport = opts.transport ?? nodeTransport();
     this.probe = opts.tcpProbe ?? tcpProbe;
     this.dnsBackend = opts.dns ?? systemDns();
+    this.tlsBackend = opts.tlsProbe ?? tlsProbe;
     this.log = opts.log;
   }
 
@@ -77,6 +82,12 @@ export class Egress {
     const setting = await this.providers.get(provider);
     if (!setting?.enabled) throw new EgressError('provider_disabled', provider, name);
     return this.dnsBackend(name, type);
+  }
+
+  /** TLS certificate of `host`:443 (ADR 0025 amendment 2.7b); null when unreachable or blocked. */
+  async tls(provider: 'domain_checks', host: string): Promise<TlsInfo | null> {
+    await this.authorize(provider, `https://${host}/`);
+    return this.tlsBackend(host);
   }
 
   /** Throws EgressError if the request may not be made; resolves with the parsed URL otherwise. */

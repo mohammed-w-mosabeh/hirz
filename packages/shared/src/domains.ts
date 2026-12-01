@@ -46,6 +46,25 @@ export const domainChecksSchema = z.object({
   dangling: z.array(z.string()),
   /** Lookups that failed (SERVFAIL / timeout): their checks are unknown, not failed. */
   errors: z.array(z.string()),
+  /** RDAP, TLS and HTTPS (amendment 2.7b); absent on checks from before it. */
+  web: z
+    .object({
+      /** null = RDAP off, unsupported for the TLD, or failed. */
+      rdap: z.object({ expiresAt: z.number().nullable(), transferLock: z.boolean().nullable() }).nullable(),
+      tls: z.array(
+        z.object({
+          host: z.string(),
+          valid: z.boolean(),
+          error: z.string().nullable(),
+          validTo: z.number().nullable(),
+          protocol: z.string().nullable(),
+        }),
+      ),
+      hsts: z.boolean().nullable(),
+      securityTxt: z.boolean().nullable(),
+      mtaStsMode: z.enum(['enforce', 'testing', 'none', 'missing']).nullable(),
+    })
+    .optional(),
 });
 export type DomainChecks = z.infer<typeof domainChecksSchema>;
 
