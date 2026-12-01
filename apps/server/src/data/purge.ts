@@ -33,6 +33,7 @@ export async function purgeUserData(h: HirzDb, userId: string): Promise<void> {
   await h.db.delete(t.domains).where(and(eq(t.domains.ownerType, 'user'), eq(t.domains.ownerId, userId)));
   await h.db.delete(t.endpoints).where(eq(t.endpoints.userId, userId));
   await h.db.delete(t.appReviews).where(eq(t.appReviews.userId, userId));
+  await h.db.delete(t.brokerRequests).where(eq(t.brokerRequests.userId, userId));
   await h.db.delete(t.securityKeys).where(eq(t.securityKeys.userId, userId)); // enrollments cascade
   await h.db.delete(t.accounts).where(eq(t.accounts.userId, userId));
   await h.db.delete(t.vaultImports).where(eq(t.vaultImports.userId, userId)); // entries cascade

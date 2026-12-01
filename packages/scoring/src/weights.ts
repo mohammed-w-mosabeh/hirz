@@ -122,6 +122,8 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   svc_image_old: { pillar: 'network', severity: 0.3, effortMinutes: 15 },
   // Apps connected to a sign-in platform not reviewed for 180 days (ADR 0032).
   apps_review_due: { pillar: 'identity', severity: 0.25, effortMinutes: 15 },
+  // A data broker hasn't answered a deletion request in time (ADR 0033).
+  broker_reply_overdue: { pillar: 'identity', severity: 0.15, effortMinutes: 10 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };

@@ -85,6 +85,7 @@ export const FINDING_KINDS = [
   'svc_host_network',
   'svc_image_old',
   'apps_review_due',
+  'broker_reply_overdue',
   'service_breached',
   'checklist_item',
 ] as const;
@@ -108,6 +109,7 @@ export const SUBJECT_TYPES = [
   'device',
   'container',
   'platform',
+  'broker_request',
 ] as const;
 export type SubjectType = (typeof SUBJECT_TYPES)[number];
 

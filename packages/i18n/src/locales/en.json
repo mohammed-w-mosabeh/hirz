@@ -49,7 +49,8 @@
     "cli": "Command line",
     "domainBreaches": "Domain breaches",
     "services": "Self-hosted services",
-    "connectedApps": "Connected apps"
+    "connectedApps": "Connected apps",
+    "brokers": "Data brokers"
   },
   "errors": {
     "title": "Something went wrong",
@@ -364,6 +365,11 @@
       "name": "GitHub API (key check)",
       "purpose": "Lists the SSH, signing and GPG keys on your GitHub account when you run the check on the Connected apps page, so you can spot keys you no longer use.",
       "sends": "The token you paste, to api.github.com, only for that check; it isn't stored. Hirz keeps nothing from the answer."
+    },
+    "ca_broker_registry": {
+      "name": "California data broker registry",
+      "purpose": "Downloads the official list of data brokers registered with the California Privacy Protection Agency (names, websites, privacy contacts), so you can send them deletion requests.",
+      "sends": "A weekly download of a public file from cppa.ca.gov. Nothing about you is sent."
     }
   },
   "identities": {
@@ -1334,6 +1340,12 @@
         "why": "Apps you once signed in with keep access until you remove them, often long after you stopped using them, and a breach at any of them can expose your account.",
         "fix": "Open the platform's connected-apps page on the Connected apps page, remove what you don't use or recognise, then mark the review done.",
         "short": "Connected apps review"
+      },
+      "broker_reply_overdue": {
+        "title": "{name}: no answer to your deletion request",
+        "why": "The legal deadline to answer your request has passed. Brokers that don't answer often keep selling your data.",
+        "fix": "Send a reminder (use “Sent again” on the Data brokers page). If there's still no answer, complain to the regulator: the ICO (UK), your country's data protection authority (EU) or CalPrivacy (California).",
+        "short": "Broker hasn't replied"
       }
     }
   },
@@ -2556,6 +2568,71 @@
       "lastUsed": "last used {date}",
       "neverUsed": "never used",
       "notAllowed": "The token couldn't read: {lists}."
+    }
+  },
+  "brokers": {
+    "title": "Data brokers",
+    "intro": "Data brokers collect and sell profiles of people who never dealt with them. Find a broker, generate a deletion letter citing the law, send it yourself, and Hirz reminds you when the deadline passes.",
+    "drop": "Live in California? The state's free DROP service sends one deletion request to every registered data broker.",
+    "dropLink": "Open DROP",
+    "private": "Letters are made in this browser. Your name, email and other details aren't sent to Hirz; only the company, the law, the status and the dates are saved.",
+    "requests": "Your requests",
+    "noRequests": "No requests yet.",
+    "sentOn": "sent {date}",
+    "dueOn": "answer due {date}",
+    "overdue": "No answer by {date}",
+    "law": {
+      "gdpr": "GDPR (EU)",
+      "uk_gdpr": "UK GDPR",
+      "ccpa": "CCPA (California)",
+      "other": "Other law"
+    },
+    "status": {
+      "sent": "Waiting for an answer",
+      "confirmed": "Deleted (confirmed)",
+      "refused": "Refused",
+      "cancelled": "Cancelled"
+    },
+    "markConfirmed": "They confirmed",
+    "markRefused": "They refused",
+    "resend": "Sent again",
+    "remove": "Remove",
+    "find": "Find a broker",
+    "region": "Where",
+    "regions": {
+      "us": "United States (California registry)",
+      "uk": "United Kingdom",
+      "eu": "European Union"
+    },
+    "search": "Search by name or website",
+    "registryOff": "The California registry isn't loaded. An administrator can turn on “California data broker registry” in Privacy & providers.",
+    "registryInfo": "California registry: {count} brokers, updated {date}.",
+    "results": "{shown} of {total}",
+    "none": "No broker found.",
+    "privacyPage": "Privacy page",
+    "write": "Write a deletion request",
+    "notListed": "Not on the list? Write to any company:",
+    "custom": {
+      "name": "Company name",
+      "website": "Website (optional)",
+      "start": "Write to this company"
+    },
+    "letter": {
+      "title": "Deletion request to {name}",
+      "law": "Law",
+      "name": "Your full name",
+      "email": "Your email address",
+      "extra": "Other details they may need to find you (optional, one per line: postal address, phone, usernames)",
+      "extraHint": "Give only what they need to find your records.",
+      "to": "Send it to",
+      "toHelp": "Their privacy email, or the form on their privacy page.",
+      "toCurated": "Copy the privacy email or form from the company's privacy page.",
+      "text": "Letter",
+      "copy": "Copy letter",
+      "copied": "Copied",
+      "sent": "I sent it",
+      "cancel": "Close",
+      "openEmail": "Open in email app"
     }
   }
 }

@@ -34,6 +34,8 @@ export const keys = {
   devices: ['devices'] as const,
   services: ['services'] as const,
   connectedApps: ['connected-apps'] as const,
+  brokers: ['brokers'] as const,
+  brokerRequests: ['broker-requests'] as const,
   findings: ['findings'] as const,
   checklist: ['checklist'] as const,
   score: ['score'] as const,

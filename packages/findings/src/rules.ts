@@ -178,6 +178,15 @@ export interface Facts {
   /** Containers with issues on the Hirz host (ADR 0031); only for instance admins. */
   services?: readonly Pick<ServiceContainer, 'name' | 'product' | 'ports' | 'issues'>[];
   platforms?: readonly PlatformFact[];
+  brokerOverdue?: readonly BrokerOverdueFact[];
+}
+
+/** A deletion request to a data broker past its reply deadline (ADR 0033). */
+export interface BrokerOverdueFact {
+  id: string;
+  brokerName: string;
+  law: string;
+  followUpAt: number;
 }
 
 /** A sign-in platform the user has an account on (ADR 0032). */
@@ -467,6 +476,18 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
         details: { label: p.name, never: p.reviewedAt === null },
         factsAt: p.reviewedAt ?? 0,
       });
+
+  // ---- Data brokers (ADR 0033): no answer by the legal deadline ----
+  for (const r of facts.brokerOverdue ?? [])
+    add({
+      kind: 'broker_reply_overdue',
+      severity: KINDS.broker_reply_overdue.severity,
+      tier: 'normal',
+      subjectType: 'broker_request',
+      subjectId: r.id,
+      details: { label: r.brokerName, law: r.law },
+      factsAt: r.followUpAt,
+    });
 
   // ---- Blast radius (ADR 0027) ----
   for (const a of facts.accounts) {

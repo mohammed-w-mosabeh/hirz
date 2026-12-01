@@ -832,3 +832,37 @@ export const appReviews = sqliteTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.platform] })],
 );
+
+/** Data broker registries fetched at runtime (ADR 0033). Public business records, shared by everyone. */
+export const brokers = sqliteTable('brokers', {
+  key: text('key').primaryKey(),
+  source: text('source', { enum: ['ca_registry'] }).notNull(),
+  name: text('name').notNull(),
+  dba: text('dba'),
+  website: text('website'),
+  email: text('email'),
+  rightsUrl: text('rights_url'),
+  country: text('country'),
+  syncedAt: ts('synced_at').notNull(),
+});
+
+/** A user's deletion requests to brokers (ADR 0033). Company, law, status and dates; no letter text. */
+export const brokerRequests = sqliteTable(
+  'broker_requests',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    brokerKey: text('broker_key'),
+    brokerName: text('broker_name').notNull(),
+    website: text('website'),
+    law: text('law', { enum: ['gdpr', 'uk_gdpr', 'ccpa', 'other'] }).notNull(),
+    status: text('status', { enum: ['sent', 'confirmed', 'refused', 'cancelled'] }).notNull(),
+    sentAt: ts('sent_at').notNull(),
+    followUpAt: ts('follow_up_at').notNull(),
+    createdAt: ts('created_at').notNull(),
+    updatedAt: ts('updated_at').notNull(),
+  },
+  (t) => [index('broker_requests_user_idx').on(t.userId)],
+);

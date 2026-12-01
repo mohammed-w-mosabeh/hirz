@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test';
+import { addVirtualAuthenticator, SETUP_CODE, startServer, watchViolations, type Server } from './server.ts';
+
+/** Data brokers (ADR 0033): the letter is made in the page; personal details never reach the server. */
+
+let server: Server;
+test.beforeEach(async () => {
+  server = await startServer();
+});
+test.afterEach(async () => {
+  await server.stop();
+});
+
+test('brokers: a deletion letter is generated locally and only the request record is saved', async ({
+  page,
+}) => {
+  const violations = watchViolations(page);
+  const sent: string[] = [];
+  page.on('request', (r) => sent.push(`${r.url()}\n${r.postData() ?? ''}`));
+  await addVirtualAuthenticator(page);
+  await page.goto(`${server.url}/setup`);
+  await page.getByRole('radio', { name: 'English' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByLabel('Setup code').fill(SETUP_CODE);
+  await page.getByLabel('Your name').fill('Mona');
+  await page.getByLabel('Username').fill('mona');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Create passkey' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const key = (await page.getByTestId('master-key').textContent())!.trim();
+  await page.getByLabel(/Type the last 6 characters/).fill(key.slice(-6));
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Finish setup' }).click();
+  await expect(page.getByRole('heading', { name: 'Welcome, Mona' })).toBeVisible();
+
+  await page.getByRole('link', { name: 'Data brokers', exact: true }).click();
+  await page
+    .locator('[data-broker="cur:acxiom-uk"]')
+    .getByRole('button', { name: 'Write a deletion request' })
+    .click();
+  const letter = page.locator('[data-letter="Acxiom UK"]');
+  await letter.getByLabel('Your full name').fill('Mona Markerson');
+  await letter.getByLabel('Your email address').fill('mona.marker@example.test');
+  await letter.getByLabel(/Other details/).fill('12 Marker Road, Leeds');
+  const text = letter.getByTestId('letter-text');
+  await expect(text).toHaveValue(/UK GDPR Articles 17 and 21/);
+  await expect(text).toHaveValue(/- Email: mona\.marker@example\.test/);
+  await expect(text).toHaveValue(/- 12 Marker Road, Leeds/);
+  await letter.getByRole('button', { name: 'I sent it' }).click();
+
+  const row = page.locator('[data-request="Acxiom UK"]');
+  await expect(row).toContainText('UK GDPR');
+  await expect(row).toContainText('Waiting for an answer');
+  await row.getByRole('button', { name: 'They confirmed' }).click();
+  await expect(row).toContainText('Deleted (confirmed)');
+
+  const all = sent.join('\n');
+  expect(all).not.toContain('Marker');
+  expect(all).not.toContain('marker@example.test');
+  expect(violations).toEqual([]);
+});

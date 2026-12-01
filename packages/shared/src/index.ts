@@ -18,4 +18,5 @@ export * from './domains.ts';
 export * from './devices.ts';
 export * from './services.ts';
 export * from './connected-apps.ts';
+export * from './brokers.ts';
 export * from './apprise.ts';

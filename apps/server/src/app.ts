@@ -30,6 +30,7 @@ import { domainRoutes } from './routes/domains.ts';
 import { deviceRoutes } from './routes/devices.ts';
 import { serviceRoutes } from './routes/services.ts';
 import { connectedAppRoutes } from './routes/connected-apps.ts';
+import { brokerRoutes } from './routes/brokers.ts';
 import { findingRoutes } from './routes/findings.ts';
 import { checklistRoutes } from './routes/checklist.ts';
 import { notificationRoutes } from './routes/notifications.ts';
@@ -118,6 +119,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   deviceRoutes(app, ctx);
   serviceRoutes(app, ctx);
   connectedAppRoutes(app, ctx);
+  brokerRoutes(app, ctx);
   findingRoutes(app, ctx);
   checklistRoutes(app, ctx);
   notificationRoutes(app, ctx);

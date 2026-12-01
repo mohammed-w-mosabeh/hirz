@@ -8,6 +8,7 @@ import {
   type DomainFact,
   type DeviceFact,
   type PlatformFact,
+  type BrokerOverdueFact,
   type NetworkFact,
 } from '@hirz/findings';
 import { explain, KINDS, score, type Candidate, type ScoringInput } from '@hirz/scoring';
@@ -66,6 +67,8 @@ export interface FindingsServiceDeps {
   services?: (userId: string) => Promise<ServiceContainer[]>;
   /** Sign-in platforms with connected-apps reviews (ADR 0032). */
   platforms?: (userId: string) => Promise<PlatformFact[]>;
+  /** Deletion requests past their reply deadline (ADR 0033). */
+  brokerRequests?: (userId: string, now: number) => Promise<BrokerOverdueFact[]>;
   /** Infostealer hits (ADR 0023). */
   stealerHits?: (userId: string) => Promise<
     {
@@ -118,6 +121,7 @@ export class FindingsService {
     const devices = (await this.d.devices?.(user.id)) ?? [];
     const services = (await this.d.services?.(user.id)) ?? [];
     const platforms = (await this.d.platforms?.(user.id)) ?? [];
+    const brokerOverdue = (await this.d.brokerRequests?.(user.id, now)) ?? [];
     const { accounts } = await this.d.accounts.list(user, { withPrivate: false });
     const blast = (await this.d.blast?.(user, accounts)) ?? new Map();
     const { merged } = await this.d.vault.mergedEntries(user.id);
@@ -198,6 +202,7 @@ export class FindingsService {
       devices,
       services,
       platforms,
+      brokerOverdue,
       // A status change also counts as a change (a reopened hit reopens a user-resolved finding).
       stealerHits: hits.map((h) => ({
         id: h.id,

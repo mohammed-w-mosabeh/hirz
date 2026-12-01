@@ -165,6 +165,18 @@ export const PROVIDERS = [
     termsVerified: true,
   },
   {
+    // California data broker registry (ADR 0033): public CSV from CalPrivacy, weekly. Terms: ca.gov
+    // Conditions of Use not checked, so it's fetched at runtime and not bundled.
+    id: 'ca_broker_registry',
+    category: 'datasets',
+    hosts: ['cppa.ca.gov'],
+    userHost: false,
+    apiKey: 'none',
+    personal: false,
+    termsUrl: 'https://cppa.ca.gov/data_broker_registry/',
+    termsVerified: false,
+  },
+  {
     // One-shot GitHub key check (ADR 0032): the user's own token, used for the request and dropped.
     id: 'github_api',
     category: 'accounts',

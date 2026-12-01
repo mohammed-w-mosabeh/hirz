@@ -49,6 +49,8 @@ import { DeviceService } from './devices/service.ts';
 import type { DockerTransport } from './egress/docker.ts';
 import { ServicesService } from './selfhosted/service.ts';
 import { ConnectedAppsService } from './connected/service.ts';
+import { BrokerService } from './brokers/service.ts';
+import { loadCurated } from './brokers/registry.ts';
 import { EndpointsRepo } from './repos/endpoints.ts';
 import { blastFor } from './accounts/blast-service.ts';
 import { JOB_LOOKALIKE_SCAN, LookalikeService } from './domains/lookalikes.ts';
@@ -101,6 +103,7 @@ export interface AppContext {
   devices: DeviceService;
   services: ServicesService;
   connectedApps: ConnectedAppsService;
+  brokers: BrokerService;
   lookalikes: LookalikeService;
   oui: OuiService;
   drillService: DrillService;
@@ -237,6 +240,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       domains: undefined as unknown as DomainService,
       devices: new DeviceService(new EndpointsRepo(h)),
       services: new ServicesService({ egress, meta, providers }),
+      brokers: new BrokerService({ h, egress, meta, providers, curated: loadCurated() }),
       connectedApps: new ConnectedAppsService({
         h,
         egress,
@@ -345,6 +349,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       domains: (userId) => ctx.domains.facts(userId),
       devices: (userId) => ctx.devices.facts(userId),
       platforms: (userId) => ctx.connectedApps.facts(userId),
+      brokerRequests: (userId, now) => ctx.brokers.facts(userId, now),
       services: async (userId) => ((await users.byId(userId))?.role === 'admin' ? ctx.services.facts() : []),
       stealerHitOwnedBy: async (userId, id) => {
         const hit = await ctx.infostealerHits.ownedBy(userId, id);
@@ -505,6 +510,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.networkService.handlers,
         ...ctx.domains.handlers,
         ...ctx.services.handlers,
+        ...ctx.brokers.handlers,
         ...ctx.lookalikes.handlers,
         ...ctx.oui.handlers,
         ...ctx.datasetSync.handlers,
@@ -524,6 +530,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.networkService.schedules,
         ...ctx.domains.schedules,
         ...ctx.services.schedules,
+        ...ctx.brokers.schedules,
         ...ctx.lookalikes.schedules,
         ...ctx.oui.schedules,
         ...ctx.datasetSync.schedules,

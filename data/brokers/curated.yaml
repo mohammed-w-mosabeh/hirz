@@ -1,0 +1,64 @@
+# Hand-curated UK/EU data brokers, credit reference agencies and marketing-data companies (ADR 0033).
+# Names and websites only: contact addresses and opt-out pages change, so the letter page asks the
+# user to take the address from the company's own privacy page. See README.md before editing.
+brokers:
+  - slug: acxiom-uk
+    name: Acxiom UK
+    website: https://www.acxiom.co.uk
+    region: uk
+    country: GB
+  - slug: experian-uk
+    name: Experian UK
+    website: https://www.experian.co.uk
+    region: uk
+    country: GB
+  - slug: equifax-uk
+    name: Equifax UK
+    website: https://www.equifax.co.uk
+    region: uk
+    country: GB
+  - slug: transunion-uk
+    name: TransUnion UK
+    website: https://www.transunion.co.uk
+    region: uk
+    country: GB
+  - slug: caci
+    name: CACI
+    website: https://www.caci.co.uk
+    region: uk
+    country: GB
+  - slug: 192com
+    name: 192.com
+    website: https://www.192.com
+    region: uk
+    country: GB
+  - slug: dnb-uk
+    name: Dun & Bradstreet UK
+    website: https://www.dnb.co.uk
+    region: uk
+    country: GB
+  - slug: schufa
+    name: SCHUFA Holding
+    website: https://www.schufa.de
+    region: eu
+    country: DE
+  - slug: az-direct
+    name: AZ Direct
+    website: https://www.az-direct.com
+    region: eu
+    country: DE
+  - slug: deutsche-post-direkt
+    name: Deutsche Post Direkt
+    website: https://www.postdirekt.de
+    region: eu
+    country: DE
+  - slug: criteo
+    name: Criteo
+    website: https://www.criteo.com
+    region: eu
+    country: FR
+  - slug: infobel
+    name: Infobel (Kapitol)
+    website: https://www.infobel.com
+    region: eu
+    country: BE

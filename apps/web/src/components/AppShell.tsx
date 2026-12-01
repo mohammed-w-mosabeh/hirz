@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
   Boxes,
+  Building2,
   Database,
   HeartPulse,
   EyeOff,
@@ -50,6 +51,7 @@ const NAV: NavItem[] = [
   { to: '/identities', label: 'nav.identities', icon: Fingerprint },
   { to: '/accounts', label: 'nav.accounts', icon: UserRound },
   { to: '/connected-apps', label: 'nav.connectedApps', icon: Link2 },
+  { to: '/brokers', label: 'nav.brokers', icon: Building2 },
   { to: '/checklist', label: 'nav.checklist', icon: ListChecks },
   { to: '/network', label: 'nav.network', icon: Network },
   { to: '/domains', label: 'nav.domains', icon: Globe },
