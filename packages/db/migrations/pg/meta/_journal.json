@@ -141,6 +141,13 @@
       "when": 1796114525988,
       "tag": "0019_tiny_true_believers",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796115084272,
+      "tag": "0020_illegal_praxagora",
+      "breakpoints": true
     }
   ]
 }

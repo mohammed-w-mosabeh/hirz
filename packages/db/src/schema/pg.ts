@@ -290,6 +290,8 @@ export const networks = pgTable(
       .notNull()
       .default('unknown'),
     routerFirmwareAt: ts('router_firmware_at'),
+    /** Outside check {consentIp, codeHash, codeExpiresAt, result} under the settings key (amendment 2.6e). */
+    outsideEnc: bytes('outside_enc'),
     createdAt: ts('created_at').notNull(),
   },
   (t) => [index('networks_owner_idx').on(t.ownerType, t.ownerId)],

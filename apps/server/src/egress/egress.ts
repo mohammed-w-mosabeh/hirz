@@ -1,6 +1,7 @@
 import { isIP } from 'node:net';
-import { providerDef, type ProviderId } from '@hirz/shared';
+import { isPublicV4, providerDef, type ProviderId } from '@hirz/shared';
 import type { ProvidersRepo } from '../repos/providers.ts';
+import { tcpProbe, type TcpProbe } from './tcp-probe.ts';
 import { EgressError, nodeTransport, type Transport, type TransportResponse } from './transport.ts';
 
 export { EgressError } from './transport.ts';
@@ -24,6 +25,8 @@ export interface EgressOptions {
   /** False disables all outbound traffic (demo mode). */
   enabled: boolean;
   transport?: Transport;
+  /** TCP connect probe for the outside check (tests replace it so nothing leaves the machine). */
+  tcpProbe?: TcpProbe;
   log?: EgressLogger;
 }
 
@@ -39,6 +42,7 @@ export class Egress {
   readonly enabled: boolean;
   private readonly providers: ProvidersRepo;
   private readonly transport: Transport;
+  private readonly probe: TcpProbe;
   /** Set by buildApp to the Fastify logger (which redacts secrets). */
   log: EgressLogger | undefined;
 
@@ -46,7 +50,20 @@ export class Egress {
     this.enabled = opts.enabled;
     this.providers = opts.providers;
     this.transport = opts.transport ?? nodeTransport();
+    this.probe = opts.tcpProbe ?? tcpProbe;
     this.log = opts.log;
+  }
+
+  /**
+   * TCP connect probe of one public IPv4 (ADR 0024 amendment 2.6e). Same gates as HTTP: the kill switch
+   * and the provider setting; the target must be globally routable, never a private or special address.
+   */
+  async tcpProbe(provider: 'outside_check', ip: string, ports: readonly number[]): Promise<number[]> {
+    if (!this.enabled) throw new EgressError('egress_disabled', provider, '(ip)');
+    const setting = await this.providers.get(provider);
+    if (!setting?.enabled) throw new EgressError('provider_disabled', provider, '(ip)');
+    if (!isPublicV4(ip)) throw new EgressError('blocked_address', provider, '(ip)');
+    return this.probe(ip, ports);
   }
 
   /** Throws EgressError if the request may not be made; resolves with the parsed URL otherwise. */

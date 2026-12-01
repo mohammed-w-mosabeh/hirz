@@ -256,6 +256,8 @@ function NetworkCard({
         onSave={(s) => void guarded(() => api.put(`/networks/${n.id}/router-settings`, s))}
       />
 
+      <OutsideSection n={n} guarded={guarded} />
+
       <WifiSection n={n} onSave={(w) => void guarded(() => api.put(`/networks/${n.id}/wifi`, w))} />
 
       {n.devices.length > 0 && (
@@ -530,6 +532,107 @@ function RouterSettingsSection({ n, onSave }: { n: Network; onSave: (s: RouterSe
           />
         </Field>
       </div>
+    </section>
+  );
+}
+
+function OutsideSection({ n, guarded }: { n: Network; guarded: (fn: () => Promise<void>) => Promise<void> }) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const [code, setCode] = useState<string | null>(null);
+  const o = n.outside;
+  const consented = o.target !== null && o.consentIp === o.target;
+  const r = o.result;
+  return (
+    <section className="space-y-2 text-sm" aria-label={t('network.outside.title')} data-outside>
+      <h3 className="font-medium">{t('network.outside.title')}</h3>
+      <p className="text-xs text-fg-muted">{t('network.outside.intro')}</p>
+      {r && (
+        <div className={r.openPorts.length ? 'text-danger' : 'text-ok'} data-outside-result>
+          <p className="text-xs">
+            {t(r.via === 'server' ? 'network.outside.checkedServer' : 'network.outside.checkedManual', {
+              when: fmt.dateTime(r.at),
+            })}{' '}
+            {r.openPorts.length === 0
+              ? t('network.outside.noneOpen')
+              : t('network.outside.open', { count: r.openPorts.length })}
+          </p>
+          {r.openPorts.length > 0 && (
+            <p className="text-xs" dir="ltr">
+              {r.openPorts.map((p) => (RISKY_PORTS[p] ? `${p} (${RISKY_PORTS[p]})` : String(p))).join(', ')}
+            </p>
+          )}
+        </div>
+      )}
+      {o.target === null ? (
+        <p className="text-xs text-fg-muted">{t('network.outside.noAddress')}</p>
+      ) : !consented ? (
+        n.canManage ? (
+          <div className="space-y-2">
+            <p className="text-xs">
+              {t('network.outside.confirmBody')} <strong dir="ltr">{o.target}</strong>
+            </p>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                void guarded(() => api.post(`/networks/${n.id}/outside/consent`, { ip: o.target }))
+              }
+            >
+              {t('network.outside.confirm')}
+            </Button>
+          </div>
+        ) : (
+          <p className="text-xs text-fg-muted">{t('network.outside.askAdmin')}</p>
+        )
+      ) : (
+        n.canManage && (
+          <div className="space-y-2">
+            <p className="text-xs text-fg-muted">
+              {t('network.outside.target')} <span dir="ltr">{o.target}</span>
+            </p>
+            {o.serverBlocked === null ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => void guarded(() => api.post(`/networks/${n.id}/outside/check`))}
+              >
+                {t('network.outside.checkNow')}
+              </Button>
+            ) : (
+              <p className="text-xs text-fg-muted">{t(`network.outside.blocked.${o.serverBlocked}`)}</p>
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() =>
+                void guarded(async () => {
+                  const res = await api.post<{ code: string }>(`/networks/${n.id}/outside/code`);
+                  setCode(res.code);
+                })
+              }
+            >
+              {t('network.outside.getCode')}
+            </Button>
+            {code && (
+              <Alert tone="warn">
+                <strong className="block">{t('network.outside.codeTitle')}</strong>
+                {t('network.outside.codeBody')}
+                <code
+                  dir="ltr"
+                  data-testid="outside-code"
+                  className="mt-2 block break-all rounded bg-surface-muted p-2 text-xs"
+                >
+                  {code}
+                </code>
+                <code dir="ltr" className="mt-2 block break-all rounded bg-surface-muted p-2 text-xs">
+                  {`hirz-agent outside --server ${window.location.origin} --code-file outside-code.txt`}
+                </code>
+              </Alert>
+            )}
+          </div>
+        )
+      )}
     </section>
   );
 }

@@ -314,3 +314,50 @@ was updated within 6 months.
 
 The "check from outside" port test (PLAN §2.6 external exposure) builds on `publicIp` and comes in
 2.6e.
+
+## Amendment (2.6e, 2026-12-01): check from outside
+
+PLAN §2.6 asks for the home's exposure as seen from outside, "via the agent asking a user-configured
+external vantage, or a manual 'check from outside' mode". Both exist. Neither can be pointed at an
+arbitrary internet host.
+
+**Target.** The only target is `publicIp.ip` from 2.6d, an address Hirz observed itself. A manager must
+confirm that exact address first (`POST …/outside/consent {ip}`, re-auth). The confirmation is kept in
+`networks.outside_enc` (sealed). If the address changes, it lapses.
+
+**Manual mode (always available).**
+
+- `POST …/outside/code` (manager, re-auth) returns a one-time code `hirz_out_<networkId>.<random>`.
+  Only its SHA-256 is stored, it expires after 30 minutes, and it works once.
+- `hirz-agent outside` runs on a computer outside the home. It sends the code **in the request body**
+  to `/api/agent/v1/outside/task`, not as a bearer token. The origin check exempts these two endpoints
+  because no cookie or ambient credential is involved.
+- The agent refuses a task unless the target is one public IPv4 and every port is on its compiled-in
+  `TopPorts`. A test keeps that list identical to `TOP_PORTS`.
+- The agent shows the target and asks before probing (TCP connect, 16 at a time, 3 s timeout).
+- The server drops a result posted from the target address itself (`409 inside_network`), because it
+  means the computer was inside. It also drops ports that aren't on the list.
+
+**Server mode (admin opt-in).**
+
+- A new provider `outside_check` (category `network`, off by default) lets the server itself probe
+  the target. The probe lives in the egress module (`Egress.tcpProbe`), behind the same gates as HTTP:
+  the global switch, the provider setting, and a public-IPv4 check (ADR 0009 lint rule: no `node:net`
+  elsewhere).
+- It runs only when the target **equals the address the agent connected from**. That proves the server
+  sits outside the home (on the LAN it sees a private address, so the result is `server_inside`) and
+  that this household reaches the server from that address. A router WAN address that differs from it
+  (a VPN on the agent's computer, say) is `mismatch`.
+- Checks run weekly per eligible network, or on a manager's request at most hourly. Job payloads carry
+  the network id only.
+
+**Findings** (subject `network`; `factsAt` = check time, so a new result reopens a user-resolved one):
+
+- `net_exposed_port`: severity 1.0 if a risky service is open, else 0.6. Details: count and port list.
+- `net_router_admin_exposed` (0.8): one of 22/23/80/443/7547/8080/8443 is open with no enabled UPnP
+  forward on that external port, so it most likely answers on the router itself.
+
+A network with a result adds 2 to the network pillar capacity.
+
+**Rejected:** a third-party port-check service, which would disclose the home address and cost money.
+Letting users type a target, which would turn Hirz into a scanner of other people's hosts.

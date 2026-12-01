@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import type { NetworkList } from '@hirz/shared';
+import { readFileSync } from 'node:fs';
+import { TOP_PORTS, type NetworkList } from '@hirz/shared';
 import type { TransportRequest, TransportResponse } from '../src/egress/transport.ts';
 import { isPrivateMac, JOB_OUI_SYNC, parseManuf } from '../src/network/oui.ts';
 import { completeSetup, makeHarness, type Client, type Harness } from './harness.ts';
@@ -18,9 +19,17 @@ const transport = async (req: TransportRequest): Promise<TransportResponse> => {
   return { status: 200, headers: { 'content-type': 'text/plain' }, body: Buffer.from(manuf) };
 };
 
+const probes: { ip: string; ports: readonly number[] }[] = [];
+let probeOpen: number[] = [];
+const outsideProbe = async (ip: string, ports: readonly number[]) => {
+  probes.push({ ip, ports });
+  return probeOpen;
+};
+
 async function start() {
   calls.length = 0;
-  h = await makeHarness({}, { transport });
+  probes.length = 0;
+  h = await makeHarness({}, { transport, outsideProbe });
   ({ c, userId } = await completeSetup(h));
   const net = (
     (await c.post('/api/v1/networks', { name: 'Home', cidrs: ['192.168.50.0/24'] })).json() as NetworkList
@@ -361,5 +370,165 @@ describe('public address and router settings (2.6d)', () => {
     expect((await put({ remoteAdmin: 'maybe', autoUpdate: 'no', firmwareUpdatedAt: null })).statusCode).toBe(
       400,
     );
+  });
+});
+
+describe('check from outside (2.6e)', () => {
+  const HOME = '81.2.69.160';
+  const OTHER = '81.2.69.200';
+  const agentPost = (url: string, payload: object, remoteAddress = OTHER) =>
+    h.app.inject({ method: 'POST', url, payload, remoteAddress });
+
+  it('the Go agent and the server share one port list', () => {
+    const go = readFileSync(new URL('../../../agent/internal/agent/outside.go', import.meta.url), 'utf8');
+    const block = /var TopPorts = \[\]int\{([^}]*)\}/.exec(go)![1]!;
+    expect(block.match(/\d+/g)!.map(Number)).toEqual([...TOP_PORTS]);
+  });
+
+  it('manual mode: confirm the observed address, one-time code, refused from inside, findings', async () => {
+    const { net, report } = await start();
+    const o = async () => (await networks())[0]!.outside;
+    expect(await o()).toMatchObject({ target: null, serverBlocked: 'disabled', result: null });
+    expect((await c.post(`/api/v1/networks/${net.id}/outside/consent`, { ip: HOME })).statusCode).toBe(409);
+
+    await report({}, HOME);
+    expect(await o()).toMatchObject({ target: HOME, consentIp: null });
+    expect((await c.post(`/api/v1/networks/${net.id}/outside/code`, {})).statusCode).toBe(409);
+    // Only the observed address can be confirmed.
+    expect((await c.post(`/api/v1/networks/${net.id}/outside/consent`, { ip: OTHER })).statusCode).toBe(409);
+    expect((await c.post(`/api/v1/networks/${net.id}/outside/consent`, { ip: HOME })).statusCode).toBe(200);
+
+    const made = await c.post(`/api/v1/networks/${net.id}/outside/code`, {});
+    expect(made.statusCode, made.body).toBe(200);
+    const { code } = made.json() as { code: string };
+    expect(code).toMatch(/^hirz_out_net_/);
+    expect(JSON.stringify(h.ctx.h.sqlite!.client.prepare('SELECT * FROM networks').all())).not.toContain(
+      code,
+    );
+
+    const task = await agentPost('/api/agent/v1/outside/task', { code });
+    expect(task.statusCode, task.body).toBe(200);
+    expect(task.json()).toMatchObject({ networkId: net.id, target: HOME, ports: [...TOP_PORTS] });
+    expect(
+      (await agentPost('/api/agent/v1/outside/task', { code: code.slice(0, -1) + 'x' })).statusCode,
+    ).toBe(401);
+
+    // Sent from the home address itself: the computer is inside, the result would be wrong.
+    const inside = await agentPost('/api/agent/v1/outside/result', { code, openPorts: [80] }, HOME);
+    expect(inside.statusCode).toBe(409);
+    expect(inside.json().detail).toBe('inside_network');
+
+    const ok = await agentPost('/api/agent/v1/outside/result', { code, openPorts: [23, 22, 12345] });
+    expect(ok.statusCode, ok.body).toBe(204);
+    expect((await agentPost('/api/agent/v1/outside/result', { code, openPorts: [] })).statusCode).toBe(401);
+    expect((await o()).result).toMatchObject({
+      ip: HOME,
+      openPorts: [22, 23],
+      riskyPorts: [23],
+      via: 'manual',
+    });
+
+    const ev = await h.ctx.findingsService.evaluate((await h.ctx.users.byId(userId))!);
+    const open = ev.rows.filter((r) => r.status === 'open');
+    expect(open.find((r) => r.kind === 'net_exposed_port')).toMatchObject({ severity: 1000 });
+    expect(open.find((r) => r.kind === 'net_router_admin_exposed')!.detailsJson).toMatchObject({
+      ports: '22,23',
+    });
+  });
+
+  it('a UPnP forward explains a web port: exposed, but not "admin"', async () => {
+    const { net, report } = await start();
+    await report(
+      {
+        router: {
+          ip: '192.168.50.1',
+          upnp: true,
+          mappings: [
+            {
+              protocol: 'TCP',
+              externalPort: 443,
+              internalClient: '192.168.50.20',
+              internalPort: 443,
+              description: 'nas',
+              enabled: true,
+            },
+          ],
+        },
+      },
+      HOME,
+    );
+    await c.post(`/api/v1/networks/${net.id}/outside/consent`, { ip: HOME });
+    const { code } = (await c.post(`/api/v1/networks/${net.id}/outside/code`, {})).json() as { code: string };
+    await agentPost('/api/agent/v1/outside/result', { code, openPorts: [443] });
+    const kinds = await openKinds();
+    expect(kinds).toContain('net_exposed_port');
+    expect(kinds).not.toContain('net_router_admin_exposed');
+    const ev = await h.ctx.findingsService.evaluate((await h.ctx.users.byId(userId))!);
+    expect(ev.rows.find((r) => r.kind === 'net_exposed_port')!.severity).toBe(600);
+  });
+
+  it('server mode: provider on, outside server, consented address only; queued and probed', async () => {
+    const { net, report } = await start();
+    await report({}, HOME);
+    await c.post(`/api/v1/networks/${net.id}/outside/consent`, { ip: HOME });
+    expect((await c.post(`/api/v1/networks/${net.id}/outside/check`, {})).statusCode).toBe(409);
+    await h.ctx.providers.update('outside_check', { enabled: true }, 'test');
+    expect((await networks())[0]!.outside.serverBlocked).toBeNull();
+
+    expect((await c.post(`/api/v1/networks/${net.id}/outside/check`, {})).statusCode).toBe(200);
+    const jobs = h.ctx.h
+      .sqlite!.client.prepare("SELECT payload FROM jobs WHERE kind='outside-check'")
+      .all() as {
+      payload: string;
+    }[];
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]!.payload).not.toContain(HOME);
+
+    probeOpen = [3389];
+    expect(await h.ctx.networkService.runServerCheck(net.id)).toBe(true);
+    expect(probes).toEqual([{ ip: HOME, ports: TOP_PORTS }]);
+    expect((await networks())[0]!.outside.result).toMatchObject({ openPorts: [3389], via: 'server' });
+
+    const sched = await Promise.all(h.ctx.networkService.schedules.map((f) => f(Date.now())));
+    expect(sched.flat().filter((j) => j.kind === 'outside-check')).toHaveLength(1);
+
+    // Provider off again: nothing runs, even for a queued job.
+    await h.ctx.providers.update('outside_check', { enabled: false }, 'test');
+    expect(await h.ctx.networkService.runServerCheck(net.id)).toBe(false);
+    expect(probes).toHaveLength(1);
+    probeOpen = [];
+  });
+
+  it('the egress gate: provider on, public IPv4 only', async () => {
+    await start();
+    await expect(h.ctx.egress.tcpProbe('outside_check', HOME, [80])).rejects.toThrow(/provider_disabled/);
+    await h.ctx.providers.update('outside_check', { enabled: true }, 'test');
+    for (const ip of ['192.168.1.1', '100.64.0.1', '127.0.0.1', '203.0.113.9', '::1', 'example.com'])
+      await expect(h.ctx.egress.tcpProbe('outside_check', ip, [80])).rejects.toThrow(/blocked_address/);
+    expect(probes).toHaveLength(0);
+    await h.ctx.egress.tcpProbe('outside_check', HOME, [80]);
+    expect(probes).toHaveLength(1);
+  });
+
+  it('server mode refuses when the server is inside the home or the addresses disagree', async () => {
+    const { net, report } = await start();
+    await h.ctx.providers.update('outside_check', { enabled: true }, 'test');
+    // Server on the LAN: the agent arrives from a private address; only the router knows the public one.
+    await report(
+      { router: { ip: '192.168.50.1', upnp: true, externalIp: HOME, mappings: [] } },
+      '192.168.50.9',
+    );
+    expect((await networks())[0]!.outside).toMatchObject({ target: HOME, serverBlocked: 'server_inside' });
+    await c.post(`/api/v1/networks/${net.id}/outside/consent`, { ip: HOME });
+    expect(await h.ctx.networkService.runServerCheck(net.id)).toBe(false);
+    expect((await c.post(`/api/v1/networks/${net.id}/outside/check`, {})).statusCode).toBe(409);
+    // Manual mode still works.
+    expect((await c.post(`/api/v1/networks/${net.id}/outside/code`, {})).statusCode).toBe(200);
+
+    // The agent arrives from another public address (a VPN?): the router's address is the target.
+    await report({ router: { ip: '192.168.50.1', upnp: true, externalIp: HOME, mappings: [] } }, OTHER);
+    expect((await networks())[0]!.outside).toMatchObject({ target: HOME, serverBlocked: 'mismatch' });
+    expect(await h.ctx.networkService.runServerCheck(net.id)).toBe(false);
+    expect(probes).toHaveLength(0);
   });
 });

@@ -45,6 +45,8 @@ export const FINDING_KINDS = [
   'net_iot_main_network',
   'net_router_remote_admin',
   'net_router_firmware_old',
+  'net_exposed_port',
+  'net_router_admin_exposed',
   'service_breached',
   'checklist_item',
 ] as const;

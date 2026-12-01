@@ -103,11 +103,15 @@ func (c *Client) do(ctx context.Context, method, path string, body any, out any)
 	}
 	if res.StatusCode >= 300 {
 		var p struct {
-			Code string `json:"code"`
+			Code   string `json:"code"`
+			Detail string `json:"detail"`
 		}
 		_ = json.Unmarshal(data, &p)
 		if p.Code == "" {
 			p.Code = res.Status
+		}
+		if p.Detail != "" {
+			return fmt.Errorf("server error: %s (%s)", p.Code, p.Detail)
 		}
 		return fmt.Errorf("server error: %s", p.Code)
 	}

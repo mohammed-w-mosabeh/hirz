@@ -5,7 +5,7 @@ import { z } from 'zod';
  * module enforces it, so disclosure and enforcement can't drift apart.
  * Strings: `providers.<id>.name`, `providers.<id>.purpose`, `providers.<id>.sends` (en + ar).
  */
-export const PROVIDER_CATEGORIES = ['passwords', 'breaches', 'datasets', 'notifications'] as const;
+export const PROVIDER_CATEGORIES = ['passwords', 'breaches', 'datasets', 'network', 'notifications'] as const;
 export type ProviderCategory = (typeof PROVIDER_CATEGORIES)[number];
 
 export interface ProviderDef {
@@ -133,6 +133,18 @@ export const PROVIDERS = [
     personal: false,
     termsUrl: 'https://www.wireshark.org/download/automated/data/manuf',
     termsVerified: false,
+  },
+  {
+    // The server itself tests a household's public IPv4 for open TCP ports (ADR 0024 amendment 2.6e).
+    // Raw TCP connects, not HTTP egress; only to an address an agent connected from, after consent.
+    id: 'outside_check',
+    category: 'network',
+    hosts: [],
+    userHost: false,
+    apiKey: 'none',
+    personal: false,
+    termsUrl: 'https://hirz.dev/docs/agent#check-from-outside',
+    termsVerified: true,
   },
   {
     id: 'ntfy',

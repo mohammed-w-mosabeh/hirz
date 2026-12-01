@@ -204,6 +204,40 @@ export const routerSettingsSchema = z
   .strict();
 export type RouterSettings = z.infer<typeof routerSettingsSchema>;
 
+/** Check from outside (ADR 0024 amendment 2.6e). */
+export const OUTSIDE_CODE_RE = /^hirz_out_net_[A-Za-z0-9_-]{1,40}\.[A-Za-z0-9_-]{43}$/;
+/** Open from outside, these usually mean a router (or other device) admin interface. */
+export const ADMIN_PORTS = [22, 23, 80, 443, 7547, 8080, 8443] as const;
+export const OUTSIDE_SERVER_BLOCKS = [
+  'disabled',
+  'no_address',
+  'server_inside',
+  'mismatch',
+  'needs_consent',
+] as const;
+export const outsideConsentSchema = z.object({ ip: z.string().max(45) }).strict();
+export const outsideCodeSchema = z.object({ code: z.string(), target: z.string(), expiresAt: z.number() });
+export const outsideTaskRequestSchema = z.object({ code: z.string().max(120) }).strict();
+export const outsideResultSchema = z
+  .object({
+    code: z.string().max(120),
+    openPorts: z.array(z.number().int().min(1).max(65535)).max(TOP_PORTS.length),
+  })
+  .strict();
+export const outsideTaskSchema = z.object({
+  networkId: z.string(),
+  target: z.string(),
+  ports: z.array(z.number()),
+  expiresAt: z.number(),
+});
+export const outsideResultApiSchema = z.object({
+  ip: z.string(),
+  openPorts: z.array(z.number()),
+  riskyPorts: z.array(z.number()),
+  at: z.number(),
+  via: z.enum(['server', 'manual']),
+});
+
 export const networkCreateSchema = z
   .object({ name: z.string().trim().min(1).max(80), cidrs: cidrList })
   .strict();
@@ -267,6 +301,15 @@ export const networkSchema = z.object({
       at: z.number(),
     })
     .nullable(),
+  outside: z.object({
+    /** The public address an outside check tests (null until one is known). */
+    target: z.string().nullable(),
+    /** The address a manager confirmed as the home's; checks need it to equal `target`. */
+    consentIp: z.string().nullable(),
+    /** Why the server can't run the check itself (null = it can). */
+    serverBlocked: z.enum(OUTSIDE_SERVER_BLOCKS).nullable(),
+    result: outsideResultApiSchema.nullable(),
+  }),
   wifi: wifiSettingsSchema.extend({
     /** What the agent saw, if anything. */
     detected: agentWifiSchema.extend({ at: z.number() }).nullable(),

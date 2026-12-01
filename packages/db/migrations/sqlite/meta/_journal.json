@@ -141,6 +141,13 @@
       "when": 1796114525021,
       "tag": "0019_tough_preak",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796115083265,
+      "tag": "0020_wealthy_forgotten_one",
+      "breakpoints": true
     }
   ]
 }

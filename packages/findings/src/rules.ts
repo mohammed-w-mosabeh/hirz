@@ -1,4 +1,4 @@
-import { DRILL_GRACE_DAYS } from '@hirz/shared';
+import { DRILL_GRACE_DAYS, RISKY_PORTS } from '@hirz/shared';
 import {
   BREACH_CLASS_SEVERITY,
   BREACH_DEFAULT_SEVERITY,
@@ -92,6 +92,15 @@ export interface NetworkFact {
   agentsOffline: readonly { id: string; label: string }[];
   /** Router facts per network (ADR 0024 amendment 2.6b). */
   routers?: readonly { networkId: string; label: string; upnp: boolean; openMappings: number }[];
+  /** Latest check from outside per network (ADR 0024 amendment 2.6e). */
+  outside?: readonly {
+    networkId: string;
+    label: string;
+    openPorts: readonly number[];
+    /** Admin-type ports open with no UPnP forward behind them (likely the router itself). */
+    adminPorts: readonly number[];
+    at: number;
+  }[];
   /** Router settings entered by a manager (ADR 0024 amendment 2.6d). */
   routerSettings?: readonly {
     networkId: string;
@@ -408,6 +417,30 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       });
   }
 
+  for (const o of facts.network?.outside ?? []) {
+    const base = {
+      tier: 'high' as const,
+      subjectType: 'network' as const,
+      subjectId: o.networkId,
+      factsAt: o.at,
+    };
+    const risky = o.openPorts.filter((p) => p in RISKY_PORTS);
+    if (o.openPorts.length)
+      add({
+        ...base,
+        kind: 'net_exposed_port',
+        severity: risky.length ? KINDS.net_exposed_port.severity : 0.6,
+        details: { label: o.label, count: o.openPorts.length, ports: o.openPorts.join(',') },
+      });
+    if (o.adminPorts.length)
+      add({
+        ...base,
+        kind: 'net_router_admin_exposed',
+        severity: KINDS.net_router_admin_exposed.severity,
+        details: { label: o.label, ports: o.adminPorts.join(',') },
+      });
+  }
+
   for (const r of facts.network?.routerSettings ?? []) {
     const base = {
       tier: 'high' as const,
@@ -482,7 +515,8 @@ export function pillarCaps(
         (facts.network.routerSettings ?? []).reduce(
           (n, r) => n + Number(r.remoteAdmin !== 'unknown') + Number(firmwareKnown(r)),
           0,
-        )) *
+        ) +
+        (facts.network.outside?.length ?? 0) * 2) *
       TIER_MULTIPLIER.high
     : 0;
   return { passwords, twofa, critical, identity, checklist, network };

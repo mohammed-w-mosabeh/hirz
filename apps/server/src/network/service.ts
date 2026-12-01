@@ -10,7 +10,9 @@ import {
 } from '@hirz/crypto';
 import { newId } from '@hirz/db';
 import {
+  ADMIN_PORTS,
   AGENT_TOKEN_RE,
+  OUTSIDE_CODE_RE,
   HirzError,
   ipInCidrs,
   isPublicV4,
@@ -41,6 +43,9 @@ import {
 } from '../repos/network.ts';
 
 export const JOB_AGENT_OFFLINE = 'agent-offline';
+export const JOB_OUTSIDE_CHECK = 'outside-check';
+const OUTSIDE_CODE_TTL_MS = 30 * 60_000;
+const WEEK = 7 * 24 * 3_600_000;
 const HOUR = 3_600_000;
 export const OFFLINE_AFTER_MS = 24 * HOUR;
 const ENROLL_TTL_MS = 30 * 60_000;
@@ -56,6 +61,12 @@ export interface NetworkServiceDeps {
   bidxKey: Uint8Array;
   /** MAC → vendor (OUI); absent when vendor data is off. */
   vendor?: (mac: string | null) => Promise<string | null>;
+  /** Server-side outside check (2.6e): provider gate, TCP probe and job queue. Absent → manual mode only. */
+  outside?: {
+    enabled: () => Promise<boolean>;
+    probe: (ip: string, ports: readonly number[]) => Promise<number[]>;
+    enqueue: (kind: string, payload: Record<string, unknown>, dedupeKey: string) => Promise<boolean>;
+  };
   /** Router default-password and IoT vendor lists (2.6c); absent → those findings are off. */
   lists?: NetLists;
   /** Notify every user who can see the network (names nothing but the network). */
@@ -68,6 +79,7 @@ export interface NetworkFacts {
   devices: { id: string; label: string; trusted: boolean | null; riskyPorts: number[] }[];
   agentsOffline: { id: string; label: string }[];
   routers: { networkId: string; label: string; upnp: boolean; openMappings: number }[];
+  outside: { networkId: string; label: string; openPorts: number[]; adminPorts: number[]; at: number }[];
   routerSettings: {
     networkId: string;
     label: string;
@@ -89,7 +101,13 @@ export interface NetworkFacts {
 type StoredRouter = RouterFacts & { dnsServers: string[]; at: number };
 type StoredWifi = { ssid: string; security: WifiSecurity; at: number };
 type StoredPublic = { ip: string; at: number };
-type SealedColumn = 'router_enc' | 'wifi_enc' | 'public_enc';
+type StoredOutside = {
+  consentIp?: string;
+  codeHash?: string;
+  codeExpiresAt?: number;
+  result?: { ip: string; openPorts: number[]; at: number; via: 'server' | 'manual' };
+};
+type SealedColumn = 'router_enc' | 'wifi_enc' | 'public_enc' | 'outside_enc';
 const netAad = (id: string, column: SealedColumn) => ({ table: 'networks', column, rowId: id });
 
 const token = (prefix: string) => `${prefix}${toBase64Url(randomBytes(32))}`;
@@ -153,7 +171,12 @@ export class NetworkService {
   }
 
   private async unseal<T>(n: NetworkRow, column: SealedColumn): Promise<T | null> {
-    const blob = { router_enc: n.routerEnc, wifi_enc: n.wifiEnc, public_enc: n.publicEnc }[column];
+    const blob = {
+      router_enc: n.routerEnc,
+      wifi_enc: n.wifiEnc,
+      public_enc: n.publicEnc,
+      outside_enc: n.outsideEnc,
+    }[column];
     if (!blob) return null;
     try {
       return JSON.parse(
@@ -169,6 +192,117 @@ export class NetworkService {
   private routerOf = (n: NetworkRow) => this.unseal<StoredRouter>(n, 'router_enc');
   private wifiOf = (n: NetworkRow) => this.unseal<StoredWifi>(n, 'wifi_enc');
   private publicOf = (n: NetworkRow) => this.unseal<StoredPublic>(n, 'public_enc');
+  private async outsideOf(n: NetworkRow): Promise<StoredOutside> {
+    return (await this.unseal<StoredOutside>(n, 'outside_enc')) ?? {};
+  }
+  private async saveOutside(n: NetworkRow, o: StoredOutside): Promise<void> {
+    await this.d.repo.updateNetwork(n.id, { outsideEnc: await this.seal(n, 'outside_enc', o) });
+  }
+
+  /**
+   * Outside-check targets (2.6e). The manual check tests `publicIp.ip`. The server tests it only when it
+   * is the address the agent connected from (so the server is outside the home and the address is this
+   * household's), and only after a manager confirmed that exact address.
+   */
+  private async outsideState(n: NetworkRow) {
+    const [pub, o, on] = await Promise.all([
+      this.publicIpApi(n),
+      this.outsideOf(n),
+      this.d.outside?.enabled() ?? Promise.resolve(false),
+    ]);
+    const target = pub?.ip ?? null;
+    const consented = target !== null && o.consentIp === target;
+    let serverBlocked: Network['outside']['serverBlocked'] = null;
+    if (!on) serverBlocked = 'disabled';
+    else if (!pub?.agentIp) serverBlocked = pub?.routerIp ? 'server_inside' : 'no_address';
+    else if (pub.agentIp !== target) serverBlocked = 'mismatch';
+    else if (!consented) serverBlocked = 'needs_consent';
+    return { target, consented, serverBlocked, o };
+  }
+
+  private async outsideApi(n: NetworkRow): Promise<Network['outside']> {
+    const { target, serverBlocked, o } = await this.outsideState(n);
+    const r = o.result;
+    return {
+      target,
+      consentIp: o.consentIp ?? null,
+      serverBlocked,
+      result: r ? { ...r, riskyPorts: riskyPorts(r.openPorts) } : null,
+    };
+  }
+
+  async outsideConsent(n: NetworkRow, ip: string): Promise<void> {
+    const { target, o } = await this.outsideState(n);
+    // Only the address Hirz itself observed can be confirmed: never an address the user types.
+    if (target === null || ip !== target) throw new HirzError('conflict');
+    await this.saveOutside(n, { ...o, consentIp: ip });
+  }
+
+  /** One-time code for `hirz-agent outside`, run on a computer outside the home. */
+  async outsideCode(n: NetworkRow, now = Date.now()) {
+    const { target, consented, o } = await this.outsideState(n);
+    if (!target || !consented) throw new HirzError('conflict');
+    const code = `hirz_out_${n.id}.${toBase64Url(randomBytes(32))}`;
+    const expiresAt = now + OUTSIDE_CODE_TTL_MS;
+    await this.saveOutside(n, { ...o, codeHash: sha256Hex(code), codeExpiresAt: expiresAt });
+    return { code, target, expiresAt };
+  }
+
+  private async byOutsideCode(code: string, now: number) {
+    if (!OUTSIDE_CODE_RE.test(code)) throw new HirzError('unauthenticated');
+    const n = await this.d.repo.network(code.slice('hirz_out_'.length, code.indexOf('.')));
+    if (!n?.consentAt) throw new HirzError('unauthenticated');
+    const st = await this.outsideState(n);
+    const o = st.o;
+    if (!o.codeHash || o.codeHash !== sha256Hex(code) || (o.codeExpiresAt ?? 0) < now)
+      throw new HirzError('unauthenticated');
+    // The address changed (or consent lapsed) since the code was made: refuse.
+    if (!st.target || !st.consented) throw new HirzError('conflict');
+    return { n, target: st.target, o };
+  }
+
+  async outsideTask(code: string, now = Date.now()) {
+    const { n, target, o } = await this.byOutsideCode(code, now);
+    return { networkId: n.id, target, ports: [...TOP_PORTS], expiresAt: o.codeExpiresAt! };
+  }
+
+  /** Results from the outside computer. Single use; refused when sent from the target itself (inside). */
+  async outsideResult(code: string, openPorts: number[], sourceIp: string | undefined, now = Date.now()) {
+    const { n, target, o } = await this.byOutsideCode(code, now);
+    if (sourceIp && unmapV4(sourceIp) === target) throw new HirzError('conflict', 'inside_network');
+    const allowed = new Set<number>(TOP_PORTS);
+    const ports = [...new Set(openPorts.filter((p) => allowed.has(p)))].sort((a, b) => a - b);
+    await this.saveOutside(n, {
+      consentIp: o.consentIp,
+      result: { ip: target, openPorts: ports, at: now, via: 'manual' },
+    });
+  }
+
+  /** Queue a server-side check now (manager button), at most one per network per hour. */
+  async requestServerCheck(n: NetworkRow, now = Date.now()): Promise<void> {
+    const st = await this.outsideState(n);
+    if (st.serverBlocked || !this.d.outside) throw new HirzError('conflict', st.serverBlocked ?? 'disabled');
+    await this.d.outside.enqueue(
+      JOB_OUTSIDE_CHECK,
+      { networkId: n.id },
+      `${JOB_OUTSIDE_CHECK}:${n.id}:h${Math.floor(now / 3_600_000)}`,
+    );
+  }
+
+  async runServerCheck(networkId: string, now = Date.now()): Promise<boolean> {
+    const n = await this.d.repo.network(networkId);
+    if (!n?.consentAt || !this.d.outside) return false;
+    const st = await this.outsideState(n);
+    // Re-checked at run time: the provider may be off, the address may have changed.
+    if (st.serverBlocked || !st.target || !isPublicV4(st.target)) return false;
+    const open = await this.d.outside.probe(st.target, TOP_PORTS);
+    const fresh = await this.outsideOf(n);
+    await this.saveOutside(n, {
+      ...fresh,
+      result: { ip: st.target, openPorts: open, at: now, via: 'server' },
+    });
+    return true;
+  }
 
   /**
    * The home's public IPv4 (2.6d): the router's WAN address if it is public, else the address the agent
@@ -256,6 +390,7 @@ export class NetworkService {
           firmwareUpdatedAt: n.routerFirmwareAt,
         },
         publicIp: await this.publicIpApi(n),
+        outside: await this.outsideApi(n),
         createdAt: n.createdAt,
       })),
     );
@@ -316,6 +451,7 @@ export class NetworkService {
       routerRemoteAdmin: 'unknown',
       routerAutoUpdate: 'unknown',
       routerFirmwareAt: null,
+      outsideEnc: null,
       createdAt: now,
     };
     await this.d.repo.insertNetwork(row);
@@ -336,6 +472,7 @@ export class NetworkService {
             routerEnc: null,
             wifiEnc: null,
             publicEnc: null,
+            outsideEnc: null,
           }
         : {}),
     });
@@ -525,6 +662,7 @@ export class NetworkService {
       autoUpdate: n.routerAutoUpdate,
       firmwareUpdatedAt: n.routerFirmwareAt,
     }));
+    const outside: NetworkFacts['outside'] = [];
     const routers: NetworkFacts['routers'] = [];
     const wifi: NetworkFacts['wifi'] = [];
     const lists = this.d.lists;
@@ -537,6 +675,20 @@ export class NetworkService {
           upnp: r.upnp,
           openMappings: r.mappings.filter((m) => m.enabled).length,
         });
+      const res = (await this.outsideOf(n)).result;
+      if (res) {
+        // An admin-type port with no UPnP forward behind it most likely answers on the router itself.
+        const forwarded = new Set((r?.mappings ?? []).filter((m) => m.enabled).map((m) => m.externalPort));
+        outside.push({
+          networkId: n.id,
+          label: n.name,
+          openPorts: res.openPorts,
+          adminPorts: res.openPorts.filter(
+            (p) => (ADMIN_PORTS as readonly number[]).includes(p) && !forwarded.has(p),
+          ),
+          at: res.at,
+        });
+      }
       let iotDevices = 0;
       if (lists)
         for (const d of devices.filter((x) => x.networkId === n.id)) {
@@ -554,6 +706,7 @@ export class NetworkService {
       });
     }
     return {
+      outside,
       routers,
       routerSettings,
       wifi,
@@ -586,11 +739,31 @@ export class NetworkService {
 
   readonly handlers: Record<string, JobHandler> = {
     [JOB_AGENT_OFFLINE]: async () => void (await this.checkOffline()),
+    [JOB_OUTSIDE_CHECK]: async (job) => {
+      const id = (job.payload as { networkId?: unknown }).networkId;
+      if (typeof id === 'string') await this.runServerCheck(id);
+    },
   };
 
   readonly schedules: Schedule[] = [
     async (now) => [
       { kind: JOB_AGENT_OFFLINE, payload: {}, dedupeKey: `${JOB_AGENT_OFFLINE}:h${Math.floor(now / HOUR)}` },
     ],
+    // Weekly server-side outside check for every network where it may run (2.6e).
+    async (now) => {
+      if (!(await this.d.outside?.enabled())) return [];
+      const ids = [...new Set((await this.d.repo.enrolledAgents()).map((a) => a.networkId))];
+      const out = [];
+      for (const id of ids) {
+        const n = await this.d.repo.network(id);
+        if (n?.consentAt && !(await this.outsideState(n)).serverBlocked)
+          out.push({
+            kind: JOB_OUTSIDE_CHECK,
+            payload: { networkId: id },
+            dedupeKey: `${JOB_OUTSIDE_CHECK}:${id}:w${Math.floor(now / WEEK)}`,
+          });
+      }
+      return out;
+    },
   ];
 }

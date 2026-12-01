@@ -15,10 +15,15 @@ import (
 	"github.com/mohammed-w-mosabeh/hirz/agent/internal/agent"
 )
 
+// stdin is read for the outside-check confirmation (a variable so tests can replace it).
+var stdin io.Reader = os.Stdin
+
 const usage = `hirz-agent — Hirz home network agent
 
   hirz-agent enroll --server <url> --code-file <file> [--allow-http]
   hirz-agent run [--once] [--dry-run]
+  hirz-agent outside --server <url> --code-file <file> [--yes] [--allow-http]
+      (run once on a computer OUTSIDE your home to test which ports are open from the internet)
   hirz-agent version
 
 The agent only scans the private address ranges an admin registered and consented to in Hirz,
@@ -76,6 +81,49 @@ func run(ctx context.Context, args []string, getenv func(string) string, out, er
 			return 1
 		}
 		fmt.Fprintf(out, "Enrolled with %s. Delete the code file, then run `hirz-agent run`.\n", srv)
+		return 0
+	case "outside":
+		fs := flag.NewFlagSet("outside", flag.ContinueOnError)
+		fs.SetOutput(errw)
+		server := fs.String("server", "", "Hirz server URL")
+		codeFile := fs.String("code-file", "", "file holding the outside-check code")
+		yes := fs.Bool("yes", false, "don't ask before testing")
+		allowHTTP := fs.Bool("allow-http", false, "allow plain http")
+		if err := fs.Parse(args[1:]); err != nil || *server == "" || *codeFile == "" {
+			fmt.Fprint(errw, usage)
+			return 1
+		}
+		srv, err := agent.CheckServer(*server, *allowHTTP)
+		if err != nil {
+			fmt.Fprintln(errw, err)
+			return 1
+		}
+		code, err := os.ReadFile(*codeFile)
+		if err != nil {
+			fmt.Fprintln(errw, "can't read the code file")
+			return 1
+		}
+		confirm := func(t agent.OutsideTask) bool {
+			fmt.Fprintf(out, "This will test %d TCP ports on %s from this computer.\n", len(t.Ports), t.Target)
+			fmt.Fprintln(out, "Only continue if that is your home's address and this computer is NOT on your home network.")
+			if *yes {
+				return true
+			}
+			fmt.Fprint(out, "Continue? [y/N] ")
+			var answer string
+			_, _ = fmt.Fscanln(stdin, &answer)
+			return strings.EqualFold(strings.TrimSpace(answer), "y")
+		}
+		open, err := agent.Outside(ctx, srv, string(code), nil, nil, confirm)
+		if err != nil {
+			fmt.Fprintln(errw, err)
+			return 2
+		}
+		if len(open) == 0 {
+			fmt.Fprintln(out, "No tested port answered from outside. Results sent to Hirz.")
+		} else {
+			fmt.Fprintf(out, "Open from outside: %v. Results sent to Hirz; see the Network page.\n", open)
+		}
 		return 0
 	case "run":
 		fs := flag.NewFlagSet("run", flag.ContinueOnError)

@@ -139,6 +139,8 @@ export interface ContextOptions {
   mailer?: Mailer;
   /** age scrypt work factor for passphrase backups (tests use a low value). */
   scryptLogN?: number;
+  /** TCP probe for the server-side outside check (tests: never touch the internet). */
+  outsideProbe?: (ip: string, ports: readonly number[]) => Promise<number[]>;
 }
 
 export async function createContext(config: HirzConfig, opts: ContextOptions = {}): Promise<AppContext> {
@@ -160,7 +162,12 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
     const users = new UsersRepo(h);
     const credentials = new CredentialsRepo(h);
     const providers = new ProvidersRepo(h, keys.settings);
-    const egress = new Egress({ providers, enabled: !config.demoMode, transport: opts.transport });
+    const egress = new Egress({
+      providers,
+      enabled: !config.demoMode,
+      transport: opts.transport,
+      tcpProbe: opts.outsideProbe,
+    });
     const identities = new IdentitiesRepo(h);
     const breaches = new BreachesRepo(h);
     const jobs = new JobQueue(h);
@@ -388,6 +395,11 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       bidxKey: keys.bidx,
       vendor: (mac) => ctx.oui.vendor(mac),
       lists: loadNetLists(),
+      outside: {
+        enabled: async () => egress.enabled && !!(await providers.get('outside_check'))?.enabled,
+        probe: (ip, ports) => egress.tcpProbe('outside_check', ip, ports),
+        enqueue: async (kind, payload, dedupeKey) => !!(await jobs.enqueue(kind, payload, { dedupeKey })),
+      },
       notify: async (userIds, event, key) => {
         for (const id of userIds) await ctx.notify.notify(id, event, {}, key);
       },

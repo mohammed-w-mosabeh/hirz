@@ -107,10 +107,36 @@ sudo systemctl daemon-reload && sudo systemctl enable --now hirz-agent
 - `hirz-agent run` — scan every hour (the server sets the interval); retries after 5 minutes on
   errors; stops if the server revokes it.
 - `hirz-agent run --once` / `--dry-run` — one scan; `--dry-run` prints the report instead of sending it.
+- `hirz-agent outside --server URL --code-file FILE [--yes]` — the check from outside (below).
 - `hirz-agent version`.
 
 The state file (`$HIRZ_AGENT_STATE`, default `~/.config/hirz-agent/agent.json`, mode `0600`) holds the
 agent token and the server's signing key. Revoke the agent on the Network page if the computer is lost.
+
+## Check from outside
+
+Which ports on your home's public address answer from the internet? This can't be tested from inside
+your home: the router answers its own address differently from the inside. Hirz learns the address from
+the router (UPnP) or from the address the agent connects from. A network manager must confirm it on the
+Network page before any check runs. Hirz never tests an address that someone typed in.
+
+- **From another computer (always available).** On the Network page choose "Get a code to check from
+  another computer". On a computer **outside** your home network, for example a laptop on mobile data,
+  save the code to a file and run `hirz-agent outside --server URL --code-file FILE`.
+  - The code works once, for 30 minutes.
+  - The agent refuses anything but one public IPv4 address and ports from its own built-in list, so it
+    shows you the address and asks before testing.
+  - If the result arrives from your home address itself, Hirz rejects it, because it would be wrong.
+- **From the Hirz server.** If your server runs outside your home (for example on a VPS), an
+  administrator can turn on "Hirz — check from outside" under Privacy & providers. The server then
+  tests the confirmed address weekly, or when you press "Check now".
+  - It refuses when it's inside the home: the agent then reaches it from a private address.
+  - It also refuses when the address it sees differs from the router's (for example a VPN on the
+    agent's computer).
+
+Open ports become findings. A risky service (Telnet, SMB, RDP…) is the most severe. An admin-type port
+(22, 23, 80, 443, 7547, 8080, 8443) that no UPnP forward explains points to the router's own remote
+management.
 
 ## Alerts
 

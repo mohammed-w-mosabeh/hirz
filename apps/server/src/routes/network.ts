@@ -16,6 +16,11 @@ import {
   networkUpdateSchema,
   wifiSettingsSchema,
   routerSettingsSchema,
+  outsideCodeSchema,
+  outsideConsentSchema,
+  outsideResultSchema,
+  outsideTaskRequestSchema,
+  outsideTaskSchema,
 } from '@hirz/shared';
 import type { AppContext } from '../context.ts';
 
@@ -111,6 +116,55 @@ export function networkRoutes(app: FastifyInstance, ctx: AppContext): void {
       await S.setRouterSettings(await S.require(u, req.params.id, true), req.body);
       await audit(u, 'network.router_settings', req.params.id);
       return list(u);
+    },
+  );
+
+  // ---- Check from outside (ADR 0024 amendment 2.6e) ----
+
+  r.post(
+    '/api/v1/networks/:id/outside/consent',
+    {
+      config: { policy: 'user', reauth: true },
+      schema: {
+        tags: ['network'],
+        params: idParams,
+        body: outsideConsentSchema,
+        response: { 200: networkListSchema },
+      },
+    },
+    async (req) => {
+      const u = req.auth!.user.id;
+      await S.outsideConsent(await S.require(u, req.params.id, true), req.body.ip);
+      await audit(u, 'network.outside_consent', req.params.id);
+      return list(u);
+    },
+  );
+
+  r.post(
+    '/api/v1/networks/:id/outside/check',
+    {
+      config: { policy: 'user', rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: { tags: ['network'], params: idParams, response: { 200: networkListSchema } },
+    },
+    async (req) => {
+      const u = req.auth!.user.id;
+      await S.requestServerCheck(await S.require(u, req.params.id, true));
+      await audit(u, 'network.outside_check', req.params.id);
+      return list(u);
+    },
+  );
+
+  r.post(
+    '/api/v1/networks/:id/outside/code',
+    {
+      config: { policy: 'user', reauth: true, rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: { tags: ['network'], params: idParams, response: { 200: outsideCodeSchema } },
+    },
+    async (req) => {
+      const u = req.auth!.user.id;
+      const out = await S.outsideCode(await S.require(u, req.params.id, true));
+      await audit(u, 'network.outside_code', req.params.id);
+      return out;
     },
   );
 
@@ -220,6 +274,29 @@ export function networkRoutes(app: FastifyInstance, ctx: AppContext): void {
     '/api/agent/v1/config',
     { config: { policy: 'agent' }, schema: { tags: ['agent'], response: { 200: agentConfigSchema } } },
     async (req) => S.config(req.agent!.agentId, req.agent!.networkId),
+  );
+
+  // The outside check authenticates with its one-time code in the body (like enrolment).
+  r.post(
+    '/api/agent/v1/outside/task',
+    {
+      config: { policy: 'public', rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: { tags: ['agent'], body: outsideTaskRequestSchema, response: { 200: outsideTaskSchema } },
+    },
+    async (req) => S.outsideTask(req.body.code),
+  );
+
+  r.post(
+    '/api/agent/v1/outside/result',
+    {
+      config: { policy: 'public', rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: { tags: ['agent'], body: outsideResultSchema },
+    },
+    async (req, reply) => {
+      await S.outsideResult(req.body.code, req.body.openPorts, req.ip);
+      await ctx.audit.append({ action: 'network.outside_result', actor: null, target: null });
+      return reply.status(204).send();
+    },
   );
 
   r.post(

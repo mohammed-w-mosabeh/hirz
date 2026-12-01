@@ -219,7 +219,8 @@
       "passwords": "Password checks",
       "breaches": "Breach monitoring",
       "datasets": "Public datasets",
-      "notifications": "Notifications"
+      "notifications": "Notifications",
+      "network": "Home network"
     },
     "sends": "Sends:",
     "userHost": "Server you configure",
@@ -305,6 +306,11 @@
       "name": "Wireshark — device vendor names",
       "purpose": "Shows who made each device on your network from the first part of its MAC address. The file is downloaded once a week.",
       "sends": "Nothing about you: a plain download of the file."
+    },
+    "outside_check": {
+      "name": "Hirz — check from outside",
+      "purpose": "Lets this server test which ports are open on your home’s public address, from outside your network. It only runs when the server is outside the home, and only against an address a network manager confirmed.",
+      "sends": "TCP connection attempts to your home’s public address only (about 100 ports, weekly or on request)."
     }
   },
   "identities": {
@@ -979,6 +985,18 @@
         "why": "Router vulnerabilities are found all the time, and a router that isn’t updated stays open to them.",
         "fix": "Install the latest update from the router’s admin page and turn on automatic updates if it has them, then update the date on the Network page. If the maker no longer supports the router, replace it.",
         "short": "Old router firmware"
+      },
+      "net_exposed_port": {
+        "title": "{name}: {count, plural, one {# port} other {# ports}} open to the internet",
+        "why": "Every service that answers from the internet can be tried by anyone, for passwords or exploits. Telnet, SMB, RDP and similar services are especially dangerous.",
+        "fix": "Remove the router’s port forward for any service you don’t need from outside. For what you do need, use a VPN instead of opening the port.",
+        "short": "Ports open to the internet"
+      },
+      "net_router_admin_exposed": {
+        "title": "{name}: an admin port answers from the internet",
+        "why": "Ports like 80, 443, 22 or 7547 answer from outside with no UPnP forward behind them. That usually means the router itself exposes its admin page, or the ISP’s management port.",
+        "fix": "Turn off remote management on the router and remove any manual forward of these ports, then check from outside again.",
+        "short": "Admin exposed"
       }
     }
   },
@@ -1708,6 +1726,30 @@
       "autoUpdate": "Automatic firmware updates?",
       "firmware": "Firmware last updated",
       "firmwareHelp": "Leave empty if you don’t know."
+    },
+    "outside": {
+      "title": "Check from outside",
+      "intro": "Tests which ports on your home’s public address can be reached from the internet.",
+      "noAddress": "Hirz doesn’t know your home’s public address yet. It learns it from the router (UPnP), or when the agent connects to a server outside your home.",
+      "confirmBody": "Is this your home’s public address?",
+      "confirm": "Yes, it’s mine: allow checks from outside",
+      "askAdmin": "A network manager needs to confirm the address first.",
+      "target": "Address that will be tested:",
+      "checkNow": "Check now from the server",
+      "getCode": "Get a code to check from another computer",
+      "codeTitle": "Outside-check code (shown once, valid for 30 minutes)",
+      "codeBody": "On a computer outside your home network (for example on mobile data), save the code to a file and run the command below.",
+      "checkedServer": "Checked by the server {when}:",
+      "checkedManual": "Checked from an outside computer {when}:",
+      "noneOpen": "no ports open.",
+      "open": "{count, plural, one {# port open:} other {# ports open:}}",
+      "blocked": {
+        "disabled": "The administrator hasn’t allowed this server to run the check (Privacy & providers). Use a code instead.",
+        "no_address": "The server doesn’t know your public address.",
+        "server_inside": "This server is inside your home network, so it can’t see it from outside. Use a code instead.",
+        "mismatch": "The address the server sees differs from the router’s (a VPN?), so the server won’t test it. Use a code instead.",
+        "needs_consent": "Confirm the address first."
+      }
     }
   }
 }
