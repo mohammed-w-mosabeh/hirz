@@ -52,7 +52,7 @@ const NAV: NavItem[] = [
   { to: '/domains', label: 'nav.domains', icon: Globe },
   { label: 'nav.devices', icon: LaptopMinimal },
   { to: '/family', label: 'nav.family', icon: Users },
-  { label: 'nav.reports', icon: FileText },
+  { to: '/reports', label: 'nav.reports', icon: FileText },
   { to: '/settings', label: 'nav.settings', icon: Settings },
   { to: '/settings/notifications', label: 'nav.notifications', icon: Bell },
   { to: '/settings/privacy', label: 'nav.privacy', icon: EyeOff },
@@ -99,14 +99,14 @@ export function AppShell() {
   };
 
   return (
-    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr]">
+    <div className="min-h-dvh lg:grid lg:grid-cols-[16rem_1fr] print:block">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:start-2 focus:top-2 focus:z-50 focus:rounded-lg focus:bg-surface focus:p-2"
       >
         {t('common.skipToContent')}
       </a>
-      <aside className="border-b border-border bg-surface lg:min-h-dvh lg:border-b-0 lg:border-e">
+      <aside className="border-b border-border bg-surface lg:min-h-dvh lg:border-b-0 lg:border-e print:hidden">
         <div className="flex items-center justify-between p-4">
           <BrandMark />
         </div>
@@ -141,7 +141,7 @@ export function AppShell() {
         </nav>
       </aside>
       <div className="min-w-0">
-        <header className="flex items-center justify-end gap-2 border-b border-border bg-surface/60 px-4 py-2 backdrop-blur">
+        <header className="flex items-center justify-end gap-2 border-b border-border bg-surface/60 px-4 py-2 backdrop-blur print:hidden">
           <span className="me-auto text-sm text-fg-muted">{me.data?.user.displayName}</span>
           <PreferencesBar signedIn />
           <Button variant="ghost" size="sm" onClick={signOut}>
@@ -159,7 +159,7 @@ export function AppShell() {
             <Alert tone="warn">{t('common.offline')}</Alert>
           </div>
         )}
-        <main id="main" className="mx-auto max-w-5xl p-4 lg:p-8">
+        <main id="main" className="mx-auto max-w-5xl p-4 lg:p-8 print:max-w-none print:p-0">
           <Outlet />
         </main>
       </div>

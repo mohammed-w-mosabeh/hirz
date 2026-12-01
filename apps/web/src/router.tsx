@@ -12,6 +12,7 @@ import { JobsPage } from './features/admin/JobsPage.tsx';
 import { HibpDomainsPage } from './features/admin/HibpDomainsPage.tsx';
 import { NetworkPage } from './features/network/NetworkPage.tsx';
 import { DomainsPage } from './features/domains/DomainsPage.tsx';
+import { ReportsPage } from './features/reports/ReportsPage.tsx';
 import { IdentitiesPage } from './features/identities/IdentitiesPage.tsx';
 import { PasswordsPage } from './features/passwords/PasswordsPage.tsx';
 import { LoginPage } from './features/auth/LoginPage.tsx';
@@ -150,6 +151,11 @@ const domainsRoute = createRoute({
   path: '/domains',
   component: DomainsPage,
 });
+const reportsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/reports',
+  component: ReportsPage,
+});
 const familyRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/family',
@@ -191,6 +197,7 @@ const routeTree = rootRoute.addChildren([
     hibpDomainsRoute,
     networkRoute,
     domainsRoute,
+    reportsRoute,
   ]),
 ]);
 

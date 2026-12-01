@@ -37,3 +37,25 @@ test('enter the demo, browse seeded data, switch to Arabic locally, writes are r
   expect(res.status()).toBe(403);
   expect(violations).toEqual([]);
 });
+
+test('reports: posture report and emergency kit render from the seeded data and print without the app chrome', async ({
+  page,
+}) => {
+  const violations = watchViolations(page);
+  await page.goto(server.url);
+  await page.getByRole('button', { name: 'Explore the demo' }).click();
+  await page.getByRole('link', { name: 'Reports' }).click();
+  await expect(page.getByRole('heading', { name: 'Security posture report' })).toBeVisible();
+  await expect(page.locator('[data-report-score]')).toContainText('/ 100');
+  await expect(page.locator('[data-report-findings]')).toBeVisible();
+
+  await page.getByRole('tab', { name: 'Emergency kit' }).click();
+  await expect(page.getByRole('heading', { name: 'Emergency kit', exact: true })).toBeVisible();
+  await expect(page.getByText('never the codes themselves', { exact: false })).toBeVisible();
+  await expect(page.locator('[data-kit-accounts]')).toBeVisible();
+
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+  await expect(page.locator('[data-sheet]')).toBeVisible();
+  expect(violations).toEqual([]);
+});
