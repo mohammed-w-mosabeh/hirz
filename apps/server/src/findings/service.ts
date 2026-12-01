@@ -6,6 +6,7 @@ import {
   type DerivedFinding,
   type Facts,
   type DomainFact,
+  type DeviceFact,
   type NetworkFact,
 } from '@hirz/findings';
 import { explain, KINDS, score, type Candidate, type ScoringInput } from '@hirz/scoring';
@@ -58,6 +59,8 @@ export interface FindingsServiceDeps {
   network?: (userId: string, now: number) => Promise<NetworkFact>;
   /** Owned domains and their checks (ADR 0025). */
   domains?: (userId: string) => Promise<DomainFact>;
+  /** The user's devices (ADR 0030). */
+  devices?: (userId: string) => Promise<DeviceFact[]>;
   /** Infostealer hits (ADR 0023). */
   stealerHits?: (userId: string) => Promise<
     {
@@ -107,6 +110,7 @@ export class FindingsService {
     const hits = (await this.d.stealerHits?.(user.id)) ?? [];
     const network = await this.d.network?.(user.id, now);
     const domains = await this.d.domains?.(user.id);
+    const devices = (await this.d.devices?.(user.id)) ?? [];
     const { accounts } = await this.d.accounts.list(user, { withPrivate: false });
     const blast = (await this.d.blast?.(user, accounts)) ?? new Map();
     const { merged } = await this.d.vault.mergedEntries(user.id);
@@ -126,6 +130,7 @@ export class FindingsService {
         .map((a) => ({ methods: a.effectiveMethods, codesStored: a.recovery.codesStored })),
       monitoredEmails: identities.filter((i) => i.type === 'email' && i.monitor).length,
       phoneIds: identities.filter((i) => i.type === 'phone').map((i) => i.id),
+      devices: devices.map((d) => ({ kind: d.kind, posture: d.posture })),
       now,
       ...(network
         ? {
@@ -183,6 +188,7 @@ export class FindingsService {
         normal: comp.emails.find((e) => e.identityId === id)!.normal,
       })),
       ...(domains ? { domains } : {}),
+      devices,
       // A status change also counts as a change (a reopened hit reopens a user-resolved finding).
       stealerHits: hits.map((h) => ({
         id: h.id,

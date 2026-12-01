@@ -1,5 +1,5 @@
 import { blob, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core';
-import type { DomainChecks } from '@hirz/shared';
+import type { DevicePosture, DomainChecks } from '@hirz/shared';
 
 // Keep in lockstep with ./pg.ts (ADR 0001). Timestamps are epoch milliseconds.
 const ts = (name: string) => integer(name, { mode: 'number' });
@@ -782,4 +782,30 @@ export const cliDevices = sqliteTable(
     lastSeenAt: ts('last_seen_at'),
   },
   (t) => [index('cli_devices_user_idx').on(t.userId)],
+);
+
+/**
+ * The user's own phones, tablets and computers (PLAN §2.8, ADR 0030): guided-check answers, later agent
+ * check-ins. Names are the user's labels; nothing here identifies the hardware.
+ */
+export const endpoints = sqliteTable(
+  'endpoints',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    agentId: text('agent_id'),
+    source: text('source', { enum: ['manual', 'agent'] }).notNull(),
+    name: text('name').notNull(),
+    kind: text('kind', { enum: ['phone', 'tablet', 'laptop', 'desktop'] }).notNull(),
+    os: text('os', { enum: ['ios', 'android', 'windows', 'macos', 'linux', 'chromeos', 'other'] }).notNull(),
+    osVersion: text('os_version'),
+    posture: json<DevicePosture>('posture').notNull(),
+    reviewedAt: ts('reviewed_at'),
+    lastSeen: ts('last_seen'),
+    createdAt: ts('created_at').notNull(),
+    updatedAt: ts('updated_at').notNull(),
+  },
+  (t) => [index('endpoints_user_idx').on(t.userId)],
 );

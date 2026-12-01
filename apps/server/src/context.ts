@@ -45,6 +45,8 @@ import { HibpDomainsRepo } from './repos/hibp-domains.ts';
 import { NetworkRepo } from './repos/network.ts';
 import { DomainsRepo } from './repos/domains.ts';
 import { DomainService } from './domains/service.ts';
+import { DeviceService } from './devices/service.ts';
+import { EndpointsRepo } from './repos/endpoints.ts';
 import { blastFor } from './accounts/blast-service.ts';
 import { JOB_LOOKALIKE_SCAN, LookalikeService } from './domains/lookalikes.ts';
 import type { DnsBackend } from './egress/dns.ts';
@@ -93,6 +95,7 @@ export interface AppContext {
   network: NetworkRepo;
   networkService: NetworkService;
   domains: DomainService;
+  devices: DeviceService;
   lookalikes: LookalikeService;
   oui: OuiService;
   drillService: DrillService;
@@ -223,6 +226,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       network: new NetworkRepo(h),
       networkService: undefined as unknown as NetworkService,
       domains: undefined as unknown as DomainService,
+      devices: new DeviceService(new EndpointsRepo(h)),
       lookalikes: undefined as unknown as LookalikeService,
       oui: new OuiService(h, egress, providers),
       drillService: undefined as unknown as DrillService,
@@ -322,6 +326,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         );
       },
       domains: (userId) => ctx.domains.facts(userId),
+      devices: (userId) => ctx.devices.facts(userId),
       stealerHitOwnedBy: async (userId, id) => {
         const hit = await ctx.infostealerHits.ownedBy(userId, id);
         return hit && { set: (status, now) => ctx.infostealerHits.setStatus(hit, status, now) };

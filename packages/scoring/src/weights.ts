@@ -101,6 +101,18 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   acc_dormant: { pillar: 'identity', severity: 0.2, effortMinutes: 15 },
   // A critical account shares its sign-in email with everyday accounts (ADR 0028).
   id_critical_email_shared: { pillar: 'identity', severity: 0.4, effortMinutes: 45 },
+  // Devices (ADR 0030): a "no" on a guided check or an agent check-in.
+  dev_os_unsupported: { pillar: 'devices', severity: 1.0, effortMinutes: 60 },
+  dev_no_auto_updates: { pillar: 'devices', severity: 0.6, effortMinutes: 5 },
+  dev_no_screen_lock: { pillar: 'devices', severity: 0.9, effortMinutes: 5 },
+  dev_unencrypted: { pillar: 'devices', severity: 0.8, effortMinutes: 30 },
+  dev_unofficial_apps: { pillar: 'devices', severity: 0.6, effortMinutes: 20 },
+  dev_no_find_my: { pillar: 'devices', severity: 0.3, effortMinutes: 5 },
+  dev_no_backup: { pillar: 'devices', severity: 0.4, effortMinutes: 20 },
+  dev_no_firewall: { pillar: 'devices', severity: 0.3, effortMinutes: 5 },
+  dev_no_sim_pin: { pillar: 'devices', severity: 0.2, effortMinutes: 5 },
+  dev_admin_user: { pillar: 'devices', severity: 0.2, effortMinutes: 20 },
+  dev_review_due: { pillar: 'devices', severity: 0.1, effortMinutes: 10 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };

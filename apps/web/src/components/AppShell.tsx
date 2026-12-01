@@ -50,7 +50,7 @@ const NAV: NavItem[] = [
   { to: '/checklist', label: 'nav.checklist', icon: ListChecks },
   { to: '/network', label: 'nav.network', icon: Network },
   { to: '/domains', label: 'nav.domains', icon: Globe },
-  { label: 'nav.devices', icon: LaptopMinimal },
+  { to: '/devices', label: 'nav.devices', icon: LaptopMinimal },
   { to: '/family', label: 'nav.family', icon: Users },
   { to: '/reports', label: 'nav.reports', icon: FileText },
   { to: '/settings', label: 'nav.settings', icon: Settings },

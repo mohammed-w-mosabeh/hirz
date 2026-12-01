@@ -92,6 +92,23 @@ describe('catalog and auto-checks (pure)', () => {
           { autoUpdate: 'unknown', firmwareUpdatedAt: null },
         ],
       },
+      devices: [
+        {
+          kind: 'phone',
+          posture: { screen_lock: 'yes', auto_updates: 'yes', os_supported: 'yes', sim_pin: 'yes' },
+        },
+        {
+          kind: 'laptop',
+          posture: {
+            auto_updates: 'yes',
+            os_supported: 'yes',
+            disk_encryption: 'yes',
+            backup: 'yes',
+            firewall: 'yes',
+            standard_user: 'yes',
+          },
+        },
+      ],
     });
     expect(Object.values(some).every((v) => v === true)).toBe(true);
     const now = Date.UTC(2026, 11, 1);

@@ -31,6 +31,7 @@ export const keys = {
   hibpDomains: ['hibp-domains'] as const,
   networks: ['networks'] as const,
   domains: ['domains'] as const,
+  devices: ['devices'] as const,
   findings: ['findings'] as const,
   checklist: ['checklist'] as const,
   score: ['score'] as const,

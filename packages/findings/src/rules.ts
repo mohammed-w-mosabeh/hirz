@@ -1,4 +1,13 @@
-import { DRILL_GRACE_DAYS, RISKY_PORTS, type DomainChecks } from '@hirz/shared';
+import {
+  DEVICE_CHECK_KIND,
+  DEVICE_REVIEW_DAYS,
+  DRILL_GRACE_DAYS,
+  RISKY_PORTS,
+  checksFor,
+  type DeviceKind,
+  type DevicePosture,
+  type DomainChecks,
+} from '@hirz/shared';
 import {
   BREACH_CLASS_SEVERITY,
   BREACH_DEFAULT_SEVERITY,
@@ -137,6 +146,17 @@ export interface DomainFact {
   }[];
 }
 
+/** A device with its guided-check answers or agent check-in (ADR 0030). */
+export interface DeviceFact {
+  id: string;
+  name: string;
+  kind: DeviceKind;
+  posture: DevicePosture;
+  reviewedAt: number | null;
+  /** When the answers last changed. */
+  updatedAt: number;
+}
+
 export interface Facts {
   now: number;
   /** Absent or `answered: false` → the Checklist pillar has no data yet. */
@@ -151,6 +171,7 @@ export interface Facts {
   domains?: DomainFact;
   /** Email identities shared by a critical account and several everyday ones (ADR 0028). */
   sharedCriticalEmails?: readonly { identityId: string; label: string | null; normal: number }[];
+  devices?: readonly DeviceFact[];
 }
 
 export interface DerivedFinding {
@@ -374,6 +395,31 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       details: { label: e.label, count: e.normal },
       factsAt: 0,
     });
+
+  // ---- Devices (ADR 0030): each "no" is a finding; unknown answers aren't ----
+  for (const d of facts.devices ?? []) {
+    const base = { tier: 'high' as const, subjectType: 'device' as const, subjectId: d.id };
+    for (const c of checksFor(d.kind))
+      if (d.posture[c] === 'no') {
+        const kind = DEVICE_CHECK_KIND[c];
+        add({
+          ...base,
+          kind,
+          severity: KINDS[kind].severity,
+          details: { label: d.name },
+          factsAt: d.updatedAt,
+        });
+      }
+    const due = d.reviewedAt === null || facts.now - d.reviewedAt > DEVICE_REVIEW_DAYS * DAY;
+    if (due)
+      add({
+        ...base,
+        kind: 'dev_review_due',
+        severity: KINDS.dev_review_due.severity,
+        details: { label: d.name, never: d.reviewedAt === null },
+        factsAt: d.reviewedAt ?? 0,
+      });
+  }
 
   // ---- Blast radius (ADR 0027) ----
   for (const a of facts.accounts) {

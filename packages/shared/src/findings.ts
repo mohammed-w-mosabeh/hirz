@@ -67,6 +67,17 @@ export const FINDING_KINDS = [
   'crit_blast_hub',
   'acc_dormant',
   'id_critical_email_shared',
+  'dev_os_unsupported',
+  'dev_no_auto_updates',
+  'dev_no_screen_lock',
+  'dev_unencrypted',
+  'dev_unofficial_apps',
+  'dev_no_find_my',
+  'dev_no_backup',
+  'dev_no_firewall',
+  'dev_no_sim_pin',
+  'dev_admin_user',
+  'dev_review_due',
   'service_breached',
   'checklist_item',
 ] as const;
@@ -87,6 +98,7 @@ export const SUBJECT_TYPES = [
   'domain',
   'lookalike_hit',
   'identity',
+  'device',
 ] as const;
 export type SubjectType = (typeof SUBJECT_TYPES)[number];
 

@@ -129,10 +129,12 @@ items:
     priority: optional
     effortMinutes: 15
   - key: phone_lock
+    auto: phone_lock
     section: mobile
     priority: essential
     effortMinutes: 5
   - key: phone_updates
+    auto: phone_updates
     section: mobile
     priority: essential
     effortMinutes: 10
@@ -146,6 +148,7 @@ items:
     effortMinutes: 15
     auto: carrier_lock
   - key: sim_pin
+    auto: sim_pin
     section: mobile
     priority: optional
     effortMinutes: 5
@@ -154,22 +157,27 @@ items:
     priority: advanced
     effortMinutes: 10
   - key: os_updates
+    auto: os_updates
     section: computers
     priority: essential
     effortMinutes: 10
   - key: disk_encryption
+    auto: disk_encryption
     section: computers
     priority: essential
     effortMinutes: 30
   - key: backups
+    auto: backups
     section: computers
     priority: essential
     effortMinutes: 30
   - key: firewall
+    auto: firewall
     section: computers
     priority: optional
     effortMinutes: 5
   - key: standard_user
+    auto: standard_user
     section: computers
     priority: optional
     effortMinutes: 20

@@ -69,6 +69,8 @@ export class Client {
   readonly cookies = new Map<string, string>();
   csrf: string | undefined;
   origin: string | undefined = ORIGIN;
+  /** Source address; the global per-IP rate limit counts per address. */
+  remoteAddress: string | undefined;
   private readonly app: FastifyInstance;
   constructor(app: FastifyInstance) {
     this.app = app;
@@ -88,6 +90,7 @@ export class Client {
       method: method as 'GET',
       url,
       headers,
+      ...(this.remoteAddress ? { remoteAddress: this.remoteAddress } : {}),
       ...(body !== undefined ? { payload: body as object } : method !== 'GET' ? { payload: {} } : {}),
     });
     for (const c of res.cookies as { name: string; value: string; maxAge?: number; expires?: Date }[]) {

@@ -127,6 +127,10 @@ describe('authz matrix', () => {
 
   it('enforces each route policy for every role', async () => {
     const failures: string[] = [];
+    // One address per role: the matrix sends more requests than one address's global limit allows.
+    (['anon', 'setup', 'user', 'admin'] as Role[]).forEach(
+      (r, i) => (clients[r].remoteAddress = `10.8.8.${i + 1}`),
+    );
     // Logout last: it ends the session the remaining checks rely on.
     const routes = [...mainH.app.hirzRoutes].sort(
       (a, b) => Number(a.url.endsWith('/logout')) - Number(b.url.endsWith('/logout')),

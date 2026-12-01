@@ -32,6 +32,14 @@ export const AUTO_CHECKS = [
   'wps_upnp_off',
   'guest_network',
   'router_updates',
+  'phone_lock',
+  'phone_updates',
+  'sim_pin',
+  'os_updates',
+  'disk_encryption',
+  'backups',
+  'firewall',
+  'standard_user',
 ] as const;
 export type AutoCheck = (typeof AUTO_CHECKS)[number];
 

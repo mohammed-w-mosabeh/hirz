@@ -1,4 +1,11 @@
-import type { AutoCheck } from '@hirz/shared';
+import {
+  checksFor,
+  isMobile,
+  type AutoCheck,
+  type DeviceCheck,
+  type DeviceKind,
+  type DevicePosture,
+} from '@hirz/shared';
 
 /** Facts behind the automatic checklist checks (ADR 0015). Pure. */
 export interface AutoFacts {
@@ -15,6 +22,8 @@ export interface AutoFacts {
     routers: readonly { upnp: boolean }[];
     routerSettings?: readonly { autoUpdate: string; firmwareUpdatedAt: number | null }[];
   };
+  /** The user's devices (ADR 0030); none → the device checks stay manual. */
+  devices?: readonly { kind: DeviceKind; posture: DevicePosture }[];
   now?: number;
 }
 
@@ -25,6 +34,15 @@ export function autoChecks(f: AutoFacts): Record<AutoCheck, boolean> {
   const wifi = f.network?.wifi ?? [];
   const routers = f.network?.routers ?? [];
   const all = <T>(xs: readonly T[], p: (x: T) => boolean) => xs.length > 0 && xs.every(p);
+  const devices = f.devices ?? [];
+  // Every device the check applies to (of these kinds) answered yes; at least one such device.
+  const devs = (check: DeviceCheck, mobile: boolean | null, ...also: DeviceCheck[]) =>
+    all(
+      devices.filter(
+        (d) => checksFor(d.kind).includes(check) && (mobile === null || isMobile(d.kind) === mobile),
+      ),
+      (d) => [check, ...also].every((c) => d.posture[c] === 'yes'),
+    );
   return {
     vault_imported: f.imports > 0,
     unique_passwords: f.imports > 0 && [...counts.values()].every((n) => n <= 1),
@@ -49,5 +67,13 @@ export function autoChecks(f: AutoFacts): Record<AutoCheck, boolean> {
       (f.network?.routerSettings ?? []).filter((r) => r.autoUpdate === 'yes' || r.firmwareUpdatedAt !== null),
       (r) => r.autoUpdate === 'yes' || (f.now ?? Date.now()) - r.firmwareUpdatedAt! <= 183 * 86_400_000,
     ),
+    phone_lock: devs('screen_lock', true),
+    phone_updates: devs('auto_updates', true, 'os_supported'),
+    sim_pin: devs('sim_pin', true),
+    os_updates: devs('auto_updates', false, 'os_supported'),
+    disk_encryption: devs('disk_encryption', false),
+    backups: devs('backup', false),
+    firewall: devs('firewall', false),
+    standard_user: devs('standard_user', false),
   };
 }
