@@ -13,8 +13,9 @@ import { sha256Hex } from '../repos/cli-devices.ts';
  * - user:    valid session and setup complete
  * - admin:   `user` + role admin
  * - agent:   a Hirz agent token only (`Bearer hirz_agt_…`, ADR 0024); sessions and CLI tokens are refused
+ * - posture: a device check-in token only (`Bearer hirz_pst_…`, ADR 0030 amendment 30b)
  */
-export type Policy = 'public' | 'session' | 'user' | 'admin' | 'agent';
+export type Policy = 'public' | 'session' | 'user' | 'admin' | 'agent' | 'posture';
 export const REAUTH_WINDOW_MS = 5 * 60_000;
 
 export interface AuthState {
@@ -42,6 +43,8 @@ declare module 'fastify' {
   interface FastifyRequest {
     auth: AuthState | null;
     agent: AgentAuth | null;
+    /** The device behind a `posture`-policy request. */
+    postureDevice: string | null;
   }
   interface FastifyInstance {
     /** Every registered API route with its policy (used by the authz matrix test). */
@@ -93,6 +96,7 @@ export async function assertCredentialChangeAllowed(ctx: AppContext, auth: AuthS
 export function registerAuth(app: FastifyInstance, ctx: AppContext): void {
   app.decorateRequest('auth', null);
   app.decorateRequest('agent', null);
+  app.decorateRequest('postureDevice', null);
   const routes: FastifyInstance['hirzRoutes'] = [];
   app.decorate('hirzRoutes', routes);
 
@@ -117,6 +121,12 @@ export function registerAuth(app: FastifyInstance, ctx: AppContext): void {
       // Agent routes: an agent token and nothing else (no cookies, no CLI tokens).
       req.agent = bearer ? await ctx.networkService.agentAuth(bearer) : null;
       if (!req.agent) throw new HirzError('unauthenticated');
+      return;
+    }
+    if (policy === 'posture') {
+      // Device check-ins: a check-in token and nothing else.
+      req.postureDevice = bearer ? await ctx.devices.auth(bearer) : null;
+      if (!req.postureDevice) throw new HirzError('unauthenticated');
       return;
     }
     if (bearer !== undefined) {

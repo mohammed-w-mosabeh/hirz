@@ -818,6 +818,14 @@ export const endpoints = pgTable(
     lastSeen: ts('last_seen'),
     createdAt: ts('created_at').notNull(),
     updatedAt: ts('updated_at').notNull(),
+    /** Agent check-in (amendment 30b): one-time code, then a token; SHA-256 hashes only. */
+    enrollHash: text('enroll_hash').unique(),
+    enrollExpiresAt: ts('enroll_expires_at'),
+    tokenHash: text('token_hash').unique(),
+    agentVersion: text('agent_version'),
+    /** Checks the last check-in answered (the rest stay the user's answers). */
+    agentChecks: json<string[]>('agent_checks'),
+    pendingUpdates: int('pending_updates'),
   },
   (t) => [index('endpoints_user_idx').on(t.userId)],
 );

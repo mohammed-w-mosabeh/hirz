@@ -65,3 +65,31 @@ strict schemas — the client can't set `source` or `agent_id`). Add and remove 
   this score" work per finding; separate kinds give each fix its own effort and wording.
 - **Asking for the OS version and judging support automatically:** needs an end-of-life dataset per
   model and OS (e.g. endoflife.date); possible later, the user's answer is enough for now.
+
+## Amendment 30b — agent check-in (2026-12-01)
+
+**One binary, separate role.** `hirz-agent posture enroll|run` in the existing Go agent: cross-compiles
+for Linux, macOS and Windows with no runtime to install (the Node CLI would need Node on every
+computer). It has its own one-time code, token and state file (`posture.json`), and never touches the
+network-scan code path.
+
+**Codes and tokens.** `POST /api/v1/devices/:id/checkin-code` (laptops and desktops only) returns
+`hirz_pst_enroll_…` valid for one hour; `POST /api/agent/v1/posture/enroll` (public, rate-limited, code
+in the body) exchanges it for `hirz_pst_…`. Only SHA-256 hashes are stored on the device row
+(`enroll_hash`, `token_hash`, both unique). A new enrolment replaces the old token;
+`DELETE /api/v1/devices/:id/checkin` revokes it and returns the device to `source: manual`.
+
+**New route policy `posture`.** `POST /api/agent/v1/posture` accepts a check-in token and nothing else
+(sessions, CLI and network-agent tokens get `unauthenticated`), and the token opens no other route. Like
+the other bearer-token routes, it's exempt from the Origin check (no ambient credential).
+
+**What's reported** (strict schema, 16 KB): agent version, `os` (windows / macos / linux), OS version,
+answers for `AGENT_CHECKS` (`auto_updates`, `screen_lock`, `disk_encryption`, `firewall`,
+`standard_user`) and `pendingUpdates` (null for now: no cheap, offline way to count them everywhere).
+Only `yes` / `no` replace stored answers; `unknown` keeps the user's. The checks answered are recorded
+(`agent_checks`) so the page can say "read by the agent". Each check is a fixed, read-only command run
+without a shell, with a 15-second timeout; parsers are pure and unit-tested per OS (docs/devices.md lists
+the sources). Windows screen lock isn't read: there's no reliable unprivileged source.
+
+**Not done.** Check-ins don't set `reviewed_at` (backup, Find My and support status remain the user's
+answers); no "stopped checking in" finding yet; signed release binaries are a Phase 4 packaging item.

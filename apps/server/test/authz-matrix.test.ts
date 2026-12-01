@@ -32,6 +32,13 @@ const DENY: Record<Policy, Partial<Record<Role, string>>> = {
     user: 'unauthenticated',
     admin: 'unauthenticated',
   },
+  // Device check-ins accept only check-in tokens (ADR 0030 amendment 30b).
+  posture: {
+    anon: 'unauthenticated',
+    setup: 'unauthenticated',
+    user: 'unauthenticated',
+    admin: 'unauthenticated',
+  },
 };
 
 /** Extra, stricter checks done inside handlers (on top of the route policy). */
@@ -112,7 +119,7 @@ describe('authz matrix', () => {
   it('every API route declares a policy', () => {
     expect(mainH.app.hirzRoutes.length).toBeGreaterThanOrEqual(18);
     for (const r of mainH.app.hirzRoutes)
-      expect(['public', 'session', 'user', 'admin', 'agent']).toContain(r.policy);
+      expect(['public', 'session', 'user', 'admin', 'agent', 'posture']).toContain(r.policy);
   });
 
   it('a route without a policy cannot be registered', async () => {

@@ -26,6 +26,21 @@ export class EndpointsRepo {
     return row;
   }
 
+  async get(id: string): Promise<EndpointRow | undefined> {
+    const [row] = await this.h.db.select().from(this.t).where(eq(this.t.id, id)).limit(1);
+    return row;
+  }
+
+  async byEnrollHash(hash: string): Promise<EndpointRow | undefined> {
+    const [row] = await this.h.db.select().from(this.t).where(eq(this.t.enrollHash, hash)).limit(1);
+    return row;
+  }
+
+  async byTokenHash(hash: string): Promise<EndpointRow | undefined> {
+    const [row] = await this.h.db.select().from(this.t).where(eq(this.t.tokenHash, hash)).limit(1);
+    return row;
+  }
+
   async insert(row: EndpointRow): Promise<void> {
     await this.h.db.insert(this.t).values(row);
   }

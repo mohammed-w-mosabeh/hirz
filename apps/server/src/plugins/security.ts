@@ -54,8 +54,10 @@ export function registerSecurity(app: FastifyInstance, config: HirzConfig): void
       if (
         auth?.startsWith('Bearer hirz_dev_') ||
         auth?.startsWith('Bearer hirz_agt_') ||
+        auth?.startsWith('Bearer hirz_pst_') ||
         req.url === '/api/v1/cli/enroll' ||
         req.url === '/api/agent/v1/enroll' ||
+        req.url === '/api/agent/v1/posture/enroll' ||
         // One-time outside-check code in the body (ADR 0024 amendment 2.6e): no ambient credential.
         req.url === '/api/agent/v1/outside/task' ||
         req.url === '/api/agent/v1/outside/result'

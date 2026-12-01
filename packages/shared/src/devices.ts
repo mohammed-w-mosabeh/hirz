@@ -90,6 +90,14 @@ export const deviceSchema = z.object({
   reviewDue: z.boolean(),
   lastSeen: z.number().nullable(),
   createdAt: z.number(),
+  /** Agent check-in (amendment 30b). */
+  checkin: z.object({
+    enrolled: z.boolean(),
+    codePending: z.boolean(),
+    agentVersion: z.string().nullable(),
+    agentChecks: z.array(z.enum(DEVICE_CHECKS)),
+    pendingUpdates: z.number().nullable(),
+  }),
 });
 export type Device = z.infer<typeof deviceSchema>;
 export const deviceListSchema = z.object({ devices: z.array(deviceSchema) });
@@ -108,3 +116,44 @@ export const DEVICE_CHECK_KIND = {
   sim_pin: 'dev_no_sim_pin',
   standard_user: 'dev_admin_user',
 } as const satisfies Record<DeviceCheck, string>;
+
+// ---- Agent check-in (ADR 0030 amendment 30b) ----
+
+/** Checks the agent can read from the system itself; the rest stay the user's answers. */
+export const AGENT_CHECKS = [
+  'auto_updates',
+  'screen_lock',
+  'disk_encryption',
+  'firewall',
+  'standard_user',
+] as const satisfies readonly DeviceCheck[];
+export type AgentCheck = (typeof AGENT_CHECKS)[number];
+/** Only computers check in: phones and tablets don't run the agent. */
+export const CHECKIN_KINDS: readonly DeviceKind[] = ['laptop', 'desktop'];
+export const CHECKIN_CODE_TTL_MS = 60 * 60_000;
+export const POSTURE_ENROLL_CODE_RE = /^hirz_pst_enroll_[A-Za-z0-9_-]{43}$/;
+export const POSTURE_TOKEN_RE = /^hirz_pst_[A-Za-z0-9_-]{43}$/;
+
+export const checkinCodeSchema = z.object({ code: z.string(), expiresAt: z.number() });
+export type CheckinCode = z.infer<typeof checkinCodeSchema>;
+
+export const postureEnrollSchema = z
+  .object({
+    code: z.string().regex(POSTURE_ENROLL_CODE_RE),
+    version: z.string().trim().min(1).max(40),
+    platform: z.string().trim().min(1).max(40),
+  })
+  .strict();
+export const postureEnrolledSchema = z.object({ deviceId: z.string(), token: z.string() });
+
+export const postureReportSchema = z
+  .object({
+    version: z.string().trim().min(1).max(40),
+    os: z.enum(['windows', 'macos', 'linux']),
+    osVersion: z.string().trim().max(40).nullable(),
+    checks: z.partialRecord(z.enum(AGENT_CHECKS), z.enum(DEVICE_ANSWERS)),
+    /** Updates waiting to install, when the system says cheaply; null = not known. */
+    pendingUpdates: z.number().int().min(0).max(10_000).nullable(),
+  })
+  .strict();
+export type PostureReport = z.infer<typeof postureReportSchema>;

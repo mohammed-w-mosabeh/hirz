@@ -3,9 +3,11 @@ import { CheckCircle2, CircleHelp, Laptop, Monitor, Smartphone, Tablet, Trash2, 
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
+  CHECKIN_KINDS,
   DEVICE_ANSWERS,
   DEVICE_KINDS,
   DEVICE_OSES,
+  type CheckinCode,
   type Device,
   type DeviceAnswer,
   type DeviceCheck,
@@ -192,6 +194,7 @@ function DeviceCard({ d, guarded }: { d: Device; guarded: Guard }) {
         </div>
       </div>
       {saved && <Alert tone="ok">{t('devices.saved')}</Alert>}
+      {CHECKIN_KINDS.includes(d.kind) && <Checkin d={d} guarded={guarded} />}
       {editing ? (
         <GuidedChecks
           d={d}
@@ -218,6 +221,9 @@ function DeviceCard({ d, guarded }: { d: Device; guarded: Guard }) {
                 <span>
                   {t(`devices.checks.${c.check}.q`)}{' '}
                   <span className="sr-only">{t(`devices.answer.${c.answer}`)}</span>
+                  {d.checkin.agentChecks.includes(c.check) && (
+                    <span className="ms-1 text-xs text-fg-muted">({t('devices.checkin.byAgent')})</span>
+                  )}
                 </span>
               </li>
             );
@@ -248,6 +254,9 @@ function GuidedChecks({ d, onSave }: { d: Device; onSave: (p: DevicePosture) => 
       {d.checks.map(({ check }) => (
         <fieldset key={check} className="space-y-1" data-question={check}>
           <legend className="text-sm font-medium">{t(`devices.checks.${check}.q`)}</legend>
+          {d.checkin.agentChecks.includes(check) && (
+            <p className="text-xs text-fg-muted">{t('devices.checkin.byAgentNote')}</p>
+          )}
           <div className="flex flex-wrap gap-4">
             {DEVICE_ANSWERS.map((a) => (
               <label key={a} className="flex items-center gap-1.5 text-sm">
@@ -270,5 +279,77 @@ function GuidedChecks({ d, onSave }: { d: Device; onSave: (p: DevicePosture) => 
       ))}
       <Button type="submit">{t('devices.save')}</Button>
     </form>
+  );
+}
+
+/** Agent check-in for computers (ADR 0030 amendment 30b). */
+function Checkin({ d, guarded }: { d: Device; guarded: Guard }) {
+  const { t } = useTranslation();
+  const fmt = useFormat();
+  const [code, setCode] = useState<CheckinCode | null>(null);
+  const c = d.checkin;
+  return (
+    <div className="space-y-2 rounded-xl border border-border p-3 text-sm" data-checkin>
+      {c.enrolled ? (
+        <p data-checkin-status="enrolled">
+          {d.lastSeen
+            ? t('devices.checkin.lastSeen', { date: fmt.dateTime(d.lastSeen) })
+            : t('devices.checkin.enrolled')}
+          {c.agentVersion && (
+            <span className="text-fg-muted" dir="ltr">{` · hirz-agent ${c.agentVersion}`}</span>
+          )}
+          {c.pendingUpdates !== null && c.pendingUpdates > 0 && (
+            <span className="text-warn">{` · ${t('devices.checkin.pending', { count: c.pendingUpdates })}`}</span>
+          )}
+        </p>
+      ) : (
+        <p className="text-fg-muted">{t('devices.checkin.intro')}</p>
+      )}
+      {code && (
+        <Alert tone="warn">
+          <strong className="block">{t('devices.checkin.codeTitle')}</strong>
+          {t('devices.checkin.codeBody')}
+          <code
+            dir="ltr"
+            data-testid="checkin-code"
+            className="mt-2 block break-all rounded bg-surface-muted p-2 text-xs"
+          >
+            {code.code}
+          </code>
+          <code dir="ltr" className="mt-2 block break-all text-xs">
+            hirz-agent posture enroll --server {window.location.origin} --code-file ./code.txt
+          </code>
+          <code dir="ltr" className="mt-1 block break-all text-xs">
+            hirz-agent posture run
+          </code>
+          <span className="mt-2 block text-xs">{t('devices.checkin.schedule')}</span>
+        </Alert>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          onClick={() =>
+            void guarded(async () => setCode(await api.post<CheckinCode>(`/devices/${d.id}/checkin-code`)))
+          }
+        >
+          {t(c.enrolled ? 'devices.checkin.reconnect' : 'devices.checkin.connect')}
+        </Button>
+        {(c.enrolled || c.codePending) && (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              void guarded(async () => {
+                await api.del(`/devices/${d.id}/checkin`);
+                setCode(null);
+              })
+            }
+          >
+            {t('devices.checkin.disconnect')}
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

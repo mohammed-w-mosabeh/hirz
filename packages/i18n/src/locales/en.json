@@ -2413,6 +2413,20 @@
           "linux": "Run groups: if it lists sudo or wheel, your daily account can become root."
         }
       }
+    },
+    "checkin": {
+      "intro": "Let the Hirz agent on this computer answer the update, encryption, firewall, screen-lock and admin checks itself, and keep them current.",
+      "connect": "Connect the agent",
+      "reconnect": "New code",
+      "disconnect": "Disconnect",
+      "codeTitle": "Check-in code (shown once, valid 1 hour)",
+      "codeBody": "Save it to code.txt on this computer, then run these commands. Delete the file afterwards.",
+      "schedule": "Run `hirz-agent posture run` daily: cron or a systemd timer (Linux), launchd (macOS) or Task Scheduler (Windows). See docs/devices.md.",
+      "enrolled": "Connected; waiting for the first check-in.",
+      "lastSeen": "Last check-in {date}",
+      "pending": "{count, plural, one {# update waiting} other {# updates waiting}}",
+      "byAgent": "read by the agent",
+      "byAgentNote": "Read by the agent at the last check-in; the next check-in replaces a different answer."
     }
   }
 }

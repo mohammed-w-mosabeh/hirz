@@ -18,14 +18,15 @@ const journal = JSON.parse(readFileSync(new URL('meta/_journal.json', SQLITE_MIG
 };
 const lastMigrationSql = () =>
   readFileSync(new URL(`${journal.entries.at(-1)!.tag}.sql`, SQLITE_MIGRATIONS), 'utf8');
-/** SQL that undoes the last migration's effects: added columns, then created tables. */
+/** SQL that undoes the last migration's effects: created indexes, added columns, then created tables. */
 const undoLastMigration = () => {
   const sql = lastMigrationSql();
+  const indexes = [...sql.matchAll(/CREATE (?:UNIQUE )?INDEX `(\w+)`/g)].map((m) => `DROP INDEX ${m[1]}; `);
   const columns = [...sql.matchAll(/ALTER TABLE `(\w+)` ADD `(\w+)`/g)].map(
     (m) => `ALTER TABLE ${m[1]} DROP COLUMN ${m[2]}; `,
   );
   const tables = [...sql.matchAll(/CREATE TABLE `(\w+)`/g)].map((m) => `DROP TABLE ${m[1]}; `).reverse();
-  return [...columns, ...tables].join('');
+  return [...indexes, ...columns, ...tables].join('');
 };
 afterEach(async () => {
   while (open.length) await open.pop()!.close();

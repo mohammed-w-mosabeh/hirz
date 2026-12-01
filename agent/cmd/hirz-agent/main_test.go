@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/mohammed-w-mosabeh/hirz/agent/internal/agent"
 )
 
 func TestCLI(t *testing.T) {
@@ -64,5 +66,61 @@ func TestCLI(t *testing.T) {
 	}
 	if run(ctx, []string{"run"}, func(string) string { return "" }, &out, &errw) != 1 {
 		t.Fatal("no state path")
+	}
+}
+
+func TestPostureCLI(t *testing.T) {
+	code := "hirz_pst_enroll_" + strings.Repeat("c", 43)
+	var sent map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/agent/v1/posture/enroll":
+			_ = json.NewEncoder(w).Encode(map[string]string{"deviceId": "dev_1", "token": "hirz_pst_" + strings.Repeat("t", 43)})
+		case "/api/agent/v1/posture":
+			_ = json.NewDecoder(r.Body).Decode(&sent)
+			w.WriteHeader(204)
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	defer srv.Close()
+	collectSys = func() agent.Sys {
+		return agent.Sys{
+			GOOS:     "linux",
+			Run:      func(context.Context, string, ...string) (string, error) { return "", os.ErrNotExist },
+			ReadFile: func(string) ([]byte, error) { return nil, os.ErrNotExist },
+			Getenv:   func(string) string { return "" },
+			UID:      1000,
+		}
+	}
+	dir := t.TempDir()
+	env := map[string]string{"HIRZ_AGENT_STATE": filepath.Join(dir, "agent.json")}
+	get := func(k string) string { return env[k] }
+	var out, errw strings.Builder
+	ctx := context.Background()
+
+	if run(ctx, []string{"posture"}, get, &out, &errw) != 1 || run(ctx, []string{"posture", "x"}, get, &out, &errw) != 1 {
+		t.Fatal("usage errors should exit 1")
+	}
+	if run(ctx, []string{"posture", "run"}, get, &out, &errw) != 2 {
+		t.Fatal("run before enrolment should exit 2")
+	}
+	out.Reset()
+	if run(ctx, []string{"posture", "run", "--dry-run"}, get, &out, &errw) != 0 || !strings.Contains(out.String(), `"os": "linux"`) {
+		t.Fatalf("dry run: %s", out.String())
+	}
+	codeFile := filepath.Join(dir, "code")
+	_ = os.WriteFile(codeFile, []byte(code), 0o600)
+	if run(ctx, []string{"posture", "enroll", "--server", srv.URL, "--code-file", codeFile}, get, &out, &errw) != 1 {
+		t.Fatal("plain http needs --allow-http")
+	}
+	if run(ctx, []string{"posture", "enroll", "--server", srv.URL, "--code-file", codeFile, "--allow-http"}, get, &out, &errw) != 0 {
+		t.Fatalf("enroll: %s", errw.String())
+	}
+	if _, err := os.Stat(filepath.Join(dir, "posture.json")); err != nil {
+		t.Fatal("state not saved next to the agent state")
+	}
+	if run(ctx, []string{"posture", "run"}, get, &out, &errw) != 0 || sent["os"] != "linux" {
+		t.Fatalf("run: %s %v", errw.String(), sent)
 	}
 }

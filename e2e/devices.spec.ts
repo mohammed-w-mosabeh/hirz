@@ -1,9 +1,22 @@
+import { execFile } from 'node:child_process';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
 import { expect, test } from '@playwright/test';
 import { addVirtualAuthenticator, SETUP_CODE, startServer, watchViolations, type Server } from './server.ts';
 
 /** Devices with guided checks (ADR 0030). */
 
+const exec = promisify(execFile);
+
 let server: Server;
+let agentBin: string;
+test.beforeAll(async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'hirz-agent-e2e-'));
+  agentBin = join(dir, 'hirz-agent');
+  await exec('go', ['build', '-o', agentBin, './cmd/hirz-agent'], { cwd: resolve('agent') });
+});
 test.beforeEach(async () => {
   server = await startServer();
 });
@@ -11,7 +24,7 @@ test.afterEach(async () => {
   await server.stop();
 });
 
-test('devices: add a phone, answer the guided checks, a "no" becomes a finding', async ({ page }) => {
+test('devices: guided checks raise findings; a laptop checks in with the real agent', async ({ page }) => {
   const violations = watchViolations(page);
   await addVirtualAuthenticator(page);
   await page.goto(`${server.url}/setup`);
@@ -46,5 +59,29 @@ test('devices: add a phone, answer the guided checks, a "no" becomes a finding',
 
   await page.getByRole('link', { name: 'Findings', exact: true }).click();
   await expect(page.getByText(/Work phone.*: no screen lock/)).toBeVisible();
+
+  // A laptop checks in with the real agent (read-only commands on this machine).
+  await page.getByRole('link', { name: 'Devices', exact: true }).click();
+  await page.getByLabel('Name', { exact: true }).fill('Laptop');
+  await page.getByLabel('Type', { exact: true }).selectOption('laptop');
+  await page.getByLabel('System', { exact: true }).selectOption('linux');
+  await page.getByRole('button', { name: 'Add device' }).click();
+  const laptop = page.locator('[data-device="Laptop"]');
+  await laptop.getByRole('button', { name: 'Save answers' }).click();
+  await laptop.getByRole('button', { name: 'Connect the agent' }).click();
+  const code = (await laptop.getByTestId('checkin-code').textContent())!.trim();
+  const dir = mkdtempSync(join(tmpdir(), 'hirz-posture-'));
+  writeFileSync(join(dir, 'code.txt'), code);
+  const env = { ...process.env, HIRZ_POSTURE_STATE: join(dir, 'posture.json') };
+  await exec(
+    agentBin,
+    ['posture', 'enroll', '--server', server.url, '--code-file', join(dir, 'code.txt'), '--allow-http'],
+    { env },
+  );
+  const { stdout } = await exec(agentBin, ['posture', 'run'], { env });
+  expect(stdout).toContain('Check-in sent');
+  await page.reload();
+  await expect(laptop.locator('[data-checkin-status="enrolled"]')).toContainText('Last check-in');
+  await expect(laptop.getByText('read by the agent').first()).toBeVisible();
   expect(violations).toEqual([]);
 });
