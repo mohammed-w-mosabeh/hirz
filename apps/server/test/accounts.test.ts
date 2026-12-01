@@ -252,7 +252,7 @@ describe('datasets', () => {
     expect((await c.post('/api/v1/admin/datasets/sync')).json().code).toBe('provider_disabled');
     await c.post('/api/v1/accounts', { domain: 'mail.gmail.com' });
     await c.post('/api/v1/accounts', { domain: 'evil.test' });
-    expect((await byDomain('mail.gmail.com')).site).toEqual({ twofa: null, passkeys: null });
+    expect((await byDomain('mail.gmail.com')).site).toEqual({ twofa: null, passkeys: null, deletion: null });
 
     await enableBoth();
     expect((await c.post('/api/v1/admin/datasets/sync')).statusCode).toBe(202);
