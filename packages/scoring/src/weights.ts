@@ -120,6 +120,8 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   svc_privileged: { pillar: 'network', severity: 0.5, effortMinutes: 20 },
   svc_host_network: { pillar: 'network', severity: 0.2, effortMinutes: 15 },
   svc_image_old: { pillar: 'network', severity: 0.3, effortMinutes: 15 },
+  // Apps connected to a sign-in platform not reviewed for 180 days (ADR 0032).
+  apps_review_due: { pillar: 'identity', severity: 0.25, effortMinutes: 15 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };

@@ -829,3 +829,18 @@ export const endpoints = pgTable(
   },
   (t) => [index('endpoints_user_idx').on(t.userId)],
 );
+
+/** Connected-apps reviews per sign-in platform (PLAN §2.9, ADR 0032). Counts only, no app names. */
+export const appReviews = pgTable(
+  'app_reviews',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    platform: text('platform', { enum: ['google', 'microsoft', 'github', 'meta', 'apple', 'x'] }).notNull(),
+    reviewedAt: ts('reviewed_at').notNull(),
+    removed: int('removed'),
+    kept: int('kept'),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.platform] })],
+);

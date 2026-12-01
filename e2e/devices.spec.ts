@@ -84,6 +84,23 @@ test('devices: guided checks raise findings; a laptop checks in with the real ag
   await expect(laptop.locator('[data-checkin-status="enrolled"]')).toContainText('Last check-in');
   await expect(laptop.getByText('read by the agent').first()).toBeVisible();
 
+  // Connected apps (ADR 0032): a Google account makes its review due; marking it reviewed clears it.
+  await page.getByRole('link', { name: 'Accounts', exact: true }).click();
+  await page.getByPlaceholder('example.com').fill('google.com');
+  await page.getByRole('button', { name: 'Add account', exact: true }).click();
+  await expect(page.locator('[data-account="google.com"]')).toBeVisible();
+  await page.getByRole('link', { name: 'Connected apps', exact: true }).click();
+  const google = page.locator('[data-platform="google"]');
+  await expect(google.getByText('Review due')).toBeVisible();
+  await expect(google.getByRole('link', { name: /Third-party apps/ })).toHaveAttribute(
+    'href',
+    'https://myaccount.google.com/connections',
+  );
+  await google.getByLabel('Removed (optional)').fill('2');
+  await google.getByRole('button', { name: 'Mark reviewed' }).click();
+  await expect(google.getByText(/2 removed/)).toBeVisible();
+  await expect(google.getByText('Review due')).toHaveCount(0);
+
   // The admin's self-hosted services page (ADR 0031): not configured in this test.
   await page.getByRole('link', { name: 'Self-hosted services', exact: true }).click();
   await expect(page.getByText(/HIRZ_DOCKER_PROXY_URL/)).toBeVisible();

@@ -7,6 +7,7 @@ import {
   type Facts,
   type DomainFact,
   type DeviceFact,
+  type PlatformFact,
   type NetworkFact,
 } from '@hirz/findings';
 import { explain, KINDS, score, type Candidate, type ScoringInput } from '@hirz/scoring';
@@ -63,6 +64,8 @@ export interface FindingsServiceDeps {
   devices?: (userId: string) => Promise<DeviceFact[]>;
   /** Self-hosted services on the Hirz host (ADR 0031): instance admins only. */
   services?: (userId: string) => Promise<ServiceContainer[]>;
+  /** Sign-in platforms with connected-apps reviews (ADR 0032). */
+  platforms?: (userId: string) => Promise<PlatformFact[]>;
   /** Infostealer hits (ADR 0023). */
   stealerHits?: (userId: string) => Promise<
     {
@@ -114,6 +117,7 @@ export class FindingsService {
     const domains = await this.d.domains?.(user.id);
     const devices = (await this.d.devices?.(user.id)) ?? [];
     const services = (await this.d.services?.(user.id)) ?? [];
+    const platforms = (await this.d.platforms?.(user.id)) ?? [];
     const { accounts } = await this.d.accounts.list(user, { withPrivate: false });
     const blast = (await this.d.blast?.(user, accounts)) ?? new Map();
     const { merged } = await this.d.vault.mergedEntries(user.id);
@@ -193,6 +197,7 @@ export class FindingsService {
       ...(domains ? { domains } : {}),
       devices,
       services,
+      platforms,
       // A status change also counts as a change (a reopened hit reopens a user-resolved finding).
       stealerHits: hits.map((h) => ({
         id: h.id,

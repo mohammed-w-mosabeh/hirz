@@ -1,6 +1,7 @@
 import {
   DEVICE_CHECK_KIND,
   DEVICE_REVIEW_DAYS,
+  APP_REVIEW_DAYS,
   DRILL_GRACE_DAYS,
   RISKY_PORTS,
   SERVICE_ISSUE_KIND,
@@ -176,6 +177,15 @@ export interface Facts {
   devices?: readonly DeviceFact[];
   /** Containers with issues on the Hirz host (ADR 0031); only for instance admins. */
   services?: readonly Pick<ServiceContainer, 'name' | 'product' | 'ports' | 'issues'>[];
+  platforms?: readonly PlatformFact[];
+}
+
+/** A sign-in platform the user has an account on (ADR 0032). */
+export interface PlatformFact {
+  platform: string;
+  name: string;
+  tier: Tier;
+  reviewedAt: number | null;
 }
 
 export interface DerivedFinding {
@@ -444,6 +454,19 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
       });
     }
   }
+
+  // ---- Connected apps (ADR 0032): review each sign-in platform twice a year ----
+  for (const p of facts.platforms ?? [])
+    if (p.reviewedAt === null || facts.now - p.reviewedAt > APP_REVIEW_DAYS * DAY)
+      add({
+        kind: 'apps_review_due',
+        severity: KINDS.apps_review_due.severity,
+        tier: p.tier,
+        subjectType: 'platform',
+        subjectId: p.platform,
+        details: { label: p.name, never: p.reviewedAt === null },
+        factsAt: p.reviewedAt ?? 0,
+      });
 
   // ---- Blast radius (ADR 0027) ----
   for (const a of facts.accounts) {

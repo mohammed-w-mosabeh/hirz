@@ -5,7 +5,14 @@ import { z } from 'zod';
  * module enforces it, so disclosure and enforcement can't drift apart.
  * Strings: `providers.<id>.name`, `providers.<id>.purpose`, `providers.<id>.sends` (en + ar).
  */
-export const PROVIDER_CATEGORIES = ['passwords', 'breaches', 'datasets', 'network', 'notifications'] as const;
+export const PROVIDER_CATEGORIES = [
+  'passwords',
+  'breaches',
+  'datasets',
+  'network',
+  'notifications',
+  'accounts',
+] as const;
 export type ProviderCategory = (typeof PROVIDER_CATEGORIES)[number];
 
 export interface ProviderDef {
@@ -155,6 +162,17 @@ export const PROVIDERS = [
     apiKey: 'none',
     personal: false,
     termsUrl: 'https://hirz.dev/docs/agent#check-from-outside',
+    termsVerified: true,
+  },
+  {
+    // One-shot GitHub key check (ADR 0032): the user's own token, used for the request and dropped.
+    id: 'github_api',
+    category: 'accounts',
+    hosts: ['api.github.com'],
+    userHost: false,
+    apiKey: 'none',
+    personal: true,
+    termsUrl: 'https://docs.github.com/en/rest/users/keys',
     termsVerified: true,
   },
   {

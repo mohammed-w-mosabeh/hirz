@@ -14,6 +14,7 @@ import { NetworkPage } from './features/network/NetworkPage.tsx';
 import { DomainsPage } from './features/domains/DomainsPage.tsx';
 import { DevicesPage } from './features/devices/DevicesPage.tsx';
 import { ServicesPage } from './features/services/ServicesPage.tsx';
+import { ConnectedAppsPage } from './features/connected/ConnectedAppsPage.tsx';
 import { ReportsPage } from './features/reports/ReportsPage.tsx';
 import { IdentitiesPage } from './features/identities/IdentitiesPage.tsx';
 import { PasswordsPage } from './features/passwords/PasswordsPage.tsx';
@@ -168,6 +169,11 @@ const familyRoute = createRoute({
   path: '/family',
   component: FamilyPage,
 });
+const connectedAppsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/connected-apps',
+  component: ConnectedAppsPage,
+});
 const servicesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/admin/services',
@@ -208,6 +214,7 @@ const routeTree = rootRoute.addChildren([
     jobsRoute,
     hibpDomainsRoute,
     servicesRoute,
+    connectedAppsRoute,
     networkRoute,
     domainsRoute,
     devicesRoute,

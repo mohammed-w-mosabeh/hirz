@@ -48,7 +48,8 @@
     "selfAudit": "Self-audit",
     "cli": "Command line",
     "domainBreaches": "Domain breaches",
-    "services": "Self-hosted services"
+    "services": "Self-hosted services",
+    "connectedApps": "Connected apps"
   },
   "errors": {
     "title": "Something went wrong",
@@ -221,7 +222,8 @@
       "breaches": "Breach monitoring",
       "datasets": "Public datasets",
       "notifications": "Notifications",
-      "network": "Network & domains"
+      "network": "Network & domains",
+      "accounts": "Account checks"
     },
     "sends": "Sends:",
     "userHost": "Server you configure",
@@ -357,6 +359,11 @@
       "name": "Docker (self-hosted services check)",
       "purpose": "Lets Hirz read the containers and images on this server through a read-only Docker socket proxy, to find exposed admin panels and databases, risky container settings and old images. Needs HIRZ_DOCKER_PROXY_URL.",
       "sends": "Nothing leaves the server: read-only requests to your own socket proxy (version, container list and details, image list), daily or on request."
+    },
+    "github_api": {
+      "name": "GitHub API (key check)",
+      "purpose": "Lists the SSH, signing and GPG keys on your GitHub account when you run the check on the Connected apps page, so you can spot keys you no longer use.",
+      "sends": "The token you paste, to api.github.com, only for that check; it isn't stored. Hirz keeps nothing from the answer."
     }
   },
   "identities": {
@@ -1321,6 +1328,12 @@
         "why": "Old images carry security holes that were fixed in newer releases.",
         "fix": "Pull a current image and re-create the container (docker compose pull && docker compose up -d), or let a tool like Renovate or Watchtower keep it current.",
         "short": "Old image"
+      },
+      "apps_review_due": {
+        "title": "{name}: review the apps connected to your account",
+        "why": "Apps you once signed in with keep access until you remove them, often long after you stopped using them, and a breach at any of them can expose your account.",
+        "fix": "Open the platform's connected-apps page on the Connected apps page, remove what you don't use or recognise, then mark the review done.",
+        "short": "Connected apps review"
       }
     }
   },
@@ -2498,6 +2511,51 @@
       "privileged": "Privileged",
       "host_network": "Host network",
       "image_old": "Old image"
+    }
+  },
+  "connectedApps": {
+    "title": "Connected apps",
+    "intro": "Apps and sites you signed in to with Google, Microsoft, GitHub, Meta, Apple or X keep access to your account until you remove them. Review each platform you use twice a year.",
+    "noAccount": "No {name} account in your inventory.",
+    "due": "Review due",
+    "never": "Not reviewed yet",
+    "reviewed": "Reviewed {date}",
+    "result": "{removed, plural, =0 {nothing removed} one {# removed} other {# removed}}, {kept} kept",
+    "open": "Open",
+    "removed": "Removed (optional)",
+    "kept": "Kept (optional)",
+    "markReviewed": "Mark reviewed",
+    "lookFor": "Remove apps you don't recognise or no longer use, anything with access to your email, files or contacts that doesn't need it, and old devices or tokens.",
+    "links": {
+      "thirdParty": "Third-party apps & services",
+      "devices": "Your devices",
+      "work": "Work or school apps",
+      "oauthApps": "Authorized OAuth apps",
+      "githubApps": "Installed GitHub Apps",
+      "keys": "SSH and GPG keys",
+      "tokens": "Personal access tokens",
+      "facebookApps": "Facebook apps and websites",
+      "instagramApps": "Instagram apps and websites",
+      "signInWithApple": "Sign in with Apple"
+    },
+    "github": {
+      "title": "Check your GitHub keys",
+      "intro": "Every SSH key on your account can push to your repositories as you. Paste a token to list them with their fingerprints and age.",
+      "off": "The GitHub API provider is off. Turn it on in Privacy & providers to use this check.",
+      "token": "GitHub token",
+      "help": "Create a fine-grained token with read-only access to “Git SSH keys”, “GPG keys” and “SSH signing keys” (or a classic token with read:public_key, read:gpg_key, read:ssh_signing_key), use it here and delete it afterwards. Hirz doesn't store it.",
+      "run": "List keys",
+      "account": "Keys on {login}",
+      "none": "No keys found.",
+      "kind": {
+        "ssh": "SSH",
+        "signing": "Signing",
+        "gpg": "GPG"
+      },
+      "created": "added {date}",
+      "lastUsed": "last used {date}",
+      "neverUsed": "never used",
+      "notAllowed": "The token couldn't read: {lists}."
     }
   }
 }

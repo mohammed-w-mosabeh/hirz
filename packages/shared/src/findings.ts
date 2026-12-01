@@ -84,6 +84,7 @@ export const FINDING_KINDS = [
   'svc_privileged',
   'svc_host_network',
   'svc_image_old',
+  'apps_review_due',
   'service_breached',
   'checklist_item',
 ] as const;
@@ -106,6 +107,7 @@ export const SUBJECT_TYPES = [
   'identity',
   'device',
   'container',
+  'platform',
 ] as const;
 export type SubjectType = (typeof SUBJECT_TYPES)[number];
 

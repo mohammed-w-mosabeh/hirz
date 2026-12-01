@@ -183,6 +183,13 @@
       "when": 1796136061523,
       "tag": "0025_amused_bloodstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796138035647,
+      "tag": "0026_cool_squadron_supreme",
+      "breakpoints": true
     }
   ]
 }

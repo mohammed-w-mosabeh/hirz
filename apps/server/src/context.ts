@@ -48,6 +48,7 @@ import { DomainService } from './domains/service.ts';
 import { DeviceService } from './devices/service.ts';
 import type { DockerTransport } from './egress/docker.ts';
 import { ServicesService } from './selfhosted/service.ts';
+import { ConnectedAppsService } from './connected/service.ts';
 import { EndpointsRepo } from './repos/endpoints.ts';
 import { blastFor } from './accounts/blast-service.ts';
 import { JOB_LOOKALIKE_SCAN, LookalikeService } from './domains/lookalikes.ts';
@@ -99,6 +100,7 @@ export interface AppContext {
   domains: DomainService;
   devices: DeviceService;
   services: ServicesService;
+  connectedApps: ConnectedAppsService;
   lookalikes: LookalikeService;
   oui: OuiService;
   drillService: DrillService;
@@ -235,6 +237,13 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       domains: undefined as unknown as DomainService,
       devices: new DeviceService(new EndpointsRepo(h)),
       services: new ServicesService({ egress, meta, providers }),
+      connectedApps: new ConnectedAppsService({
+        h,
+        egress,
+        providers,
+        accounts: async (userId) =>
+          (await accounts.forUser(userId)).map((a) => ({ domain: a.domain, status: a.status, tier: a.tier })),
+      }),
       lookalikes: undefined as unknown as LookalikeService,
       oui: new OuiService(h, egress, providers),
       drillService: undefined as unknown as DrillService,
@@ -335,6 +344,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       },
       domains: (userId) => ctx.domains.facts(userId),
       devices: (userId) => ctx.devices.facts(userId),
+      platforms: (userId) => ctx.connectedApps.facts(userId),
       services: async (userId) => ((await users.byId(userId))?.role === 'admin' ? ctx.services.facts() : []),
       stealerHitOwnedBy: async (userId, id) => {
         const hit = await ctx.infostealerHits.ownedBy(userId, id);
