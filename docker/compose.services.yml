@@ -1,0 +1,30 @@
+# Self-hosted services check (ADR 0031, docs/services.md). Optional overlay:
+#   docker compose -f docker-compose.yml -f docker/compose.services.yml up -d
+# Then turn on "Docker (self-hosted services check)" in Settings → Privacy & providers.
+#
+# The proxy is the only container with the Docker socket, mounted read-only, and it allows only GET
+# requests to the container and image lists. It has no published port: only Hirz can reach it.
+services:
+  docker-proxy:
+    # Pin a version or digest you've checked (Renovate can keep it current).
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      # Other API sections keep the proxy defaults (mostly denied); POST=0 keeps it read-only.
+      POST: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    security_opt:
+      - no-new-privileges:true
+    networks: [docker-proxy]
+
+  hirz:
+    environment:
+      HIRZ_DOCKER_PROXY_URL: http://docker-proxy:2375
+    networks: [default, docker-proxy]
+
+networks:
+  docker-proxy:
+    internal: true

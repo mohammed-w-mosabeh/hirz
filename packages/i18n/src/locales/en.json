@@ -47,7 +47,8 @@
     "data": "Your data",
     "selfAudit": "Self-audit",
     "cli": "Command line",
-    "domainBreaches": "Domain breaches"
+    "domainBreaches": "Domain breaches",
+    "services": "Self-hosted services"
   },
   "errors": {
     "title": "Something went wrong",
@@ -351,6 +352,11 @@
       "name": "JustDeleteMe — account deletion links",
       "purpose": "How to delete accounts you no longer use: a link to each site’s deletion page and how hard it is.",
       "sends": "Nothing about you: a weekly download of the public list."
+    },
+    "docker_proxy": {
+      "name": "Docker (self-hosted services check)",
+      "purpose": "Lets Hirz read the containers and images on this server through a read-only Docker socket proxy, to find exposed admin panels and databases, risky container settings and old images. Needs HIRZ_DOCKER_PROXY_URL.",
+      "sends": "Nothing leaves the server: read-only requests to your own socket proxy (version, container list and details, image list), daily or on request."
     }
   },
   "identities": {
@@ -1279,6 +1285,42 @@
         "why": "Settings drift: updates get paused, locks get turned off. A quick check every six months catches it.",
         "fix": "Open the Devices page, answer the questions for this device, and save.",
         "short": "Device check due"
+      },
+      "svc_admin_exposed": {
+        "title": "{name}: admin panel reachable on every network interface",
+        "why": "Panels like Portainer, Adminer or Traefik's dashboard control your server. Published on all interfaces, anyone who can reach the host (or the internet, if the port is forwarded) can try to log in or exploit them.",
+        "fix": "Publish the port on 127.0.0.1 only (\"127.0.0.1:9443:9443\"), or put it behind your reverse proxy with TLS and authentication, or a VPN such as WireGuard or Tailscale.",
+        "short": "Admin panel exposed"
+      },
+      "svc_db_exposed": {
+        "title": "{name}: database reachable on every network interface",
+        "why": "Databases are constantly scanned for and attacked when reachable; one weak password and the data is gone or ransomed.",
+        "fix": "Remove the published port (the other containers reach it over the Docker network), or publish it on 127.0.0.1 only.",
+        "short": "Database exposed"
+      },
+      "svc_docker_socket": {
+        "title": "{name}: has the Docker socket",
+        "why": "Access to /var/run/docker.sock is root on the host: whoever takes over this container controls every other one.",
+        "fix": "Remove the socket mount, or give it a read-only socket proxy that allows only what it needs.",
+        "short": "Docker socket mounted"
+      },
+      "svc_privileged": {
+        "title": "{name}: runs privileged",
+        "why": "A privileged container can reach the host's devices and kernel, so a break-in doesn't stay inside the container.",
+        "fix": "Drop --privileged / privileged: true and grant only the capabilities or devices it needs.",
+        "short": "Privileged container"
+      },
+      "svc_host_network": {
+        "title": "{name}: uses the host network",
+        "why": "With host networking every port it opens is on the host directly, outside Docker's port publishing and firewall rules.",
+        "fix": "Use a normal Docker network and publish only the ports you need, unless the service really needs the host network (e.g. discovery).",
+        "short": "Host network"
+      },
+      "svc_image_old": {
+        "title": "{name}: image is more than six months old",
+        "why": "Old images carry security holes that were fixed in newer releases.",
+        "fix": "Pull a current image and re-create the container (docker compose pull && docker compose up -d), or let a tool like Renovate or Watchtower keep it current.",
+        "short": "Old image"
       }
     }
   },
@@ -2427,6 +2469,35 @@
       "pending": "{count, plural, one {# update waiting} other {# updates waiting}}",
       "byAgent": "read by the agent",
       "byAgentNote": "Read by the agent at the last check-in; the next check-in replaces a different answer."
+    }
+  },
+  "services": {
+    "title": "Self-hosted services",
+    "intro": "Containers running on this server's Docker, read through a read-only socket proxy: exposed admin panels and databases, the Docker socket, privileged or host-network containers, and old images. Findings go to administrators.",
+    "notConfigured": "Not set up. Run a read-only Docker socket proxy next to Hirz and set HIRZ_DOCKER_PROXY_URL (see docs/services.md).",
+    "disabled": "The Docker provider is off. Turn it on in Privacy & providers to run the check.",
+    "scan": "Check now",
+    "checkedAt": "Checked {date}",
+    "never": "Not checked yet.",
+    "dockerVersion": "Docker {version}",
+    "errors": {
+      "forbidden": "The proxy refused a request: allow CONTAINERS and IMAGES (read-only).",
+      "bad_response": "The proxy's answer wasn't the Docker API.",
+      "unreachable": "The proxy can't be reached at HIRZ_DOCKER_PROXY_URL.",
+      "disabled": "The Docker provider is off."
+    },
+    "empty": "No running containers.",
+    "noIssues": "No issues",
+    "port": "{ip}:{host} → {container}",
+    "allInterfaces": "all interfaces",
+    "imageAge": "image built {date}",
+    "issue": {
+      "admin_exposed": "Admin panel exposed",
+      "db_exposed": "Database exposed",
+      "docker_socket": "Docker socket",
+      "privileged": "Privileged",
+      "host_network": "Host network",
+      "image_old": "Old image"
     }
   }
 }

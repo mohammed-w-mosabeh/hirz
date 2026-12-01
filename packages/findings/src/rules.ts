@@ -3,8 +3,10 @@ import {
   DEVICE_REVIEW_DAYS,
   DRILL_GRACE_DAYS,
   RISKY_PORTS,
+  SERVICE_ISSUE_KIND,
   checksFor,
   type DeviceKind,
+  type ServiceContainer,
   type DevicePosture,
   type DomainChecks,
 } from '@hirz/shared';
@@ -172,6 +174,8 @@ export interface Facts {
   /** Email identities shared by a critical account and several everyday ones (ADR 0028). */
   sharedCriticalEmails?: readonly { identityId: string; label: string | null; normal: number }[];
   devices?: readonly DeviceFact[];
+  /** Containers with issues on the Hirz host (ADR 0031); only for instance admins. */
+  services?: readonly Pick<ServiceContainer, 'name' | 'product' | 'ports' | 'issues'>[];
 }
 
 export interface DerivedFinding {
@@ -419,6 +423,26 @@ export function deriveFindings(facts: Facts): DerivedFinding[] {
         details: { label: d.name, never: d.reviewedAt === null },
         factsAt: d.reviewedAt ?? 0,
       });
+  }
+
+  // ---- Self-hosted services (ADR 0031) ----
+  for (const c of facts.services ?? []) {
+    const exposed = c.ports
+      .filter((p) => p.ip === '' || p.ip === '0.0.0.0' || p.ip === '::')
+      .map((p) => p.hostPort)
+      .join(', ');
+    for (const issue of c.issues) {
+      const kind = SERVICE_ISSUE_KIND[issue];
+      add({
+        kind,
+        severity: KINDS[kind].severity,
+        tier: 'high',
+        subjectType: 'container',
+        subjectId: c.name,
+        details: { label: c.name, product: c.product, ports: exposed },
+        factsAt: 0,
+      });
+    }
   }
 
   // ---- Blast radius (ADR 0027) ----

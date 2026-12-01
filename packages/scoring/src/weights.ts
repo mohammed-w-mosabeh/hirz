@@ -113,6 +113,13 @@ export const KINDS: Record<FindingKind, KindWeight> = {
   dev_no_sim_pin: { pillar: 'devices', severity: 0.2, effortMinutes: 5 },
   dev_admin_user: { pillar: 'devices', severity: 0.2, effortMinutes: 20 },
   dev_review_due: { pillar: 'devices', severity: 0.1, effortMinutes: 10 },
+  // Self-hosted services on the Hirz host (ADR 0031): instance admins only.
+  svc_admin_exposed: { pillar: 'network', severity: 0.8, effortMinutes: 15 },
+  svc_db_exposed: { pillar: 'network', severity: 0.9, effortMinutes: 15 },
+  svc_docker_socket: { pillar: 'network', severity: 0.7, effortMinutes: 20 },
+  svc_privileged: { pillar: 'network', severity: 0.5, effortMinutes: 20 },
+  svc_host_network: { pillar: 'network', severity: 0.2, effortMinutes: 15 },
+  svc_image_old: { pillar: 'network', severity: 0.3, effortMinutes: 15 },
   // Severity = item weight / 3; effort comes from the checklist item (ADR 0015).
   checklist_item: { pillar: 'checklist', severity: 1.0, effortMinutes: 10 },
 };

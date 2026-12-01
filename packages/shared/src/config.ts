@@ -30,6 +30,8 @@ export const configSchema = z
     HIRZ_SESSION_ABSOLUTE_SECONDS: durationSeconds.default(30 * 24 * 3600),
     HIRZ_WEB_DIR: z.string().min(1).optional(),
     HIRZ_REPORTS_URL: z.url().optional(),
+    /** Read-only Docker socket proxy for the self-hosted services check (ADR 0031). */
+    HIRZ_DOCKER_PROXY_URL: z.url({ protocol: /^https?$/ }).optional(),
     HIRZ_SETUP_TOKEN: z.string().min(8).max(128).optional(),
     HIRZ_SMTP_HOST: z.string().min(1).max(253).optional(),
     HIRZ_SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
@@ -91,6 +93,8 @@ export interface HirzConfig {
   sessionAbsoluteSeconds: number;
   webDir?: string;
   reportsUrl?: string;
+  /** Read-only Docker socket proxy (ADR 0031); undefined = the services check is unavailable. */
+  dockerProxyUrl?: string;
   setupToken?: string;
   /** Encrypted backups (ADR 0017); undefined = backups off. */
   backup?: {
@@ -166,6 +170,7 @@ export function loadConfig(env: Record<string, string | undefined>): HirzConfig 
     sessionAbsoluteSeconds: c.HIRZ_SESSION_ABSOLUTE_SECONDS,
     webDir: c.HIRZ_WEB_DIR,
     reportsUrl: c.HIRZ_REPORTS_URL,
+    dockerProxyUrl: c.HIRZ_DOCKER_PROXY_URL,
     setupToken: c.HIRZ_SETUP_TOKEN,
     backup:
       c.HIRZ_BACKUP_PASSPHRASE || c.HIRZ_BACKUP_PASSPHRASE_FILE || c.HIRZ_BACKUP_RECIPIENT

@@ -11,7 +11,7 @@ import {
 } from '@hirz/findings';
 import { explain, KINDS, score, type Candidate, type ScoringInput } from '@hirz/scoring';
 import { compartments } from '../accounts/compartments.ts';
-import type { Account, Checklist, Finding, FindingKind, Score, Tier } from '@hirz/shared';
+import type { Account, Checklist, Finding, FindingKind, Score, ServiceContainer, Tier } from '@hirz/shared';
 import { carrierLocked, type AccountService } from '../accounts/service.ts';
 import { autoChecks } from '../checklist/auto.ts';
 import type { CatalogItem } from '../checklist/catalog.ts';
@@ -61,6 +61,8 @@ export interface FindingsServiceDeps {
   domains?: (userId: string) => Promise<DomainFact>;
   /** The user's devices (ADR 0030). */
   devices?: (userId: string) => Promise<DeviceFact[]>;
+  /** Self-hosted services on the Hirz host (ADR 0031): instance admins only. */
+  services?: (userId: string) => Promise<ServiceContainer[]>;
   /** Infostealer hits (ADR 0023). */
   stealerHits?: (userId: string) => Promise<
     {
@@ -111,6 +113,7 @@ export class FindingsService {
     const network = await this.d.network?.(user.id, now);
     const domains = await this.d.domains?.(user.id);
     const devices = (await this.d.devices?.(user.id)) ?? [];
+    const services = (await this.d.services?.(user.id)) ?? [];
     const { accounts } = await this.d.accounts.list(user, { withPrivate: false });
     const blast = (await this.d.blast?.(user, accounts)) ?? new Map();
     const { merged } = await this.d.vault.mergedEntries(user.id);
@@ -189,6 +192,7 @@ export class FindingsService {
       })),
       ...(domains ? { domains } : {}),
       devices,
+      services,
       // A status change also counts as a change (a reopened hit reopens a user-resolved finding).
       stealerHits: hits.map((h) => ({
         id: h.id,

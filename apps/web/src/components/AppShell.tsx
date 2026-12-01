@@ -2,6 +2,7 @@ import { Link, Outlet, useNavigate } from '@tanstack/react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
+  Boxes,
   Database,
   HeartPulse,
   EyeOff,
@@ -61,6 +62,7 @@ const NAV: NavItem[] = [
   { to: '/admin/audit', label: 'nav.audit', icon: ScrollText, admin: true },
   { to: '/admin/jobs', label: 'nav.jobs', icon: ListTodo, admin: true },
   { to: '/admin/hibp-domains', label: 'nav.domainBreaches', icon: Globe, admin: true },
+  { to: '/admin/services', label: 'nav.services', icon: Boxes, admin: true },
   { to: '/admin/self-audit', label: 'nav.selfAudit', icon: HeartPulse, admin: true },
 ];
 

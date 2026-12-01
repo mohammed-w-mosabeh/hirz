@@ -46,6 +46,8 @@ import { NetworkRepo } from './repos/network.ts';
 import { DomainsRepo } from './repos/domains.ts';
 import { DomainService } from './domains/service.ts';
 import { DeviceService } from './devices/service.ts';
+import type { DockerTransport } from './egress/docker.ts';
+import { ServicesService } from './selfhosted/service.ts';
 import { EndpointsRepo } from './repos/endpoints.ts';
 import { blastFor } from './accounts/blast-service.ts';
 import { JOB_LOOKALIKE_SCAN, LookalikeService } from './domains/lookalikes.ts';
@@ -96,6 +98,7 @@ export interface AppContext {
   networkService: NetworkService;
   domains: DomainService;
   devices: DeviceService;
+  services: ServicesService;
   lookalikes: LookalikeService;
   oui: OuiService;
   drillService: DrillService;
@@ -158,6 +161,8 @@ export interface ContextOptions {
   dns?: DnsBackend;
   /** TLS probe for the domain checks (tests). */
   tlsProbe?: TlsProbe;
+  /** Docker proxy transport for the services check (tests). */
+  docker?: DockerTransport;
 }
 
 export async function createContext(config: HirzConfig, opts: ContextOptions = {}): Promise<AppContext> {
@@ -186,6 +191,8 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       tcpProbe: opts.outsideProbe,
       dns: opts.dns,
       tlsProbe: opts.tlsProbe,
+      dockerProxyUrl: config.dockerProxyUrl,
+      docker: opts.docker,
     });
     const identities = new IdentitiesRepo(h);
     const breaches = new BreachesRepo(h);
@@ -227,6 +234,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       networkService: undefined as unknown as NetworkService,
       domains: undefined as unknown as DomainService,
       devices: new DeviceService(new EndpointsRepo(h)),
+      services: new ServicesService({ egress, meta, providers }),
       lookalikes: undefined as unknown as LookalikeService,
       oui: new OuiService(h, egress, providers),
       drillService: undefined as unknown as DrillService,
@@ -327,6 +335,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       },
       domains: (userId) => ctx.domains.facts(userId),
       devices: (userId) => ctx.devices.facts(userId),
+      services: async (userId) => ((await users.byId(userId))?.role === 'admin' ? ctx.services.facts() : []),
       stealerHitOwnedBy: async (userId, id) => {
         const hit = await ctx.infostealerHits.ownedBy(userId, id);
         return hit && { set: (status, now) => ctx.infostealerHits.setStatus(hit, status, now) };
@@ -485,6 +494,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.domainSearch.handlers,
         ...ctx.networkService.handlers,
         ...ctx.domains.handlers,
+        ...ctx.services.handlers,
         ...ctx.lookalikes.handlers,
         ...ctx.oui.handlers,
         ...ctx.datasetSync.handlers,
@@ -503,6 +513,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.domainSearch.schedules,
         ...ctx.networkService.schedules,
         ...ctx.domains.schedules,
+        ...ctx.services.schedules,
         ...ctx.lookalikes.schedules,
         ...ctx.oui.schedules,
         ...ctx.datasetSync.schedules,

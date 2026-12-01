@@ -78,6 +78,12 @@ export const FINDING_KINDS = [
   'dev_no_sim_pin',
   'dev_admin_user',
   'dev_review_due',
+  'svc_admin_exposed',
+  'svc_db_exposed',
+  'svc_docker_socket',
+  'svc_privileged',
+  'svc_host_network',
+  'svc_image_old',
   'service_breached',
   'checklist_item',
 ] as const;
@@ -99,6 +105,7 @@ export const SUBJECT_TYPES = [
   'lookalike_hit',
   'identity',
   'device',
+  'container',
 ] as const;
 export type SubjectType = (typeof SUBJECT_TYPES)[number];
 

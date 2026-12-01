@@ -158,6 +158,18 @@ export const PROVIDERS = [
     termsVerified: true,
   },
   {
+    // Self-hosted services check (ADR 0031): GET-only reads of containers and images through the
+    // operator's read-only Docker socket proxy (HIRZ_DOCKER_PROXY_URL). Nothing leaves the host.
+    id: 'docker_proxy',
+    category: 'network',
+    hosts: [],
+    userHost: false,
+    apiKey: 'none',
+    personal: false,
+    termsUrl: 'https://hirz.dev/docs/services',
+    termsVerified: true,
+  },
+  {
     // DNS (and in 2.7b HTTPS/RDAP/TLS) checks of the user's own domains (ADR 0025). The operator's
     // resolver answers DNS; HTTPS goes only to hosts of the registered domains.
     id: 'domain_checks',

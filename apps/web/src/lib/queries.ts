@@ -32,6 +32,7 @@ export const keys = {
   networks: ['networks'] as const,
   domains: ['domains'] as const,
   devices: ['devices'] as const,
+  services: ['services'] as const,
   findings: ['findings'] as const,
   checklist: ['checklist'] as const,
   score: ['score'] as const,

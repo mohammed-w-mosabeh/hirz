@@ -28,6 +28,7 @@ import { hibpDomainRoutes } from './routes/hibp-domains.ts';
 import { networkRoutes } from './routes/network.ts';
 import { domainRoutes } from './routes/domains.ts';
 import { deviceRoutes } from './routes/devices.ts';
+import { serviceRoutes } from './routes/services.ts';
 import { findingRoutes } from './routes/findings.ts';
 import { checklistRoutes } from './routes/checklist.ts';
 import { notificationRoutes } from './routes/notifications.ts';
@@ -114,6 +115,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   networkRoutes(app, ctx);
   domainRoutes(app, ctx);
   deviceRoutes(app, ctx);
+  serviceRoutes(app, ctx);
   findingRoutes(app, ctx);
   checklistRoutes(app, ctx);
   notificationRoutes(app, ctx);

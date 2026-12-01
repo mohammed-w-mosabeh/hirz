@@ -83,5 +83,9 @@ test('devices: guided checks raise findings; a laptop checks in with the real ag
   await page.reload();
   await expect(laptop.locator('[data-checkin-status="enrolled"]')).toContainText('Last check-in');
   await expect(laptop.getByText('read by the agent').first()).toBeVisible();
+
+  // The admin's self-hosted services page (ADR 0031): not configured in this test.
+  await page.getByRole('link', { name: 'Self-hosted services', exact: true }).click();
+  await expect(page.getByText(/HIRZ_DOCKER_PROXY_URL/)).toBeVisible();
   expect(violations).toEqual([]);
 });

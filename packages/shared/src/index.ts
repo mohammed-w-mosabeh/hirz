@@ -16,4 +16,5 @@ export * from './drills.ts';
 export * from './network.ts';
 export * from './domains.ts';
 export * from './devices.ts';
+export * from './services.ts';
 export * from './apprise.ts';

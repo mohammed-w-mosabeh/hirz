@@ -5,6 +5,7 @@ import { systemDns, type DnsAnswer, type DnsBackend, type DnsType } from './dns.
 import { tcpProbe, type TcpProbe } from './tcp-probe.ts';
 import { tlsProbe, type TlsInfo, type TlsProbe } from './tls-probe.ts';
 import { EgressError, nodeTransport, type Transport, type TransportResponse } from './transport.ts';
+import { DOCKER_PATH_RE, dockerTransport, type DockerTransport } from './docker.ts';
 
 export { EgressError } from './transport.ts';
 export const HIRZ_USER_AGENT = 'Hirz/0.0.1 (+https://github.com/mohammed-w-mosabeh/hirz)';
@@ -33,6 +34,10 @@ export interface EgressOptions {
   dns?: DnsBackend;
   /** TLS certificate probe for the domain checks (tests replace it). */
   tlsProbe?: TlsProbe;
+  /** HIRZ_DOCKER_PROXY_URL (ADR 0031); absent = no Docker access at all. */
+  dockerProxyUrl?: string;
+  /** Docker proxy transport (tests replace it). */
+  docker?: DockerTransport;
   log?: EgressLogger;
 }
 
@@ -51,6 +56,7 @@ export class Egress {
   private readonly probe: TcpProbe;
   private readonly dnsBackend: DnsBackend;
   private readonly tlsBackend: TlsProbe;
+  private readonly dockerBackend: DockerTransport | undefined;
   /** Set by buildApp to the Fastify logger (which redacts secrets). */
   log: EgressLogger | undefined;
 
@@ -61,6 +67,9 @@ export class Egress {
     this.probe = opts.tcpProbe ?? tcpProbe;
     this.dnsBackend = opts.dns ?? systemDns();
     this.tlsBackend = opts.tlsProbe ?? tlsProbe;
+    this.dockerBackend = opts.dockerProxyUrl
+      ? (opts.docker ?? dockerTransport(opts.dockerProxyUrl))
+      : undefined;
     this.log = opts.log;
   }
 
@@ -88,6 +97,42 @@ export class Egress {
   async tls(provider: 'domain_checks', host: string): Promise<TlsInfo | null> {
     await this.authorize(provider, `https://${host}/`);
     return this.tlsBackend(host);
+  }
+
+  /** Whether HIRZ_DOCKER_PROXY_URL is set. */
+  get dockerConfigured(): boolean {
+    return this.dockerBackend !== undefined;
+  }
+
+  /**
+   * GET one allowlisted Docker API path through the read-only socket proxy (ADR 0031). Kill switch and
+   * provider setting apply; the address is the operator's, never user input. Returns parsed JSON.
+   */
+  async docker<T = unknown>(path: string): Promise<{ status: number; data: T | undefined }> {
+    const provider = 'docker_proxy';
+    if (!this.dockerBackend) throw new EgressError('provider_disabled', provider, '(unset)');
+    if (!this.enabled) throw new EgressError('egress_disabled', provider, '(docker)');
+    const setting = await this.providers.get(provider);
+    if (!setting?.enabled) throw new EgressError('provider_disabled', provider, '(docker)');
+    if (!DOCKER_PATH_RE.test(path)) throw new EgressError('host_not_allowed', provider, '(path)');
+    try {
+      const res = await this.dockerBackend(path);
+      await this.providers.recordUse(provider, res.status >= 400 ? `http_${res.status}` : null);
+      let data: T | undefined;
+      if (res.status >= 200 && res.status < 300) {
+        try {
+          data = JSON.parse(res.body.toString('utf8')) as T;
+        } catch {
+          data = undefined;
+        }
+      }
+      return { status: res.status, data };
+    } catch (e) {
+      const code = e instanceof EgressError ? e.code : 'network';
+      await this.providers.recordUse(provider, code);
+      this.log?.warn({ provider, code }, 'docker proxy failed');
+      throw e instanceof EgressError ? e : new EgressError('network', provider, '(docker)');
+    }
   }
 
   /** Throws EgressError if the request may not be made; resolves with the parsed URL otherwise. */
