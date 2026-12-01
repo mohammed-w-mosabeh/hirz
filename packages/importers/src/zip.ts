@@ -3,14 +3,15 @@ import { ImportError, MAX_FILE_BYTES } from './types.ts';
 /**
  * Minimal zip reader: finds one entry by name via the central directory and inflates it with the
  * platform's DecompressionStream (browser and Node 18+). Only "stored" and "deflate" are supported;
- * ZIP64 and encrypted entries are refused. Enough for 1PUX, no dependency (ADR 0012).
+ * ZIP64 and encrypted entries are refused. Enough for 1PUX and browser-history
+ * archives, no dependency (ADR 0012, ADR 0029). `name` may be a predicate: the first match wins.
  */
 export const isZip = (b: Uint8Array) =>
   b.length > 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4;
 
 export async function readZipEntry(
   bytes: Uint8Array,
-  name: string,
+  name: string | ((entryName: string) => boolean),
   maxBytes = MAX_FILE_BYTES,
 ): Promise<Uint8Array> {
   const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -39,7 +40,7 @@ export async function readZipEntry(
     const localOff = dv.getUint32(p + 42, true);
     const entryName = dec.decode(bytes.subarray(p + 46, p + 46 + nameLen));
     p += 46 + nameLen + extraLen + commentLen;
-    if (entryName !== name) continue;
+    if (typeof name === 'string' ? entryName !== name : !name(entryName)) continue;
     if (flags & 1) throw new ImportError('encrypted_export');
     if (compSize === 0xffffffff || size === 0xffffffff || size > maxBytes) throw new ImportError('too_large');
     if (localOff + 30 > bytes.length || dv.getUint32(localOff, true) !== 0x04034b50) throw bad();

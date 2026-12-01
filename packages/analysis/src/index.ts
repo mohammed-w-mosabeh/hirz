@@ -1,7 +1,7 @@
-import { parse as parseDomain } from 'tldts';
 import type { VaultItem } from '@hirz/importers';
 import type { DerivedEntry } from '@hirz/shared';
 import { lengthBucket } from './buckets.ts';
+import { registrableDomain } from './domain.ts';
 import { reuseTag } from '@hirz/crypto';
 import { passwordReuseTag, usernameIndex, type AnalysisKeys } from './keys.ts';
 import { PwnedChecker, type RangeFetcher } from './pwned.ts';
@@ -12,12 +12,8 @@ export * from './keys.ts';
 export * from './pwned.ts';
 export { strength, ARABIC_TRANSLITERATIONS } from './strength.ts';
 
-/** Registrable domain (eTLD+1) of a URL or hostname via the Public Suffix List; null for IPs/invalid. */
-export function registrableDomain(url: string): string | null {
-  const r = parseDomain(url, { allowPrivateDomains: false });
-  if (r.isIp || !r.domain || !r.isIcann) return null;
-  return r.domain.toLowerCase();
-}
+export { registrableDomain };
+export * from './history.ts';
 
 export interface AnalyzeOptions {
   keys: AnalysisKeys;

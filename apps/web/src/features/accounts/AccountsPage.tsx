@@ -18,6 +18,7 @@ import { KeysSection } from './KeysSection.tsx';
 import { SpofSection } from './SpofSection.tsx';
 import { BlastSection } from './BlastSection.tsx';
 import { CompartmentsSection } from './CompartmentsSection.tsx';
+import { HistoryImport } from './HistoryImport.tsx';
 import { TierBadge } from './TierBadge.tsx';
 
 /** Account inventory (PLAN §2.3, ADR 0013). */
@@ -99,6 +100,7 @@ export function AccountsPage() {
       <Card className="space-y-4">
         <CardTitle>{t('accounts.all.title', { count: live.length })}</CardTitle>
         <AddAccount onAdded={refresh} />
+        <HistoryImport known={new Set(live.map((a) => a.domain))} identities={ids} onAdded={refresh} />
         <div className="flex flex-wrap items-end gap-3">
           <div className="w-44">
             <Field label={t('accounts.filter.tier')}>

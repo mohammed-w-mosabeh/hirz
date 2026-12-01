@@ -2,6 +2,8 @@ import type { FastifyInstance } from 'fastify';
 import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
+  accountBulkCreateSchema,
+  accountBulkResultSchema,
   accountCreateSchema,
   accountListSchema,
   accountSchema,
@@ -91,6 +93,40 @@ export function accountRoutes(app: FastifyInstance, ctx: AppContext): void {
       await ctx.accounts.insert([row]);
       await ctx.audit.append({ action: 'account.add', actor: auth.user.id, target: row.id });
       return one(auth, row.id);
+    },
+  );
+
+  r.post(
+    '/api/v1/accounts/bulk',
+    {
+      config: { policy: 'user', rateLimit: { max: 10, timeWindow: '1 minute' } },
+      schema: {
+        tags: ['accounts'],
+        body: accountBulkCreateSchema,
+        response: { 200: accountBulkResultSchema },
+      },
+    },
+    async (req) => {
+      const auth = req.auth!;
+      const b = req.body;
+      await checkRefs(auth, { identityId: b.identityId ?? null });
+      const existing = await ctx.accounts.forUser(auth.user.id);
+      const have = new Set(existing.filter((a) => a.status !== 'deleted').map((a) => a.domain));
+      const wanted = [...new Set(b.domains)].filter((d) => !have.has(d));
+      if (existing.length + wanted.length > MAX_ACCOUNTS) throw new HirzError('conflict');
+      // Domains only: no notes to seal; tiers are suggested as for a manual add.
+      const rows: AccountRow[] = wanted.map((d) => ({
+        ...ctx.accountService.newRow(auth.user.id, d),
+        identityId: b.identityId ?? null,
+        edited: true,
+      }));
+      if (rows.length) await ctx.accounts.insert(rows);
+      await ctx.audit.append({
+        action: 'account.bulk_add',
+        actor: auth.user.id,
+        meta: { count: rows.length },
+      });
+      return { added: rows.length, skipped: b.domains.length - rows.length };
     },
   );
 

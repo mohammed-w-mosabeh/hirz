@@ -836,6 +836,35 @@
       "alias": "Many sign-ups: use aliases (SimpleLogin, addy.io, Firefox Relay, Apple Hide My Email) for new everyday accounts.",
       "unlabelled": "Unnamed address",
       "note": "Counts only accounts whose sign-in email you recorded."
+    },
+    "history": {
+      "open": "Add sites from your browser history",
+      "title": "Add sites from your browser history",
+      "intro": "Hirz lists the websites in a history export so you can tick the ones where you have an account. Sites where you visited a sign-in or account page come first.",
+      "howChrome": "Chrome: Google Takeout → choose only “Chrome” → download, then pick the zip or the BrowserHistory.json inside it.",
+      "howSafari": "Safari: File → Export Browsing Data → pick the zip or the History.json inside it.",
+      "howOther": "Other browsers: any file with web addresses in it (an export from a history extension, a CSV or a text list).",
+      "private": "The file is read in this browser and never uploaded. Only the site names you tick are sent to Hirz.",
+      "file": "History file",
+      "reading": "Reading the file…",
+      "found": "{count, plural, one {Found # site} other {Found # sites}} you haven’t added yet, {likely} with a sign-in page.",
+      "none": "No new sites found: they’re already in your inventory, or the file has only local or private addresses.",
+      "onlyLikely": "Show only sites with a sign-in or account page",
+      "visits": "{count, plural, one {# visit} other {# visits}}",
+      "identity": "Sign-in email for these accounts (optional)",
+      "noIdentity": "Don’t set",
+      "add": "{count, plural, =0 {Add sites} one {Add # site} other {Add # sites}}",
+      "added": "{count, plural, one {Added # site} other {Added # sites}}{skipped, plural, =0 {} other { (# were already there)}}. Set their tiers and 2FA on the list below.",
+      "tooMany": "Pick at most {max} sites at a time.",
+      "close": "Close",
+      "errors": {
+        "unknown_format": "No web addresses found. Pick BrowserHistory.json (Chrome Takeout), History.json (Safari) or a file with web addresses.",
+        "invalid_file": "The file is damaged or not in the expected format.",
+        "too_large": "The file is too large. Extract the archive and pick only the history JSON file.",
+        "too_many_items": "The file has too many addresses (limit 2,000,000).",
+        "encrypted_export": "The archive is encrypted. Export it again without a password.",
+        "failed": "Something went wrong while reading the file."
+      }
     }
   },
   "findings": {

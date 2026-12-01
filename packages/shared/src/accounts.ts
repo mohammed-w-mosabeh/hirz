@@ -219,3 +219,15 @@ export const compartmentsSchema = z.object({
   aliasCandidates: z.array(z.string()),
 });
 export type Compartments = z.infer<typeof compartmentsSchema>;
+
+/** Add many sites at once, picked from a browser-history import (ADR 0029). Domains only. */
+export const MAX_BULK_ACCOUNTS = 500;
+export const accountBulkCreateSchema = z
+  .object({
+    domains: z.array(accountDomainSchema).min(1).max(MAX_BULK_ACCOUNTS),
+    identityId: idRef.optional(),
+  })
+  .strict();
+export type AccountBulkCreate = z.infer<typeof accountBulkCreateSchema>;
+export const accountBulkResultSchema = z.object({ added: z.number(), skipped: z.number() });
+export type AccountBulkResult = z.infer<typeof accountBulkResultSchema>;

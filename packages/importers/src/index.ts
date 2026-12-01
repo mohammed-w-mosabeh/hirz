@@ -16,6 +16,7 @@ export { parseCsv, csvRecords } from './csv.ts';
 export { CSV_FORMATS, detectCsv, parseCsvExport } from './csv-formats.ts';
 export { parseBitwardenJson, parseOnePuxData, parseProtonPassJson } from './json-formats.ts';
 export { readZipEntry } from './zip.ts';
+export * from './history.ts';
 export { parseEnpassJson, parseKeePassXml } from './more-formats.ts';
 export { parseXml } from './xml.ts';
 export {
