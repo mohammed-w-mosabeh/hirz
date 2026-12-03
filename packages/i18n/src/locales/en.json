@@ -2844,5 +2844,23 @@
         "how": "Finish every guided program."
       }
     }
+  },
+  "sso": {
+    "title": "Single sign-on ({name})",
+    "signIn": "Sign in with {name}",
+    "linked": "Linked on {date}. You can sign in with it.",
+    "notLinked": "Link your {name} account to sign in with it. Only the account you link here can sign in as you.",
+    "note": "Signing in this way doesn't count as confirming it's you: changing your sign-in methods, exporting your data and other sensitive steps still ask for your passkey or password.",
+    "link": "Link {name}",
+    "unlink": "Unlink {name}",
+    "result": {
+      "linked": "Your {name} account is linked.",
+      "taken": "That {name} account is already linked to another Hirz user.",
+      "failed": "{name} sign-in didn't complete. Try again.",
+      "denied": "Sign-in was cancelled at {name}.",
+      "expired": "That sign-in took too long or was already used. Start again.",
+      "unlinked": "That {name} account isn't linked to a Hirz user. Sign in another way, then link it in Settings.",
+      "unavailable": "{name} isn't reachable right now. Sign in another way or try again later."
+    }
   }
 }

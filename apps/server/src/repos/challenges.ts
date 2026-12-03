@@ -1,7 +1,7 @@
 import { eq, lt } from 'drizzle-orm';
 import { newId, type HirzDb } from '@hirz/db';
 
-export type ChallengeKind = 'register' | 'login' | 'reauth';
+export type ChallengeKind = 'register' | 'login' | 'reauth' | 'oidc';
 const TTL_MS = 5 * 60_000;
 
 /** Single-use WebAuthn challenges with a 5-minute TTL (ADR 0002). */

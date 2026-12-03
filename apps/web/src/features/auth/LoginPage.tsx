@@ -1,14 +1,17 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useQueryClient } from '@tanstack/react-query';
-import { Fingerprint, PlayCircle } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Fingerprint, KeyRound, PlayCircle } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { OidcStatus } from '@hirz/shared';
 import { api, ApiError } from '../../lib/api.ts';
+import { oidcResult } from '../../lib/oidc.ts';
 import { keys, useStatus } from '../../lib/queries.ts';
 import { passkeysAvailable, signInWithPasskey } from '../../lib/webauthn.ts';
 import { BrandMark } from '../../components/BrandMark.tsx';
 import { ErrorMessage } from '../../components/ErrorMessage.tsx';
 import { PreferencesBar } from '../../components/PreferencesBar.tsx';
+import { Alert } from '../../components/ui/alert.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { Card } from '../../components/ui/card.tsx';
 import { Field } from '../../components/ui/field.tsx';
@@ -24,6 +27,8 @@ export function LoginPage() {
   const [form, setForm] = useState({ handle: '', password: '', totp: '' });
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const oidc = useQuery({ queryKey: keys.oidc, queryFn: () => api.get<OidcStatus>('/auth/oidc') }).data;
+  const [result] = useState(oidcResult);
 
   const finish = async () => {
     await qc.invalidateQueries({ queryKey: keys.me });
@@ -82,6 +87,23 @@ export function LoginPage() {
               <Fingerprint aria-hidden className="size-5" />
               {t('login.passkey')}
             </Button>
+          )}
+          {oidc?.enabled && (
+            <Button
+              size="lg"
+              variant={canPasskey ? 'secondary' : 'primary'}
+              className="w-full"
+              disabled={busy}
+              onClick={() => window.location.assign('/api/v1/auth/oidc/login')}
+            >
+              <KeyRound aria-hidden className="size-5" />
+              {t('sso.signIn', { name: oidc.name })}
+            </Button>
+          )}
+          {oidc?.enabled && result && (
+            <Alert tone="warn" data-testid="oidc-result">
+              {t(`sso.result.${result}`, { name: oidc.name })}
+            </Alert>
           )}
           {canPasskey && !showPassword && (
             <Button variant="ghost" className="w-full" onClick={() => setShowPassword(true)}>

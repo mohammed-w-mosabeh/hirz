@@ -18,6 +18,7 @@ import { Select } from '../../components/ui/select.tsx';
 import { TotpEnrollment } from '../auth/TotpEnrollment.tsx';
 import { ProfilePicker } from '../checklist/ProfilePicker.tsx';
 import { ReauthPanel } from './ReauthPanel.tsx';
+import { SsoSection } from './SsoSection.tsx';
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -205,6 +206,7 @@ export function SettingsPage() {
             />
           )}
         </section>
+        <SsoSection guarded={guarded} />
       </Card>
     </div>
   );

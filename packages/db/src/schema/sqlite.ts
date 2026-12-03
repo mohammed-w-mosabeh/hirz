@@ -84,7 +84,7 @@ export const sessions = sqliteTable(
 
 export const authChallenges = sqliteTable('auth_challenges', {
   id: text('id').primaryKey(),
-  kind: text('kind', { enum: ['register', 'login', 'reauth'] }).notNull(),
+  kind: text('kind', { enum: ['register', 'login', 'reauth', 'oidc'] }).notNull(),
   challenge: text('challenge').notNull(),
   userId: text('user_id'),
   expiresAt: ts('expires_at').notNull(),
@@ -917,4 +917,22 @@ export const achievements = sqliteTable(
     earnedAt: ts('earned_at').notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.key] })],
+);
+
+/** An OIDC subject linked to a Hirz user (ADR 0038). Linked only by the signed-in user, never by email. */
+export const oidcIdentities = sqliteTable(
+  'oidc_identities',
+  {
+    issuer: text('issuer').notNull(),
+    subject: text('subject').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: ts('created_at').notNull(),
+    lastUsedAt: ts('last_used_at'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.issuer, t.subject] }),
+    uniqueIndex('oidc_identities_user_issuer_idx').on(t.userId, t.issuer),
+  ],
 );

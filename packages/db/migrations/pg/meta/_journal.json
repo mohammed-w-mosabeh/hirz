@@ -218,6 +218,13 @@
       "when": 1796142378945,
       "tag": "0030_uneven_eternity",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796151458740,
+      "tag": "0031_redundant_white_tiger",
+      "breakpoints": true
     }
   ]
 }

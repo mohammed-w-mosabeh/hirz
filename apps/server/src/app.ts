@@ -35,6 +35,7 @@ import { handleRoutes } from './routes/handles.ts';
 import { programRoutes } from './routes/programs.ts';
 import { achievementRoutes } from './routes/achievements.ts';
 import { profileRoutes } from './routes/profile.ts';
+import { oidcRoutes } from './routes/oidc.ts';
 import { findingRoutes } from './routes/findings.ts';
 import { checklistRoutes } from './routes/checklist.ts';
 import { notificationRoutes } from './routes/notifications.ts';
@@ -128,6 +129,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   programRoutes(app, ctx);
   achievementRoutes(app, ctx);
   profileRoutes(app, ctx);
+  oidcRoutes(app, ctx);
   findingRoutes(app, ctx);
   checklistRoutes(app, ctx);
   notificationRoutes(app, ctx);

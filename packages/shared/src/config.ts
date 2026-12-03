@@ -33,6 +33,16 @@ export const configSchema = z
     /** Read-only Docker socket proxy for the self-hosted services check (ADR 0031). */
     HIRZ_DOCKER_PROXY_URL: z.url({ protocol: /^https?$/ }).optional(),
     HIRZ_SETUP_TOKEN: z.string().min(8).max(128).optional(),
+    /** OIDC sign-in (ADR 0038): Authelia, Authentik, Keycloak… */
+    // Kept exactly as given: the discovery document's issuer must match it (Authentik's ends in "/").
+    HIRZ_OIDC_ISSUER: z.url({ protocol: /^https?$/ }).optional(),
+    HIRZ_OIDC_CLIENT_ID: z.string().min(1).max(256).optional(),
+    HIRZ_OIDC_CLIENT_SECRET: z.string().min(1).max(1024).optional(),
+    HIRZ_OIDC_CLIENT_SECRET_FILE: z.string().min(1).optional(),
+    HIRZ_OIDC_TOKEN_AUTH: z
+      .enum(['client_secret_basic', 'client_secret_post'])
+      .default('client_secret_basic'),
+    HIRZ_OIDC_NAME: z.string().min(1).max(40).default('SSO'),
     HIRZ_SMTP_HOST: z.string().min(1).max(253).optional(),
     HIRZ_SMTP_PORT: z.coerce.number().int().min(1).max(65535).optional(),
     HIRZ_SMTP_SECURE: z.enum(['starttls', 'tls', 'none']).default('starttls'),
@@ -67,6 +77,20 @@ export const configSchema = z
     error: 'HIRZ_SMTP_FROM is required when HIRZ_SMTP_HOST is set',
     path: ['HIRZ_SMTP_FROM'],
   })
+  .refine((c) => !(c.HIRZ_OIDC_CLIENT_SECRET && c.HIRZ_OIDC_CLIENT_SECRET_FILE), {
+    error: 'set only one of HIRZ_OIDC_CLIENT_SECRET and HIRZ_OIDC_CLIENT_SECRET_FILE',
+    path: ['HIRZ_OIDC_CLIENT_SECRET'],
+  })
+  .refine(
+    (c) =>
+      !c.HIRZ_OIDC_ISSUER ||
+      (c.HIRZ_OIDC_CLIENT_ID && (c.HIRZ_OIDC_CLIENT_SECRET || c.HIRZ_OIDC_CLIENT_SECRET_FILE)),
+    {
+      error:
+        'HIRZ_OIDC_CLIENT_ID and HIRZ_OIDC_CLIENT_SECRET(_FILE) are required when HIRZ_OIDC_ISSUER is set',
+      path: ['HIRZ_OIDC_ISSUER'],
+    },
+  )
   .refine((c) => !(c.HIRZ_MASTER_KEY && c.HIRZ_MASTER_KEY_FILE), {
     error: 'set only one of HIRZ_MASTER_KEY and HIRZ_MASTER_KEY_FILE',
     path: ['HIRZ_MASTER_KEY'],
@@ -96,6 +120,15 @@ export interface HirzConfig {
   /** Read-only Docker socket proxy (ADR 0031); undefined = the services check is unavailable. */
   dockerProxyUrl?: string;
   setupToken?: string;
+  /** OIDC sign-in (ADR 0038); undefined = off. */
+  oidc?: {
+    issuer: string;
+    clientId: string;
+    clientSecret?: string;
+    clientSecretFile?: string;
+    tokenAuth: 'client_secret_basic' | 'client_secret_post';
+    name: string;
+  };
   /** Encrypted backups (ADR 0017); undefined = backups off. */
   backup?: {
     dir: string;
@@ -172,6 +205,16 @@ export function loadConfig(env: Record<string, string | undefined>): HirzConfig 
     reportsUrl: c.HIRZ_REPORTS_URL,
     dockerProxyUrl: c.HIRZ_DOCKER_PROXY_URL,
     setupToken: c.HIRZ_SETUP_TOKEN,
+    oidc: c.HIRZ_OIDC_ISSUER
+      ? {
+          issuer: c.HIRZ_OIDC_ISSUER,
+          clientId: c.HIRZ_OIDC_CLIENT_ID!,
+          clientSecret: c.HIRZ_OIDC_CLIENT_SECRET,
+          clientSecretFile: c.HIRZ_OIDC_CLIENT_SECRET_FILE,
+          tokenAuth: c.HIRZ_OIDC_TOKEN_AUTH,
+          name: c.HIRZ_OIDC_NAME,
+        }
+      : undefined,
     backup:
       c.HIRZ_BACKUP_PASSPHRASE || c.HIRZ_BACKUP_PASSPHRASE_FILE || c.HIRZ_BACKUP_RECIPIENT
         ? {

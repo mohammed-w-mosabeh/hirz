@@ -55,6 +55,8 @@ import { HandleService } from './handles/service.ts';
 import { loadPrograms, ProgramService } from './programs/service.ts';
 import { programChecks } from './programs/checks.ts';
 import { AchievementService } from './achievements/service.ts';
+import { OidcService } from './oidc/service.ts';
+import { oidcFetch, type OidcSend } from './egress/oidc.ts';
 import { loadCurated } from './brokers/registry.ts';
 import { EndpointsRepo } from './repos/endpoints.ts';
 import { blastFor } from './accounts/blast-service.ts';
@@ -112,6 +114,7 @@ export interface AppContext {
   handles: HandleService;
   programs: ProgramService;
   achievements: AchievementService;
+  oidc: OidcService;
   lookalikes: LookalikeService;
   oui: OuiService;
   drillService: DrillService;
@@ -176,6 +179,8 @@ export interface ContextOptions {
   tlsProbe?: TlsProbe;
   /** Docker proxy transport for the services check (tests). */
   docker?: DockerTransport;
+  /** OIDC provider transport (tests: a fake identity provider). */
+  oidcSend?: OidcSend;
 }
 
 export async function createContext(config: HirzConfig, opts: ContextOptions = {}): Promise<AppContext> {
@@ -251,6 +256,13 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       handles: undefined as unknown as HandleService,
       programs: undefined as unknown as ProgramService,
       achievements: undefined as unknown as AchievementService,
+      oidc: new OidcService({
+        h,
+        config: config.oidc,
+        publicUrl: config.publicUrl,
+        demoMode: config.demoMode,
+        fetch: config.oidc ? oidcFetch(config.oidc.issuer, opts.oidcSend) : undefined,
+      }),
       brokers: new BrokerService({ h, egress, meta, providers, curated: loadCurated() }),
       connectedApps: new ConnectedAppsService({
         h,

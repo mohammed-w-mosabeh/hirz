@@ -218,6 +218,13 @@
       "when": 1796142368743,
       "tag": "0030_sloppy_miss_america",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "6",
+      "when": 1796151456595,
+      "tag": "0031_massive_valkyrie",
+      "breakpoints": true
     }
   ]
 }

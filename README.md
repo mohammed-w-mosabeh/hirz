@@ -39,25 +39,28 @@ Open <http://localhost:8080>, choose your language, enter the setup code, create
 
 ## Configuration
 
-| Variable                                          | Default                        | Notes                                                                                  |
-| ------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------- |
-| `HIRZ_PUBLIC_URL`                                 | — (required)                   | Origin users open, e.g. `https://hirz.example.com`. WebAuthn RP ID is derived from it. |
-| `HIRZ_DATA_DIR`                                   | `/data`                        | SQLite DB, generated master key, pre-migration backups.                                |
-| `HIRZ_DB_URL`                                     | `sqlite:$DATA_DIR/hirz.sqlite` | Or `postgres://…` (see `docker/compose.postgres.yml`).                                 |
-| `HIRZ_MASTER_KEY` / `HIRZ_MASTER_KEY_FILE`        | generated                      | 32 bytes, base64. Docker secrets work via `_FILE`.                                     |
-| `HIRZ_PORT` / `HIRZ_HOST`                         | `8080` / `0.0.0.0`             |                                                                                        |
-| `HIRZ_TRUST_PROXY`                                | `false`                        | `true`, a hop count, or CIDRs when behind a reverse proxy.                             |
-| `HIRZ_LOG_LEVEL`                                  | `info`                         | JSON logs with secret redaction.                                                       |
-| `HIRZ_SESSION_IDLE_SECONDS` / `_ABSOLUTE_SECONDS` | 7 d / 30 d                     |                                                                                        |
-| `HIRZ_SETUP_TOKEN`                                | random, logged                 | Pin the first-run setup code (automation).                                             |
-| `HIRZ_DEMO_MODE`                                  | `false`                        | Public read-only demo with fake data; **wipes all users on boot** (ADR 0018).          |
-| `HIRZ_UPDATE_CHECK`                               | `false`                        | Reserved. Shown on the self-audit page; the check itself isn't implemented yet.        |
-| `HIRZ_SMTP_HOST` / `_PORT` / `_SECURE`            | — / 587 / `starttls`           | SMTP relay for email notifications (`_SECURE`: `starttls`, `tls` or `none`).           |
-| `HIRZ_SMTP_USER` / `_PASSWORD` / `_PASSWORD_FILE` | —                              | Optional SMTP login. `_FILE` works with Docker secrets.                                |
-| `HIRZ_SMTP_FROM`                                  | —                              | Sender address; required when `HIRZ_SMTP_HOST` is set.                                 |
-| `HIRZ_BACKUP_PASSPHRASE_FILE` / `_PASSPHRASE`     | — (backups off)                | Encrypted daily backups with an age passphrase (≥ 12 characters).                      |
-| `HIRZ_BACKUP_RECIPIENT`                           | —                              | Or encrypt to an age public key (`age1…`); add `HIRZ_BACKUP_IDENTITY_FILE` for tests.  |
-| `HIRZ_BACKUP_DIR` / `HIRZ_BACKUP_KEEP`            | `$DATA_DIR/backups` / 14       | Where backups go and how many to keep.                                                 |
+| Variable                                                         | Default                        | Notes                                                                                    |
+| ---------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
+| `HIRZ_PUBLIC_URL`                                                | — (required)                   | Origin users open, e.g. `https://hirz.example.com`. WebAuthn RP ID is derived from it.   |
+| `HIRZ_DATA_DIR`                                                  | `/data`                        | SQLite DB, generated master key, pre-migration backups.                                  |
+| `HIRZ_DB_URL`                                                    | `sqlite:$DATA_DIR/hirz.sqlite` | Or `postgres://…` (see `docker/compose.postgres.yml`).                                   |
+| `HIRZ_MASTER_KEY` / `HIRZ_MASTER_KEY_FILE`                       | generated                      | 32 bytes, base64. Docker secrets work via `_FILE`.                                       |
+| `HIRZ_PORT` / `HIRZ_HOST`                                        | `8080` / `0.0.0.0`             |                                                                                          |
+| `HIRZ_TRUST_PROXY`                                               | `false`                        | `true`, a hop count, or CIDRs when behind a reverse proxy.                               |
+| `HIRZ_LOG_LEVEL`                                                 | `info`                         | JSON logs with secret redaction.                                                         |
+| `HIRZ_SESSION_IDLE_SECONDS` / `_ABSOLUTE_SECONDS`                | 7 d / 30 d                     |                                                                                          |
+| `HIRZ_SETUP_TOKEN`                                               | random, logged                 | Pin the first-run setup code (automation).                                               |
+| `HIRZ_DEMO_MODE`                                                 | `false`                        | Public read-only demo with fake data; **wipes all users on boot** (ADR 0018).            |
+| `HIRZ_UPDATE_CHECK`                                              | `false`                        | Reserved. Shown on the self-audit page; the check itself isn't implemented yet.          |
+| `HIRZ_SMTP_HOST` / `_PORT` / `_SECURE`                           | — / 587 / `starttls`           | SMTP relay for email notifications (`_SECURE`: `starttls`, `tls` or `none`).             |
+| `HIRZ_SMTP_USER` / `_PASSWORD` / `_PASSWORD_FILE`                | —                              | Optional SMTP login. `_FILE` works with Docker secrets.                                  |
+| `HIRZ_SMTP_FROM`                                                 | —                              | Sender address; required when `HIRZ_SMTP_HOST` is set.                                   |
+| `HIRZ_BACKUP_PASSPHRASE_FILE` / `_PASSPHRASE`                    | — (backups off)                | Encrypted daily backups with an age passphrase (≥ 12 characters).                        |
+| `HIRZ_BACKUP_RECIPIENT`                                          | —                              | Or encrypt to an age public key (`age1…`); add `HIRZ_BACKUP_IDENTITY_FILE` for tests.    |
+| `HIRZ_BACKUP_DIR` / `HIRZ_BACKUP_KEEP`                           | `$DATA_DIR/backups` / 14       | Where backups go and how many to keep.                                                   |
+| `HIRZ_OIDC_ISSUER`                                               | — (OIDC off)                   | Optional OIDC sign-in (Authelia, Authentik, Keycloak). See [docs/oidc.md](docs/oidc.md). |
+| `HIRZ_OIDC_CLIENT_ID` / `_CLIENT_SECRET` / `_CLIENT_SECRET_FILE` | —                              | Client registered at the provider; required with `HIRZ_OIDC_ISSUER`.                     |
+| `HIRZ_OIDC_TOKEN_AUTH` / `HIRZ_OIDC_NAME`                        | `client_secret_basic` / `SSO`  | Token endpoint auth (`client_secret_basic` or `client_secret_post`); button label.       |
 
 The server refuses to start with invalid configuration or a master key that doesn't match the
 database.
