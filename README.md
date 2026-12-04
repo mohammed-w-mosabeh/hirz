@@ -7,7 +7,7 @@ your data stays on your server, and over time it shows how secure your accounts,
 home network and domains are — and what to fix next.
 
 > **Status: Phases 0–3 complete; Phase 4 in progress.** Passkey / password + TOTP / optional OIDC sign-in, English + Arabic
-> (RTL), a tamper-evident audit log, zero-knowledge vault import from 12 password managers (plus any CSV) and the `hirz` CLI
+> (RTL) with room for community translations ([`docs/translating.md`](docs/translating.md)), a tamper-evident audit log, zero-knowledge vault import from 12 password managers (plus any CSV) and the `hirz` CLI
 > (scheduled Bitwarden / KeePassXC / 1Password sync, `hirz scan domain`), breach, infostealer and username
 > exposure monitoring, an account map with blast radius, compartmentalization, dormant accounts, security
 > keys and recovery drills, the score with a weekly plan, checklist, programs, achievements and custom

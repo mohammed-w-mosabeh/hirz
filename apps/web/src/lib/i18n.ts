@@ -9,7 +9,13 @@ const STORAGE_KEY = 'hirz.locale';
 export function initialLocale(): Locale {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved && (SUPPORTED_LOCALES as readonly string[]).includes(saved)) return saved as Locale;
-  return navigator.language.toLowerCase().startsWith('ar') ? 'ar' : 'en';
+  // The first browser language Hirz has, by primary subtag ("ar-EG" → "ar").
+  for (const tag of navigator.languages?.length ? navigator.languages : [navigator.language]) {
+    const primary = tag.toLowerCase().split('-')[0];
+    const hit = SUPPORTED_LOCALES.find((l) => l === primary);
+    if (hit) return hit;
+  }
+  return 'en';
 }
 
 export async function initI18n(): Promise<typeof i18next> {

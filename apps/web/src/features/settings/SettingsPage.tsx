@@ -2,7 +2,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Fingerprint, Plus } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Locale, NumeralSystem, Theme } from '@hirz/shared';
+import { LOCALES, type Locale, type LocaleInfo, type NumeralSystem, type Theme } from '@hirz/shared';
+import { coverage } from '@hirz/i18n';
 import { api, ApiError } from '../../lib/api.ts';
 import { changeLocale } from '../../lib/i18n.ts';
 import { keys, useMe } from '../../lib/queries.ts';
@@ -96,12 +97,16 @@ export function SettingsPage() {
                 await patch({ locale: l });
               }}
             >
-              <option value="ar" lang="ar">
-                العربية
-              </option>
-              <option value="en" lang="en">
-                English
-              </option>
+              {LOCALES.map((l: LocaleInfo) => (
+                <option key={l.code} value={l.code} lang={l.code}>
+                  {l.tier === 'community'
+                    ? t('settings.communityLocale', {
+                        name: l.nativeName,
+                        pct: Math.floor(coverage(l.code) * 100),
+                      })
+                    : l.nativeName}
+                </option>
+              ))}
             </Select>
           </Field>
           <Field label={t('common.theme')}>

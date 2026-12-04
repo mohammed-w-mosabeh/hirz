@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { ERROR_CODES, FINDING_KINDS, PILLARS, PROVIDER_CATEGORIES, PROVIDERS } from '@hirz/shared';
-import { dirFor, flatten, icuArgs, intlLocale, resources } from './index.ts';
+import { ERROR_CODES, FINDING_KINDS, LOCALES, PILLARS, PROVIDER_CATEGORIES, PROVIDERS } from '@hirz/shared';
+import {
+  catalogs,
+  coverage,
+  dirFor,
+  flatten,
+  icuArgs,
+  intlLocale,
+  resources,
+  withFallback,
+} from './index.ts';
 
 const en = resources.en.translation as unknown as Record<string, unknown>;
 const ar = resources.ar.translation as unknown as Record<string, unknown>;
@@ -36,6 +45,35 @@ describe('catalog parity (PLAN §18.7)', () => {
   });
 });
 
+describe('every locale (ADR 0045)', () => {
+  it.each(LOCALES.map((l) => [l.code, l] as const))(
+    '%s: only English keys, same ICU arguments',
+    (code, l) => {
+      const own = flatten(catalogs[code]);
+      for (const [key, msg] of own) {
+        expect(enMap.has(key), `${code}: unknown key ${key}`).toBe(true);
+        expect(typeof msg === 'string' && msg.trim() !== '', `${code}: empty ${key}`).toBe(true);
+        expect(icuArgs(msg), `${code}: ${key}`).toEqual(icuArgs(enMap.get(key)!));
+      }
+      // Core locales are complete; community ones fall back to English per key.
+      if (l.tier === 'core') expect(coverage(code)).toBe(1);
+      expect(new Map(flatten(resources[code].translation as never)).size).toBe(enMap.size);
+    },
+  );
+
+  it('fills a partial catalog from English and ignores stale or mistyped keys', () => {
+    const base = { a: 'A', g: { b: 'B', c: 'C' } };
+    expect(
+      withFallback(base, { g: { b: 'b!', x: 'stale' }, a: { nested: 'wrong type' }, y: 'extra' }),
+    ).toEqual({
+      a: 'A',
+      g: { b: 'b!', c: 'C' },
+    });
+    expect(withFallback(base, { a: '  ', g: 'flat' })).toEqual(base);
+    expect(withFallback(base, JSON.parse('{"__proto__":{"a":"x"}}'))).toEqual(base);
+  });
+});
+
 describe('findings copy (PLAN §12: what happened, why it matters, how to fix)', () => {
   it('has title, why, fix and short text for every finding kind, and a name for every pillar', () => {
     for (const k of FINDING_KINDS)
@@ -49,6 +87,7 @@ describe('locale helpers', () => {
   it('maps direction and numbering systems', () => {
     expect(dirFor('ar')).toBe('rtl');
     expect(dirFor('en')).toBe('ltr');
+    expect(dirFor('xx')).toBe('ltr');
     expect(new Intl.NumberFormat(intlLocale('ar', 'arab')).format(12)).toBe('١٢');
     expect(new Intl.NumberFormat(intlLocale('ar', 'latn')).format(12)).toBe('12');
   });

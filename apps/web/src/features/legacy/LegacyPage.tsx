@@ -7,7 +7,8 @@ import {
   LEGACY_MAX_DAYS,
   LEGACY_MIN_DAYS,
   LEGACY_NOTE_MAX,
-  SUPPORTED_LOCALES,
+  LOCALES,
+  localeInfo,
   type LegacyContact,
   type LegacyState,
   type Locale,
@@ -266,9 +267,9 @@ function Contacts({ s, run }: { s: LegacyState; run: Run }) {
           </Field>
           <Field label={t('legacy.contacts.language')}>
             <Select value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
-              {SUPPORTED_LOCALES.map((l) => (
-                <option key={l} value={l}>
-                  {t(`legacy.lang.${l}`)}
+              {LOCALES.map((l) => (
+                <option key={l.code} value={l.code} lang={l.code}>
+                  {l.nativeName}
                 </option>
               ))}
             </Select>
@@ -314,7 +315,7 @@ function ContactRow({ c, run }: { c: LegacyContact; run: Run }) {
           <span className="text-sm text-fg-muted" dir="ltr">
             {c.email}
           </span>{' '}
-          <span className="text-xs text-fg-muted">· {t(`legacy.lang.${c.locale}`)}</span>
+          <span className="text-xs text-fg-muted">· {localeInfo(c.locale)?.nativeName ?? c.locale}</span>
         </div>
         <span className={c.verifiedAt ? 'text-sm text-ok' : 'text-sm text-fg-muted'}>
           {c.verifiedAt

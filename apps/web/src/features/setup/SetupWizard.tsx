@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Download, Fingerprint, KeyRound } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { handleSchema, type Locale, type MeResponse, type SetupStatus } from '@hirz/shared';
+import { handleSchema, LOCALES, type Locale, type MeResponse, type SetupStatus } from '@hirz/shared';
 import { api } from '../../lib/api.ts';
 import { changeLocale } from '../../lib/i18n.ts';
 import { keys, useMe, useStatus } from '../../lib/queries.ts';
@@ -77,10 +77,10 @@ export function SetupWizard() {
 
 export function LanguageStep({ onNext }: { onNext: () => void }) {
   const { t, i18n } = useTranslation();
-  const options: { value: Locale; label: string }[] = [
-    { value: 'ar', label: 'العربية' },
-    { value: 'en', label: 'English' },
-  ];
+  const options: { value: Locale; label: string }[] = LOCALES.map((l) => ({
+    value: l.code,
+    label: l.nativeName,
+  }));
   return (
     <div className="space-y-4">
       <CardTitle>{t('setup.stepLanguage')}</CardTitle>

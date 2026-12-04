@@ -7,6 +7,11 @@ versioning: SemVer.
 
 ### Added
 
+- Community translations (ADR 0045, `docs/translating.md`): languages are listed in one registry;
+  community languages may be partial and fall back to English per message; every catalog is checked for
+  unknown keys, empty strings and ICU arguments; Settings shows a community language's coverage;
+  `pnpm i18n:status [missing <code>]` reports coverage and exports what is left to translate.
+
 - Provider plugins (ADR 0044, `docs/plugins.md`): a breach lookup service described by a JSON manifest in
   `HIRZ_PLUGIN_DIR` becomes provider `plugin:<id>`, off by default, egress-limited to the hosts it declares
   (https, public names only), with its key stored like any other. Data only, never code; bad manifests are

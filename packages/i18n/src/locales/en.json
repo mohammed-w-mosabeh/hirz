@@ -170,7 +170,8 @@
     "reauthBody": "Sensitive changes need a fresh confirmation.",
     "reauthPasskey": "Confirm with passkey",
     "reauthPassword": "Confirm with password",
-    "timezone": "Time zone"
+    "timezone": "Time zone",
+    "communityLocale": "{name} (community translation, {pct}%)"
   },
   "audit": {
     "title": "Audit log",
@@ -2908,10 +2909,6 @@
     "noteHelp": "Sent with the kit. Don’t put passwords or codes here.",
     "save": "Save",
     "saved": "Saved.",
-    "lang": {
-      "en": "English",
-      "ar": "العربية"
-    },
     "contacts": {
       "title": "Trusted contacts",
       "intro": "Up to 5 people. Each gets an email with a code: ask them to read it to you and enter it here. Only verified contacts receive the kit.",

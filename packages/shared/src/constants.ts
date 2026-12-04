@@ -1,6 +1,23 @@
 export const API_PREFIX = '/api/v1';
-export const SUPPORTED_LOCALES = ['en', 'ar'] as const;
-export type Locale = (typeof SUPPORTED_LOCALES)[number];
+/**
+ * Languages Hirz offers (ADR 0045). `core` locales are complete and kept in parity with English by the
+ * test suite; `community` locales may be partial and fall back to English key by key. Adding one: an
+ * entry here and its catalog in packages/i18n (see docs/translating.md).
+ */
+export interface LocaleInfo {
+  code: string;
+  /** The language's name in itself, shown in pickers. */
+  nativeName: string;
+  dir: 'ltr' | 'rtl';
+  tier: 'core' | 'community';
+}
+export const LOCALES = [
+  { code: 'en', nativeName: 'English', dir: 'ltr', tier: 'core' },
+  { code: 'ar', nativeName: 'العربية', dir: 'rtl', tier: 'core' },
+] as const satisfies readonly LocaleInfo[];
+export type Locale = (typeof LOCALES)[number]['code'];
+export const SUPPORTED_LOCALES = LOCALES.map((l) => l.code) as [Locale, ...Locale[]];
+export const localeInfo = (code: string): LocaleInfo | undefined => LOCALES.find((l) => l.code === code);
 export const THEMES = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
 export const NUMERAL_SYSTEMS = ['latn', 'arab'] as const;
