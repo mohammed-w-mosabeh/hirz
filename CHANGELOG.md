@@ -7,6 +7,73 @@ versioning: SemVer.
 
 ### Added
 
+- Household assist sessions (ADR 0041): a household admin asks to help, the member allows it on their
+  own device, and for 2 hours the admin works through the member's weekly tasks and open checklist items
+  and can tick them for them. Requests lapse after 15 minutes; either side can end it; every change is
+  audited with the admin as actor. Never reachable with API or CLI tokens.
+
+- `hirz scan domain <name>` (ADR 0020 amendment): adds the domain if needed, runs the server-side checks
+  now and prints a summary or `--json`.
+
+- Personal API tokens (ADR 0040, `docs/api.md`): `hirz_pat_` tokens from Settings, shown once and stored
+  as SHA-256, with `read` and/or `write` scope and a 1–365-day expiry. They reach ordinary user routes only:
+  never re-auth routes, `/me`, `/auth`, `/cli`, legacy, assist, key material or admin routes. The OpenAPI
+  document declares the bearer scheme.
+
+- Digital legacy (ADR 0039): a dead man's switch. After 30–730 days without a browser sign-in (default 90)
+  and three critical warnings (14, 7 and 1 day before, at least 20 hours apart), each verified trusted
+  contact gets the emergency kit by plain-text email in their language, with the owner's note. Contacts are
+  verified by a code they read back to the owner. CLI, agent and API tokens don't count as activity.
+
+- OIDC sign-in (ADR 0038, `docs/oidc.md`): one identity provider (Authelia, Authentik, Keycloak) as an
+  extra sign-in method, linked by each person from Settings. Matched by issuer and subject only, never
+  by email; never counts as a re-auth.
+
+- Custom profiles (ADR 0037): per-pillar multipliers and per-checklist-item weight and applicability on top
+  of the base threat profile.
+
+- Achievements (ADR 0036): 14 badges from the user's own data, earned once and kept; opt-out.
+
+- Programs (ADR 0035): five guided multi-week plans (email in 30 minutes, password manager migration,
+  family baseline, journalist/activist, freelancer) built from checklist items, checks and manual steps.
+
+- Username exposure (ADR 0034): own handles checked on 23 sites (list adapted from Sherlock, MIT), opt-in
+  provider `username_check`; hits keep site keys only; `id_handle_accounts` finding.
+
+- Data brokers (ADR 0033): California registry (provider `ca_broker_registry`) plus a curated UK/EU list;
+  GDPR / UK GDPR / CCPA / other deletion letters generated in the browser; requests tracked with 30/45-day
+  follow-ups and a `broker_reply_overdue` finding.
+
+- Connected apps (ADR 0032): guided review with deep links for Google, Microsoft, GitHub, Meta, Apple and X;
+  `apps_review_due` every 180 days; one-shot GitHub key check (provider `github_api`), token never stored.
+
+- Self-hosted services (ADR 0031, `docs/services.md`): read-only Docker inspection through a socket proxy
+  (`HIRZ_DOCKER_PROXY_URL`, provider `docker_proxy`): exposed admin UIs and databases, socket mounts,
+  privileged or host-network containers, old images.
+
+- Devices (ADR 0030, `docs/devices.md`): manual phones, tablets and computers with guided yes/no checks and
+  `dev_*` findings, and `hirz-agent posture` check-ins for disk encryption, firewall, screen lock and updates.
+
+- Account domains from browser history (ADR 0029): Takeout / Safari / any URL list, parsed in the browser;
+  only the ticked domains are sent.
+
+- Dormant accounts with JustDeleteMe deletion links, and the email compartmentalization score with an
+  `id_critical_email_shared` finding (ADR 0028).
+
+- Blast-radius graph (ADR 0027): which accounts can reset which; `crit_blast_hub` for an unprotected hub.
+
+- Printable posture report and emergency kit (ADR 0026), in the browser, no server-side PDF.
+
+- Notifications (ADR 0016 amendments): per-channel routing, quiet hours, weekly digest; Gotify, Discord,
+  Slack and Matrix channels; Apprise URLs fill the add-channel form.
+
+- Domains (ADR 0025, `docs/domains.md`): DNS, SPF/DKIM/DMARC, MTA-STS, CAA, DNSSEC and dangling-CNAME
+  checks; RDAP, TLS and HTTPS checks with 60/30/7/1-day expiry alerts; lookalike domain monitoring.
+
+- Home network, continued (ADR 0024 amendments): mDNS/SSDP discovery, UPnP IGD facts and OUI vendors;
+  Wi-Fi security, WPS, router default-password risk and IoT placement; public address and double NAT;
+  router settings; check from outside (manual one-time code or server-side provider `outside_check`).
+
 - Home network and the Hirz agent (ADR 0024, `docs/agent.md`): register private address ranges with an
   explicit scanning consent, enrol a Go agent (stdlib only, no raw sockets or capabilities, static
   distroless image) with a one-time code, and let it scan on server-signed instructions it verifies
@@ -52,6 +119,11 @@ versioning: SemVer.
   cron. No new dependencies.
 
 ### Fixed
+
+- Personal API tokens now work without an `Origin` header when no cookie is sent, so `curl` writes
+  succeed (ADR 0002 layer 1, as for CLI device tokens).
+
+- Finding titles, explanations and fixes now receive the finding's details (domain findings rendered empty).
 
 - The Origin check now accepts cookieless CLI requests (device token or enrolment) that carry no
   `Origin` header. Cookie requests and wrong origins are still refused.

@@ -69,6 +69,9 @@ Living document; extended every phase as features add assets and boundaries.
 |                            | Household member reaches another member's data                 | Membership + household role checked in every handler; household-role authz matrix test (ADR 0019, P2)                                                                                                                                                                      |
 |                            | Server learns household passwords via tags                     | Household tags are HMACs under an HRK only members' clients hold (X25519 sealed boxes); the server stores public keys and sealed boxes only (ADR 0019, P2)                                                                                                                 |
 |                            | Leaked invite link                                             | 32-byte token, SHA-256 stored, single use, 7-day expiry, revocable, rate-limited; re-auth to create (ADR 0019, P2)                                                                                                                                                         |
+|                            | Leaked personal API token                                      | `hirz_pat_` token, SHA-256 stored, shown once, 1–365-day expiry, revocable; `read`/`write` scopes; never reaches re-auth routes, `/me`, key material, legacy, assist or admin routes, enforced by one function the authz matrix runs over every route (ADR 0040, P1)       |
+|                            | Legacy kit reaches the wrong person or leaks in transit        | Only contacts verified by a code read back to the owner (hashed, 7 days, 5 attempts); the kit holds locations and steps, never secrets; three critical warnings at least 20 h apart before release; trade-off of email transit stated in the UI (ADR 0039, P3)             |
+|                            | Household admin oversteps during an assist session             | Member consent on their own device each time; 2-hour limit; tasks and checklist only; every call re-checks session and both memberships; each change audited with the admin as actor (ADR 0041, P2)                                                                        |
 
 ## Abuse cases to revisit
 
@@ -76,7 +79,8 @@ Living document; extended every phase as features add assets and boundaries.
   only by optional in-person fingerprint comparison on the Family page (ADR 0019). A removed member still knows
   the old HRK until an admin rotates it (the UI recommends rotation).
 - Compromised agent (P2), malicious dataset update (P1, mitigated in ADR 0013),
-  LAN notification targets (refused today; possible admin CIDR allowlist), SSRF via user-supplied domains (P2), legacy contact abuse (P3).
+  LAN notification targets (refused today; possible admin CIDR allowlist), SSRF via user-supplied domains (P2), legacy contact abuse (P3: a contact who changed address after
+  verification still receives the kit; the Legacy page shows verification dates so the owner can re-check).
 
 ## Known limitations (P0)
 

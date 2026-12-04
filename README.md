@@ -6,17 +6,16 @@ Hirz is a self-hosted, open-source personal & family security posture tracker: o
 your data stays on your server, and over time it shows how secure your accounts, passwords, identities,
 home network and domains are — and what to fix next.
 
-> **Status: Phase 2 in progress.** Working today: passkey / password + TOTP sign-in, English + Arabic (RTL),
-> the tamper-evident audit log, zero-knowledge vault import (Bitwarden, Chrome/Edge/Brave, Firefox,
-> 1Password, KeePassXC, Apple, Proton Pass), breach monitoring (HIBP, XposedOrNot) with "a service you
-> use was breached" alerts, account inventory with 2FA/passkey coverage and an SMS single-point-of-failure
-> report, findings with a score explanation and a 5-task weekly plan, the security checklist, notifications
-> (ntfy, webhook, Telegram, email), export / delete-everything, encrypted backups with restore tests, a
-> self-audit page and a read-only demo mode. Phase 2 so far: household (family) mode with invites, roles,
-> admin summaries that never show secrets, cross-member password reuse through a key only members' browsers
-> hold, shared household accounts, and the `hirz` CLI for local import and scheduled Bitwarden / KeePassXC /
-> 1Password sync ([`docs/cli.md`](docs/cli.md)). The network agent and domain monitoring are next. See
-> [`PLAN.md`](PLAN.md).
+> **Status: Phases 0–3 complete.** Passkey / password + TOTP / optional OIDC sign-in, English + Arabic
+> (RTL), a tamper-evident audit log, zero-knowledge vault import from 12 password managers (plus any CSV) and the `hirz` CLI
+> (scheduled Bitwarden / KeePassXC / 1Password sync, `hirz scan domain`), breach, infostealer and username
+> exposure monitoring, an account map with blast radius, compartmentalization, dormant accounts, security
+> keys and recovery drills, the score with a weekly plan, checklist, programs, achievements and custom
+> profiles, household mode with assist sessions, the home-network agent and device check-ins, domains with
+> lookalike monitoring, self-hosted services, connected apps, data broker letters, notifications on eight
+> channel types, printable reports and emergency kit, digital legacy, personal API tokens
+> ([`docs/api.md`](docs/api.md)), encrypted backups, a self-audit page and a read-only demo mode. Next:
+> Phase 4 (ecosystem). See [`PLAN.md`](PLAN.md) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Quick start
 
@@ -92,8 +91,6 @@ deployments should use `pg_dump`.
   only you hold.
 - Strict CSP + Trusted Types, no third-party requests, no telemetry.
 - Every sign-in and security change goes into a hash-chained, append-only audit log.
-
-API and personal tokens: [`docs/api.md`](docs/api.md).
 
 Details: [`docs/threat-model.md`](docs/threat-model.md), decisions in [`docs/adr/`](docs/adr).
 
