@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { generateKey, wrapKey } from '@hirz/crypto';
 import { newId } from '@hirz/db';
 import type { Policy } from '../src/plugins/auth.ts';
+import { tokenAllows } from '../src/tokens/service.ts';
 import {
   completeSetup,
   makeHarness,
@@ -52,6 +53,7 @@ const HANDLER_DENY: Record<string, Partial<Record<Role, string>>> = {
 let setupH: Harness;
 let mainH: Harness;
 let deviceReq: (method: string, url: string, body?: unknown) => Promise<LightMyRequestResponse>;
+let patReq: (method: string, url: string, body?: unknown) => Promise<LightMyRequestResponse>;
 const clients = {} as Record<Role, Client>;
 
 beforeAll(async () => {
@@ -100,6 +102,26 @@ beforeAll(async () => {
     enrolledAt: Date.now(),
     lastSeenAt: null,
   });
+  // A personal API token of the same user with both scopes (ADR 0040).
+  const pat = `hirz_pat_${'p'.repeat(43)}`;
+  await mainH.ctx.h.db.insert(mainH.ctx.h.t.apiTokens).values({
+    id: 'pat_matrix',
+    userId: id,
+    name: 'matrix',
+    scopes: ['read', 'write'],
+    tokenHash: createHash('sha256').update(pat).digest('hex'),
+    lastUsedAt: null,
+    expiresAt: Date.now() + 86_400_000,
+    createdAt: Date.now(),
+  });
+  patReq = (method, url, body) =>
+    mainH.app.inject({
+      method: method as 'GET',
+      url,
+      remoteAddress: '10.9.9.10',
+      headers: { authorization: `Bearer ${pat}`, origin: 'http://localhost:8080' },
+      ...(body !== undefined ? { payload: body as object } : {}),
+    });
   deviceReq = (method, url, body) =>
     mainH.app.inject({
       method: method as 'GET',
@@ -173,6 +195,23 @@ describe('authz matrix', () => {
         );
       if (!expected && ['unauthenticated', 'forbidden', 'setup_required'].includes(code))
         failures.push(`${route.method} ${route.url} as device: unexpectedly denied (${code})`);
+      // Personal API token: like the user where tokenAllows says so, forbidden elsewhere (ADR 0040).
+      const pres = await patReq(route.method, url, route.method === 'GET' ? undefined : {});
+      const pcode = pres.headers['content-type']?.toString().includes('json') ? pres.json().code : undefined;
+      const pexpected =
+        route.policy === 'public'
+          ? undefined
+          : route.policy === 'agent' || route.policy === 'posture'
+            ? 'unauthenticated' // their own tokens only
+            : tokenAllows(route)
+              ? (DENY[route.policy].user ?? HANDLER_DENY[`${route.method} ${route.url}`]?.user)
+              : 'forbidden';
+      if (pexpected && pcode !== pexpected)
+        failures.push(
+          `${route.method} ${route.url} as token: expected ${pexpected}, got ${pres.statusCode} ${pcode}`,
+        );
+      if (!pexpected && ['unauthenticated', 'forbidden', 'setup_required'].includes(pcode))
+        failures.push(`${route.method} ${route.url} as token: unexpectedly denied (${pcode})`);
     }
     expect(failures).toEqual([]);
   });

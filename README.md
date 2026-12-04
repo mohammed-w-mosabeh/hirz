@@ -93,6 +93,8 @@ deployments should use `pg_dump`.
 - Strict CSP + Trusted Types, no third-party requests, no telemetry.
 - Every sign-in and security change goes into a hash-chained, append-only audit log.
 
+API and personal tokens: [`docs/api.md`](docs/api.md).
+
 Details: [`docs/threat-model.md`](docs/threat-model.md), decisions in [`docs/adr/`](docs/adr).
 
 ## Development

@@ -57,6 +57,7 @@ import { programChecks } from './programs/checks.ts';
 import { AchievementService } from './achievements/service.ts';
 import { OidcService } from './oidc/service.ts';
 import { LegacyService } from './legacy/service.ts';
+import { ApiTokenService } from './tokens/service.ts';
 import { listSecurityKeys } from './accounts/keys.ts';
 import { identityAad } from './repos/identities.ts';
 import { oidcFetch, type OidcSend } from './egress/oidc.ts';
@@ -119,6 +120,7 @@ export interface AppContext {
   achievements: AchievementService;
   oidc: OidcService;
   legacy: LegacyService;
+  apiTokens: ApiTokenService;
   lookalikes: LookalikeService;
   oui: OuiService;
   drillService: DrillService;
@@ -261,6 +263,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       programs: undefined as unknown as ProgramService,
       achievements: undefined as unknown as AchievementService,
       legacy: undefined as unknown as LegacyService,
+      apiTokens: undefined as unknown as ApiTokenService,
       oidc: new OidcService({
         h,
         config: config.oidc,
@@ -577,6 +580,10 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         };
       },
     });
+    ctx.apiTokens = new ApiTokenService(
+      h,
+      async (action, actor, target) => void (await ctx.audit.append({ action, actor, target })),
+    );
     ctx.legacy = new LegacyService({
       h,
       queue: jobs,

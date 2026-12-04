@@ -19,6 +19,7 @@ import { TotpEnrollment } from '../auth/TotpEnrollment.tsx';
 import { ProfilePicker } from '../checklist/ProfilePicker.tsx';
 import { ReauthPanel } from './ReauthPanel.tsx';
 import { SsoSection } from './SsoSection.tsx';
+import { ApiTokensCard } from './ApiTokensCard.tsx';
 
 export function SettingsPage() {
   const { t } = useTranslation();
@@ -208,6 +209,8 @@ export function SettingsPage() {
         </section>
         <SsoSection guarded={guarded} />
       </Card>
+
+      <ApiTokensCard />
     </div>
   );
 }

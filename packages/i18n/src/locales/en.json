@@ -2957,5 +2957,31 @@
       },
       "footer": "Hirz built this from what {owner} recorded. It contains no passwords, codes or secrets. Keep it somewhere safe."
     }
+  },
+  "tokens": {
+    "title": "API tokens",
+    "intro": "For dashboards, home automation and scripts. A token works only with the Hirz API and never reaches your keys, your data export or your trusted contacts. Send it as “Authorization: Bearer TOKEN”.",
+    "name": "Name",
+    "days": "Expires after (days)",
+    "daysHelp": "Between 1 and 365 days.",
+    "scopes": "Access",
+    "scope": {
+      "read": "Read",
+      "write": "Change"
+    },
+    "scopeHelp": {
+      "read": "see your score, findings, accounts and tasks",
+      "write": "add and change data, such as accounts and checklist items"
+    },
+    "writeWarning": "Anyone with a token that can change data can also change your notification channels. Use “Read” only for dashboards.",
+    "create": "Create token",
+    "created": "Copy this token now. It won’t be shown again.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "empty": "No API tokens.",
+    "expires": "Expires {date}",
+    "lastUsed": "last used {date}",
+    "neverUsed": "never used",
+    "revoke": "Revoke"
   }
 }

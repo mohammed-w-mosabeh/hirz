@@ -1,9 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { CSRF_HEADER, HirzError, SESSION_COOKIE } from '@hirz/shared';
+import { API_TOKEN_PREFIX, CSRF_HEADER, HirzError, SESSION_COOKIE } from '@hirz/shared';
 import type { AppContext } from '../context.ts';
 import type { SessionRow } from '../repos/sessions.ts';
 import type { UserRow } from '../repos/users.ts';
 import { sha256Hex } from '../repos/cli-devices.ts';
+import { tokenAllows } from '../tokens/service.ts';
 
 /**
  * Route authorization policies. Every /api route MUST declare one (enforced at registration and by the
@@ -24,6 +25,8 @@ export interface AuthState {
   session: SessionRow;
   /** Set when the request authenticated with a CLI device token. */
   deviceId?: string;
+  /** Set when the request authenticated with a personal API token (ADR 0040). */
+  apiTokenId?: string;
 }
 
 /** The agent behind an `agent`-policy request (ADR 0024). */
@@ -132,6 +135,19 @@ export function registerAuth(app: FastifyInstance, ctx: AppContext): void {
     if (bearer !== undefined) {
       // Device tokens only work on routes that opt in; everywhere else they count as no credentials.
       if (policy === 'public') return;
+      if (bearer.startsWith(`Bearer ${API_TOKEN_PREFIX}`)) {
+        const a = await apiTokenAuth(ctx, bearer, await ctx.ipHash(req.ip));
+        if (!a) throw new HirzError('unauthenticated');
+        const need = tokenAllows({
+          method: req.method,
+          url: req.routeOptions.url ?? '',
+          policy,
+          reauth: !!req.routeOptions.config.reauth,
+        });
+        if (!need || !a.scopes.includes(need)) throw new HirzError('forbidden');
+        req.auth = { user: a.user, session: a.session, apiTokenId: a.apiTokenId! };
+        return;
+      }
       if (!req.routeOptions.config.cli) throw new HirzError('unauthenticated');
       req.auth = await deviceAuth(ctx, bearer, await ctx.ipHash(req.ip));
       if (!req.auth) throw new HirzError('unauthenticated');
@@ -177,6 +193,31 @@ export function registerAuth(app: FastifyInstance, ctx: AppContext): void {
 
 const SEEN_EVERY_MS = 60_000;
 const ACTIVE_EVERY_MS = 3_600_000;
+
+/** Resolve `Bearer hirz_pat_<token>` to its user and a synthetic, never-re-authenticated session. */
+async function apiTokenAuth(
+  ctx: AppContext,
+  header: string,
+  ipHash: string,
+): Promise<(AuthState & { scopes: string[] }) | null> {
+  const tok = await ctx.apiTokens.resolve(header);
+  if (!tok) return null;
+  const user = await ctx.users.byId(tok.userId);
+  if (!user || !(await ctx.isSetupComplete())) return null;
+  const now = Date.now();
+  const session: SessionRow = {
+    idHash: `token:${tok.id}`,
+    userId: user.id,
+    csrfToken: '',
+    createdAt: now,
+    lastSeenAt: now,
+    expiresAt: Number.MAX_SAFE_INTEGER,
+    reauthAt: null,
+    ipHash,
+    userAgent: 'hirz-api-token',
+  };
+  return { user, session, apiTokenId: tok.id, scopes: tok.scopes };
+}
 
 /** Resolve `Bearer hirz_dev_<token>` to a user and a synthetic, never-re-authenticated session. */
 async function deviceAuth(ctx: AppContext, header: string, ipHash: string): Promise<AuthState | null> {

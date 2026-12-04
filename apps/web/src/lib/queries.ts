@@ -41,6 +41,7 @@ export const keys = {
   profile: ['profile'] as const,
   oidc: ['oidc'] as const,
   legacy: ['legacy'] as const,
+  apiTokens: ['api-tokens'] as const,
   findings: ['findings'] as const,
   checklist: ['checklist'] as const,
   score: ['score'] as const,

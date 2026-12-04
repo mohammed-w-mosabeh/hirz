@@ -35,6 +35,7 @@ import { handleRoutes } from './routes/handles.ts';
 import { programRoutes } from './routes/programs.ts';
 import { achievementRoutes } from './routes/achievements.ts';
 import { legacyRoutes } from './routes/legacy.ts';
+import { tokenRoutes } from './routes/tokens.ts';
 import { profileRoutes } from './routes/profile.ts';
 import { oidcRoutes } from './routes/oidc.ts';
 import { findingRoutes } from './routes/findings.ts';
@@ -96,6 +97,12 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
     openapi: {
       info: { title: 'Hirz API', version: '0.0.1', license: { name: 'AGPL-3.0' } },
       servers: [{ url: ctx.config.publicUrl }],
+      // Personal API tokens (ADR 0040); the browser uses a session cookie + CSRF header.
+      components: {
+        securitySchemes: {
+          apiToken: { type: 'http', scheme: 'bearer', description: 'hirz_pat_… (Settings → API tokens)' },
+        },
+      },
     },
     transform: jsonSchemaTransform,
   });
@@ -130,6 +137,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   programRoutes(app, ctx);
   achievementRoutes(app, ctx);
   legacyRoutes(app, ctx);
+  tokenRoutes(app, ctx);
   profileRoutes(app, ctx);
   oidcRoutes(app, ctx);
   findingRoutes(app, ctx);
