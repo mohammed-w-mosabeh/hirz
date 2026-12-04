@@ -7,6 +7,11 @@ versioning: SemVer.
 
 ### Added
 
+- Browser extension (ADR 0047, `docs/extension.md`): Manifest V3 for Chrome/Edge and Firefox. With a
+  read-only API token it downloads a digest (`GET /api/v1/extension/digest`: 2FA/passkey directories and
+  the user's account domains, tiers and 2FA in use) and flags, locally, tracked accounts without 2FA or
+  without a passkey where the site supports one. Page addresses never leave the browser.
+
 - Pro / MSP mode (ADR 0046, `docs/msp.md`): instance branding (name, contact, accent, PNG/JPEG logo) on
   printed reports; client workspaces created by the operator without joining, with a first-admin invite
   only until the client has an admin; a consented, audited, aggregate-only client overview (score, trend,

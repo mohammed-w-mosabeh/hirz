@@ -110,6 +110,12 @@ export class AccountsRepo {
     for (let i = 0; i < rows.length; i += 500) await this.h.db.insert(t).values(rows.slice(i, i + 500));
   }
 
+  /** Every row of one dataset (the browser extension matches locally, ADR 0047). */
+  async datasetAll(dataset: DatasetId): Promise<DatasetRow[]> {
+    const t = this.h.t.siteDatasets;
+    return this.h.db.select().from(t).where(eq(t.dataset, dataset));
+  }
+
   /** Dataset rows for these domains (callers pass each domain plus its parents). */
   async datasetRows(domains: string[]): Promise<DatasetRow[]> {
     const t = this.h.t.siteDatasets;

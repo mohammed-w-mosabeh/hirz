@@ -40,6 +40,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: coverage, path: coverage, retention-days: 7 }
+      # Browser extension (ADR 0047): build it and keep the unpacked folder for testers.
+      - run: pnpm --filter @hirz/extension build
+      - uses: actions/upload-artifact@v4
+        with: { name: hirz-extension, path: apps/extension/dist, retention-days: 14 }
 
   helm:
     name: Helm chart (ADR 0043)

@@ -1,5 +1,13 @@
 import { newId } from '@hirz/db';
-import type { Account, AccountList, Recovery, SiteSupport, SpofReport, TwofaMethod } from '@hirz/shared';
+import type {
+  Account,
+  AccountList,
+  ExtensionDigest,
+  Recovery,
+  SiteSupport,
+  SpofReport,
+  TwofaMethod,
+} from '@hirz/shared';
 import type { AccountRow, AccountsRepo } from '../repos/accounts.ts';
 import type { SecurityKeysRepo } from '../repos/security-keys.ts';
 import { accountNotesAad } from '../repos/accounts.ts';
@@ -201,6 +209,32 @@ export class AccountService {
       },
       twofaPhoneId: ref(row.twofaPhoneId),
     };
+  }
+
+  /** The browser extension's digest (ADR 0047): site datasets in full, the user's accounts minimal. */
+  async extensionDigest(user: User, now = Date.now()): Promise<ExtensionDigest> {
+    const [tw, pk, rows, facts, keys] = await Promise.all([
+      this.d.accounts.datasetAll('twofa'),
+      this.d.accounts.datasetAll('passkeys'),
+      this.d.accounts.forUser(user.id),
+      this.vaultFacts(user.id),
+      this.keyFacts(user.id),
+    ]);
+    const twofa: ExtensionDigest['twofa'] = {};
+    for (const r of tw) twofa[r.domain] = (r.data as unknown as TwofaSite).methods;
+    const passkeys: ExtensionDigest['passkeys'] = {};
+    for (const r of pk) {
+      const p = r.data as unknown as PasskeySite;
+      passkeys[r.domain] = p.passwordless ? 'passwordless' : 'mfa';
+    }
+    const ids = new Set<string>();
+    const accounts = rows
+      .filter((r) => r.status === 'active')
+      .map((row) => {
+        const n = this.normalize(row, ids, facts.get(row.id) ?? null, keys.get(row.id) ?? null);
+        return { domain: row.domain, tier: n.tier, methods: n.methods };
+      });
+    return { generatedAt: now, twofa, passkeys, accounts };
   }
 
   /** `withPrivate: false` skips decrypting notes (the findings engine never needs them). */

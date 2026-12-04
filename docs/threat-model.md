@@ -76,6 +76,7 @@ Living document; extended every phase as features add assets and boundaries.
 |                            | Legacy kit reaches the wrong person or leaks in transit        | Only contacts verified by a code read back to the owner (hashed, 7 days, 5 attempts); the kit holds locations and steps, never secrets; three critical warnings at least 20 h apart before release; trade-off of email transit stated in the UI (ADR 0039, P3)              |
 |                            | Household admin oversteps during an assist session             | Member consent on their own device each time; 2-hour limit; tasks and checklist only; every call re-checks session and both memberships; each change audited with the admin as actor (ADR 0041, P2)                                                                         |
 |                            | MSP operator learns more about client workspaces than agreed   | Operator never joins; can invite only the first admin; overview is aggregate-only, needs the client admin's consent (fresh sign-in, visible to all members), every read audited; no delete with members; one instance per client when separation is required (ADR 0046, P4) |
+|                            | Browser extension leaks browsing history or the account list   | Matching is local, page addresses never sent; read-only, expiring, revocable token; host access to the one Hirz origin only; no content scripts; digest holds no labels, notes or recovery data (ADR 0047, P4)                                                              |
 
 ## Abuse cases to revisit
 

@@ -9,6 +9,7 @@ import {
   accountSchema,
   accountUpdateSchema,
   carrierLockSchema,
+  extensionDigestSchema,
   HirzError,
   spofReportSchema,
   type Account,
@@ -61,6 +62,16 @@ export function accountRoutes(app: FastifyInstance, ctx: AppContext): void {
     '/api/v1/accounts',
     { config: { policy: 'user' }, schema: { tags: ['accounts'], response: { 200: accountListSchema } } },
     async (req) => ctx.accountService.list(req.auth!.user),
+  );
+
+  // Browser extension (ADR 0047): read with a `read` personal API token; matching happens in the browser.
+  r.get(
+    '/api/v1/extension/digest',
+    {
+      config: { policy: 'user', rateLimit: { max: 30, timeWindow: '1 hour' } },
+      schema: { tags: ['accounts'], response: { 200: extensionDigestSchema } },
+    },
+    async (req) => ctx.accountService.extensionDigest(req.auth!.user),
   );
 
   r.post(

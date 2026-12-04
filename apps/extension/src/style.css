@@ -1,0 +1,70 @@
+:root {
+  color-scheme: light dark;
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+}
+body {
+  margin: 0;
+  padding: 12px 14px;
+  min-width: 300px;
+  max-width: 380px;
+}
+h1 {
+  font-size: 15px;
+  margin: 0 0 6px;
+  overflow-wrap: anywhere;
+}
+p,
+ul {
+  margin: 6px 0;
+}
+ul {
+  padding-inline-start: 18px;
+}
+.warn {
+  color: #b45309;
+  font-weight: 600;
+}
+.tip {
+  color: #1d4ed8;
+  font-weight: 600;
+}
+.ok {
+  color: #15803d;
+  font-weight: 600;
+}
+.info {
+  color: GrayText;
+}
+.foot {
+  color: GrayText;
+  font-size: 12px;
+  margin-top: 10px;
+}
+button {
+  font: inherit;
+  cursor: pointer;
+}
+button.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: LinkText;
+  text-decoration: underline;
+}
+label {
+  display: block;
+  margin: 10px 0 4px;
+  font-weight: 600;
+}
+input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px;
+  font: inherit;
+}
+.options {
+  max-width: 520px;
+  min-width: 0;
+}

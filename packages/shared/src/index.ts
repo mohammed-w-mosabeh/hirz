@@ -30,3 +30,4 @@ export * from './tokens.ts';
 export * from './assist.ts';
 export * from './apprise.ts';
 export * from './msp.ts';
+export * from './extension.ts';

@@ -14,7 +14,7 @@ home network and domains are — and what to fix next.
 > profiles, household mode with assist sessions, the home-network agent and device check-ins, domains with
 > lookalike monitoring, self-hosted services, connected apps, data broker letters, notifications on eight
 > channel types, printable reports and emergency kit, digital legacy, personal API tokens
-> ([`docs/api.md`](docs/api.md)) and a read-only MCP server for AI assistants ([`docs/mcp.md`](docs/mcp.md)), provider plugins for extra breach services ([`docs/plugins.md`](docs/plugins.md)), Pro / MSP workspaces with branded reports ([`docs/msp.md`](docs/msp.md)), encrypted backups, a self-audit page and a read-only demo mode. Next:
+> ([`docs/api.md`](docs/api.md)) and a read-only MCP server for AI assistants ([`docs/mcp.md`](docs/mcp.md)), provider plugins for extra breach services ([`docs/plugins.md`](docs/plugins.md)), Pro / MSP workspaces with branded reports ([`docs/msp.md`](docs/msp.md)), a browser extension ([`docs/extension.md`](docs/extension.md)), encrypted backups, a self-audit page and a read-only demo mode. Next:
 > Phase 4 (ecosystem). See [`PLAN.md`](PLAN.md) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Quick start

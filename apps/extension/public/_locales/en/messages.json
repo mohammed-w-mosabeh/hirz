@@ -1,0 +1,134 @@
+{
+  "extName": {
+    "message": "Hirz"
+  },
+  "extDescription": {
+    "message": "Shows, for the site you're on, whether your account there has two-factor sign-in, using your Hirz server. Pages you visit are never sent anywhere."
+  },
+  "connect": {
+    "message": "Connect"
+  },
+  "disconnect": {
+    "message": "Disconnect"
+  },
+  "notConnected": {
+    "message": "Connect the extension to your Hirz server to see advice for the sites you use."
+  },
+  "syncPending": {
+    "message": "Fetching your accounts from Hirz…"
+  },
+  "syncFailed": {
+    "message": "Couldn't reach Hirz ($1). Check the server address and token in the options."
+  },
+  "notAWebsite": {
+    "message": "Nothing to check on this page."
+  },
+  "advice_add_2fa": {
+    "message": "Your account here has no two-factor sign-in. This site offers it: turn it on."
+  },
+  "advice_no_2fa_known": {
+    "message": "Your account here has no two-factor sign-in and the site doesn't list any. Make sure its password is unique."
+  },
+  "advice_add_passkey": {
+    "message": "This site supports passkeys. Adding one makes signing in safer and easier."
+  },
+  "advice_ok": {
+    "message": "Your account here uses two-factor sign-in."
+  },
+  "advice_not_tracked": {
+    "message": "This site isn't in your Hirz accounts."
+  },
+  "siteOffers": {
+    "message": "The site offers: $1."
+  },
+  "siteNotListed": {
+    "message": "The site isn't listed in the 2FA Directory."
+  },
+  "passkeysLogin": {
+    "message": "Passkeys can replace the password here."
+  },
+  "passkeys2fa": {
+    "message": "Passkeys work as a second factor here."
+  },
+  "youUse": {
+    "message": "You use: $1."
+  },
+  "youUseNone": {
+    "message": "You use: nothing yet."
+  },
+  "openHirz": {
+    "message": "Open accounts in Hirz"
+  },
+  "syncedAt": {
+    "message": "Updated $1."
+  },
+  "refresh": {
+    "message": "Refresh"
+  },
+  "methodSms": {
+    "message": "text message"
+  },
+  "methodEmail": {
+    "message": "email code"
+  },
+  "methodTotp": {
+    "message": "authenticator app"
+  },
+  "methodPush": {
+    "message": "app prompt"
+  },
+  "methodKey": {
+    "message": "security key"
+  },
+  "methodPasskey": {
+    "message": "passkey"
+  },
+  "methodCall": {
+    "message": "phone call"
+  },
+  "methodApp": {
+    "message": "own app"
+  },
+  "methodOther": {
+    "message": "other"
+  },
+  "optionsTitle": {
+    "message": "Connect to Hirz"
+  },
+  "optionsIntro": {
+    "message": "The extension downloads public 2FA and passkey data and your account list (site, importance, 2FA in use) from your Hirz server, and compares the site you're on with it locally."
+  },
+  "serverLabel": {
+    "message": "Hirz server address"
+  },
+  "tokenLabel": {
+    "message": "Personal API token (read only)"
+  },
+  "tokenHelp": {
+    "message": "Create one in Hirz under Settings → API tokens with only the \"read\" scope. It is stored in this browser only."
+  },
+  "badUrl": {
+    "message": "Enter the https address of your Hirz server."
+  },
+  "badToken": {
+    "message": "That doesn't look like a Hirz token (hirz_pat_…)."
+  },
+  "noPermission": {
+    "message": "The extension needs permission to reach this server."
+  },
+  "checking": {
+    "message": "Checking…"
+  },
+  "connectFailed": {
+    "message": "Couldn't connect ($1)."
+  },
+  "connected": {
+    "message": "Connected. $1 accounts loaded."
+  },
+  "disconnected": {
+    "message": "Disconnected. The token and data were removed from this browser."
+  },
+  "privacyNote": {
+    "message": "Hirz never learns which pages you visit: the comparison happens in your browser. The extension needs to read the address of the current tab to do that."
+  }
+}
