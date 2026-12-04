@@ -30,6 +30,8 @@ export function tokenAllows(route: {
 }): ApiTokenScope | null {
   if (route.policy !== 'user' || route.reauth) return null;
   if (DENIED.some((re) => re.test(route.url))) return null;
+  // The read-only MCP endpoint is a POST that only reads (ADR 0042).
+  if (route.url === '/api/v1/mcp') return route.method === 'POST' ? 'read' : null;
   return route.method === 'GET' || route.method === 'HEAD' ? 'read' : 'write';
 }
 

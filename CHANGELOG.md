@@ -7,6 +7,11 @@ versioning: SemVer.
 
 ### Added
 
+- Read-only MCP server (ADR 0042, `docs/mcp.md`): `POST /api/v1/mcp` (Streamable HTTP, stateless) with a
+  read-scoped API token; tools `get_score`, `explain_score`, `list_findings`, `get_weekly_plan`,
+  `get_checklist`, `list_accounts`, each served through the existing GET route as the caller, with titles
+  rendered in the user's language.
+
 - Household assist sessions (ADR 0041): a household admin asks to help, the member allows it on their
   own device, and for 2 hours the admin works through the member's weekly tasks and open checklist items
   and can tick them for them. Requests lapse after 15 minutes; either side can end it; every change is

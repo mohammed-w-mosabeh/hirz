@@ -6,7 +6,7 @@ Hirz is a self-hosted, open-source personal & family security posture tracker: o
 your data stays on your server, and over time it shows how secure your accounts, passwords, identities,
 home network and domains are — and what to fix next.
 
-> **Status: Phases 0–3 complete.** Passkey / password + TOTP / optional OIDC sign-in, English + Arabic
+> **Status: Phases 0–3 complete; Phase 4 in progress.** Passkey / password + TOTP / optional OIDC sign-in, English + Arabic
 > (RTL), a tamper-evident audit log, zero-knowledge vault import from 12 password managers (plus any CSV) and the `hirz` CLI
 > (scheduled Bitwarden / KeePassXC / 1Password sync, `hirz scan domain`), breach, infostealer and username
 > exposure monitoring, an account map with blast radius, compartmentalization, dormant accounts, security
@@ -14,7 +14,7 @@ home network and domains are — and what to fix next.
 > profiles, household mode with assist sessions, the home-network agent and device check-ins, domains with
 > lookalike monitoring, self-hosted services, connected apps, data broker letters, notifications on eight
 > channel types, printable reports and emergency kit, digital legacy, personal API tokens
-> ([`docs/api.md`](docs/api.md)), encrypted backups, a self-audit page and a read-only demo mode. Next:
+> ([`docs/api.md`](docs/api.md)) and a read-only MCP server for AI assistants ([`docs/mcp.md`](docs/mcp.md)), encrypted backups, a self-audit page and a read-only demo mode. Next:
 > Phase 4 (ecosystem). See [`PLAN.md`](PLAN.md) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Quick start

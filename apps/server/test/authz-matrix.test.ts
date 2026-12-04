@@ -48,7 +48,11 @@ const HANDLER_DENY: Record<string, Partial<Record<Role, string>>> = {
   'POST /api/v1/setup/confirm-key-backup': { user: 'forbidden' },
   // The CLI endpoint wants a device token, not a browser session (ADR 0020).
   'GET /api/v1/cli/me': { user: 'forbidden', admin: 'forbidden' },
+  // The MCP endpoint wants a personal API token, not a browser session (ADR 0042).
+  'POST /api/v1/mcp': { user: 'forbidden', admin: 'forbidden' },
 };
+/** Routes whose handler refuses sessions but serves personal API tokens. */
+const TOKEN_ONLY = new Set(['POST /api/v1/mcp']);
 
 let setupH: Harness;
 let mainH: Harness;
@@ -204,7 +208,9 @@ describe('authz matrix', () => {
           : route.policy === 'agent' || route.policy === 'posture'
             ? 'unauthenticated' // their own tokens only
             : tokenAllows(route)
-              ? (DENY[route.policy].user ?? HANDLER_DENY[`${route.method} ${route.url}`]?.user)
+              ? TOKEN_ONLY.has(`${route.method} ${route.url}`)
+                ? undefined
+                : (DENY[route.policy].user ?? HANDLER_DENY[`${route.method} ${route.url}`]?.user)
               : 'forbidden';
       if (pexpected && pcode !== pexpected)
         failures.push(

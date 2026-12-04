@@ -36,6 +36,10 @@ curl -s -X POST -H "Authorization: Bearer $HIRZ_TOKEN" -H 'Content-Type: applica
 Errors are JSON with a `code`: `unauthenticated` (unknown, expired or revoked token), `forbidden` (the route
 doesn't accept tokens, or the token lacks the access it needs), `validation`, `rate_limited`.
 
+## AI assistants
+
+A read token also connects an AI assistant through the MCP endpoint: see [mcp.md](mcp.md).
+
 ## Keep tokens safe
 
 - Prefer **Read** for dashboards. A token that can change data can also change your notification channels.
