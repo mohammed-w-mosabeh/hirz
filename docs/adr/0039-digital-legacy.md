@@ -19,7 +19,7 @@ unmaintained. A contact must not need to reach the Hirz server.
 ## Decision
 
 **Delivery: the kit in the email (user's choice, 2026-12-03).** On release each verified contact gets one
-plain-text email containing the kit as it is at that moment, in the contact's language, plus the owner's
+plain-text email containing the kit as it is when that email is sent, in the contact's language, plus the owner's
 optional note. It lists key locations, recovery contacts and numbered recovery steps per critical account,
 in the third person ("their security key"), and says to try reaching the owner first. It holds no
 passwords, codes or secrets: Hirz doesn't have them. The trade-off is accepted and stated in the UI: the
@@ -59,7 +59,8 @@ mode. Deleting the account removes everything (cascade); the export includes set
 
 ## Consequences
 
-- The kit is a snapshot at release; nothing updates it afterwards.
+- Each contact's kit is built when their email is sent (normally minutes after release; later only if
+  sending is retried), from the owner's data at that moment. Nothing is sent again afterwards.
 - A contact who changed their address after verification is still sent to the old one. The Legacy page
   shows when each contact was verified, so the owner can re-check.
 - The owner's note is stored encrypted like other personal data (master key + DEK), not zero-knowledge:

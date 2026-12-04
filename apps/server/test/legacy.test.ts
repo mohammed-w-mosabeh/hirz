@@ -239,6 +239,25 @@ describe('legacy', () => {
     expect(s.lastActiveAt).toBeGreaterThanOrEqual(t0);
     expect(s.warnAt.every((w) => w.sentAt === null)).toBe(true);
     expect(await h.ctx.legacy.step(userId, t0 + LEGACY_GAP_MS)).toBe('idle');
+
+    // A cron'd CLI sync must not keep the account "alive".
+    await c.post('/api/v1/me/client-secret/wraps', {
+      kind: 'passphrase',
+      credentialId: null,
+      salt: 'A'.repeat(22),
+      wrapped: 'B'.repeat(80),
+    });
+    const dev = (await c.post('/api/v1/cli/devices', { name: 'Laptop', wrapped: 'D'.repeat(80) })).json();
+    const { token } = (await h.client().post('/api/v1/cli/enroll', { enrollToken: dev.enrollToken })).json();
+    await lastSeen(80);
+    const before = (await h.ctx.users.byId(userId))!.lastActiveAt;
+    const res = await h.app.inject({
+      method: 'GET',
+      url: '/api/v1/score',
+      headers: { authorization: `Bearer ${token}`, origin: 'http://localhost:8080' },
+    });
+    expect(res.statusCode, res.body).toBe(200);
+    expect((await h.ctx.users.byId(userId))!.lastActiveAt).toBe(before);
   });
 
   it('a warning that reaches no channel does not count, so nothing is released', async () => {
