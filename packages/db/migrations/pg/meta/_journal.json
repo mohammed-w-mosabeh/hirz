@@ -239,6 +239,13 @@
       "when": 1796385516562,
       "tag": "0033_violet_speedball",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796403607718,
+      "tag": "0034_lumpy_owl",
+      "breakpoints": true
     }
   ]
 }

@@ -59,6 +59,8 @@ export const householdSchema = z.object({
   members: z.array(memberSchema),
   /** Pending invites; only listed for household admins. */
   invites: z.array(inviteSchema),
+  /** MSP mode (ADR 0046): who the overview can be shared with, and whether it is. Null when off. */
+  msp: z.object({ provider: z.string(), sharedAt: z.number().nullable() }).nullable(),
   score: z.object({
     /** Mean of members' totals (0..100), null when nobody has a score yet. */
     total: z.number().nullable(),

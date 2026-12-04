@@ -38,6 +38,7 @@ import { legacyRoutes } from './routes/legacy.ts';
 import { tokenRoutes } from './routes/tokens.ts';
 import { assistRoutes } from './routes/assist.ts';
 import { mcpRoutes } from './routes/mcp.ts';
+import { mspRoutes } from './routes/msp.ts';
 import { profileRoutes } from './routes/profile.ts';
 import { oidcRoutes } from './routes/oidc.ts';
 import { findingRoutes } from './routes/findings.ts';
@@ -142,6 +143,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   tokenRoutes(app, ctx);
   assistRoutes(app, ctx);
   mcpRoutes(app, ctx);
+  mspRoutes(app, ctx);
   profileRoutes(app, ctx);
   oidcRoutes(app, ctx);
   findingRoutes(app, ctx);

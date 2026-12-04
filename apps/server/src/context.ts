@@ -80,6 +80,7 @@ import { IdentitiesRepo } from './repos/identities.ts';
 import { META, MetaRepo } from './repos/meta.ts';
 import { ProvidersRepo } from './repos/providers.ts';
 import { PluginRegistry } from './provider-plugins/registry.ts';
+import { MspService } from './msp/service.ts';
 import { SessionsRepo } from './repos/sessions.ts';
 import { UsersRepo, type UserRow } from './repos/users.ts';
 import { VaultRepo } from './repos/vault.ts';
@@ -140,6 +141,8 @@ export interface AppContext {
   households: HouseholdsRepo;
   cliDevices: CliDevicesRepo;
   householdService: HouseholdService;
+  /** Pro / MSP mode (ADR 0046). */
+  msp: MspService;
   weekService: WeekService;
   jobs: JobQueue;
   /** Created stopped; main.ts starts it. Tests call `worker.runDue()`. */
@@ -304,6 +307,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       households: new HouseholdsRepo(h),
       cliDevices: new CliDevicesRepo(h),
       householdService: undefined as unknown as HouseholdService,
+      msp: undefined as unknown as MspService,
       weekService: undefined as unknown as WeekService,
       jobs,
       playbooks,
@@ -406,6 +410,15 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       week: ctx.weekService,
       vault,
       accounts,
+      mspProvider: async () => (await ctx.msp.branding())?.name ?? null,
+    });
+    ctx.msp = new MspService({
+      meta,
+      households: ctx.households,
+      users,
+      credentials,
+      findings: ctx.findingsService,
+      findingsRepo: ctx.findings,
     });
     ctx.notify = new NotifyService({
       repo: ctx.notifications,

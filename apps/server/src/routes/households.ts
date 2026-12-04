@@ -16,12 +16,13 @@ import {
   inviteCreateSchema,
   memberSummarySchema,
   memberUpdateSchema,
+  householdMspShareSchema,
   shareDetailsSchema,
   type HouseholdState,
   type Locale,
 } from '@hirz/shared';
 import type { AppContext } from '../context.ts';
-import type { AuthState } from '../plugins/auth.ts';
+import { assertRecentReauth, type AuthState } from '../plugins/auth.ts';
 import { HouseholdService } from '../households/service.ts';
 import { inviteEmailAad, tokenHash, type InviteRow } from '../repos/households.ts';
 import { inviteRoutes } from './invites.ts';
@@ -224,6 +225,30 @@ export function householdRoutes(app: FastifyInstance, ctx: AppContext): void {
         await audit(auth, 'household.share_details_changed', auth.user.id, {
           shareDetails: req.body.shareDetails,
         });
+      return state(auth);
+    },
+  );
+
+  // MSP overview consent (ADR 0046): household admins only, visible to every member, audited.
+  r.put(
+    '/api/v1/household/msp-share',
+    {
+      config: { policy: 'user' },
+      schema: { tags: ['household'], body: householdMspShareSchema, response: { 200: householdStateSchema } },
+    },
+    async (req) => {
+      const auth = req.auth!;
+      const m = await H.require(auth.user.id, { admin: true });
+      if (!(await ctx.msp.enabled())) throw new HirzError('not_found');
+      const { share } = req.body;
+      if (share === !!m.household.mspSharedAt) return state(auth);
+      // Starting to share data is a consent decision: ask for a fresh sign-in.
+      if (share) assertRecentReauth(auth);
+      await ctx.households.update(m.household.id, {
+        mspSharedAt: share ? Date.now() : null,
+        mspSharedBy: share ? auth.user.id : null,
+      });
+      await audit(auth, share ? 'household.msp_share_on' : 'household.msp_share_off', m.household.id);
       return state(auth);
     },
   );

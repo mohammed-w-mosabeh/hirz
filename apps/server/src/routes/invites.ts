@@ -43,10 +43,12 @@ export function inviteRoutes(app: FastifyInstance, ctx: AppContext): void {
       const hh = await ctx.households.byId(inv.householdId);
       const by = await ctx.users.byId(inv.createdBy);
       if (!hh) throw new HirzError('not_found');
+      // An MSP operator who isn't in the workspace invites as the provider (ADR 0046).
+      const brand = by && !(await ctx.households.membership(by.id)) ? await ctx.msp.branding() : null;
       return {
         householdName: hh.name,
         role: inv.role,
-        invitedBy: by?.displayName ?? '',
+        invitedBy: brand?.name ?? by?.displayName ?? '',
         nameHint: inv.nameHint,
       };
     },

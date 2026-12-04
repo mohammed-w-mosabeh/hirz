@@ -1,5 +1,5 @@
 import { QueryClient, useQuery } from '@tanstack/react-query';
-import type { HouseholdState, MeResponse, ProviderList, SetupStatus } from '@hirz/shared';
+import type { BrandingState, HouseholdState, MeResponse, ProviderList, SetupStatus } from '@hirz/shared';
 import { api, ApiError, setCsrfToken } from './api.ts';
 
 export const queryClient = new QueryClient({
@@ -50,6 +50,9 @@ export const keys = {
   activity: ['activity'] as const,
   history: ['score-history'] as const,
   household: ['household'] as const,
+  branding: ['branding'] as const,
+  msp: ['msp'] as const,
+  workspaces: ['workspaces'] as const,
 };
 
 export async function fetchStatus(): Promise<SetupStatus> {
@@ -75,6 +78,11 @@ export const statusQuery = { queryKey: keys.status, queryFn: fetchStatus };
 export const meQuery = { queryKey: keys.me, queryFn: fetchMe };
 export const useStatus = () => useQuery(statusQuery);
 export const useMe = () => useQuery(meQuery);
+export const brandingQuery = {
+  queryKey: keys.branding,
+  queryFn: () => api.get<BrandingState>('/branding'),
+  staleTime: 5 * 60_000,
+};
 export const providersQuery = {
   queryKey: keys.providers,
   queryFn: () => api.get<ProviderList>('/providers'),

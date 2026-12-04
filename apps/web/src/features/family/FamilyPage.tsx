@@ -159,6 +159,29 @@ function HouseholdView({ h, myId, run }: { h: Household; myId: string; run: Run 
 
       {admin && <Invites h={h} run={run} />}
 
+      {h.msp && (
+        <Card data-testid="msp-share">
+          <CardTitle>{t('family.msp.title', { provider: h.msp.provider })}</CardTitle>
+          <CardDescription>{t('family.msp.intro', { provider: h.msp.provider })}</CardDescription>
+          {admin ? (
+            <label className="mt-3 flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1 size-4 accent-brand-700"
+                checked={!!h.msp.sharedAt}
+                onChange={(e) => void run(() => api.put('/household/msp-share', { share: e.target.checked }))}
+              />
+              <span>{t('family.msp.share', { provider: h.msp.provider })}</span>
+            </label>
+          ) : null}
+          <p className="mt-3 text-sm text-fg-muted">
+            {h.msp.sharedAt
+              ? t('family.msp.on', { provider: h.msp.provider, date: f.date(h.msp.sharedAt) })
+              : t('family.msp.off', { provider: h.msp.provider })}
+          </p>
+        </Card>
+      )}
+
       <Card>
         <CardTitle>{t('family.privacy.title')}</CardTitle>
         <CardDescription>

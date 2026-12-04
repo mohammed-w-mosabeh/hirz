@@ -285,6 +285,8 @@ describe('household authz matrix', () => {
     ['DELETE', '/api/v1/household/members/ADMIN', {}, ADMIN_ONLY],
     ['GET', '/api/v1/household/members/ADMIN/summary', undefined, ADMIN_ONLY],
     ['PUT', '/api/v1/household/me/share', { shareDetails: false }, MEMBERS],
+    // MSP mode is off here (ADR 0046): the household admin passes the role check, then gets not_found.
+    ['PUT', '/api/v1/household/msp-share', { share: false }, { ...ADMIN_ONLY, hadmin: 'not_found' }],
     ['PUT', '/api/v1/household/me/box-key', { publicKey: 'A'.repeat(43) }, MEMBERS],
     // forKey never matches the admin's key, so even the allowed call stores nothing.
     [

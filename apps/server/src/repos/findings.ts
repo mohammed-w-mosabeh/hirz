@@ -122,12 +122,19 @@ export class FindingsRepo {
       .onConflictDoUpdate({ target: [t.ownerType, t.ownerId, t.date], set });
   }
 
-  async snapshots(userId: string, fromDate: string, toDate: string): Promise<SnapshotRow[]> {
+  async snapshots(
+    ownerId: string,
+    fromDate: string,
+    toDate: string,
+    ownerType: 'user' | 'household' = 'user',
+  ): Promise<SnapshotRow[]> {
     const t = this.t.scoreSnapshots;
     return this.h.db
       .select()
       .from(t)
-      .where(and(eq(t.ownerType, 'user'), eq(t.ownerId, userId), gte(t.date, fromDate), lt(t.date, toDate)))
+      .where(
+        and(eq(t.ownerType, ownerType), eq(t.ownerId, ownerId), gte(t.date, fromDate), lt(t.date, toDate)),
+      )
       .orderBy(asc(t.date));
   }
 }

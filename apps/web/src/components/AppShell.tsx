@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
   Boxes,
+  Briefcase,
   Building2,
   Database,
   HeartPulse,
@@ -75,6 +76,7 @@ const NAV: NavItem[] = [
   { to: '/admin/hibp-domains', label: 'nav.domainBreaches', icon: Globe, admin: true },
   { to: '/admin/services', label: 'nav.services', icon: Boxes, admin: true },
   { to: '/admin/self-audit', label: 'nav.selfAudit', icon: HeartPulse, admin: true },
+  { to: '/admin/workspaces', label: 'nav.workspaces', icon: Briefcase, admin: true },
 ];
 
 export function AppShell() {

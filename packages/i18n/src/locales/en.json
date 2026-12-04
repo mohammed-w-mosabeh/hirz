@@ -53,7 +53,8 @@
     "brokers": "Data brokers",
     "programs": "Programs",
     "achievements": "Achievements",
-    "legacy": "Legacy"
+    "legacy": "Legacy",
+    "workspaces": "Workspaces"
   },
   "errors": {
     "title": "Something went wrong",
@@ -2038,6 +2039,13 @@
       "tier": "Importance",
       "tierAuto": "Suggested",
       "add": "Add shared account"
+    },
+    "msp": {
+      "title": "Overview for {provider}",
+      "intro": "{provider} looks after this Hirz server. With sharing on, they see this household's overall score, its trend and how many open issues there are of each kind and severity. Never names, member scores, details, accounts or addresses.",
+      "share": "Share this overview with {provider}",
+      "on": "Shared with {provider} since {date}.",
+      "off": "Not shared with {provider}."
     }
   },
   "cli": {
@@ -3006,5 +3014,64 @@
       "decline": "Decline"
     },
     "active": "{name} is helping you with your checklist until {time}."
+  },
+  "msp": {
+    "title": "Workspaces",
+    "intro": "Look after several households or small offices from this server: create a workspace for each client and print reports under your own name.",
+    "privacy": "You never join a client's workspace. You see its overview only after the client's admin turns sharing on, and never names, member scores or details.",
+    "preparedWith": "Prepared with {provider}",
+    "mode": {
+      "title": "Pro / MSP mode",
+      "intro": "Shows this page's workspace tools and puts your branding on printed reports. Household admins get a switch to share an overview with you.",
+      "on": "On"
+    },
+    "brand": {
+      "name": "Your name or company",
+      "contact": "Contact line (shown on reports)",
+      "accent": "Accent colour",
+      "logoAdd": "Add logo",
+      "logoReplace": "Replace logo",
+      "logoRemove": "Remove logo",
+      "logoHelp": "PNG or JPEG, up to 64 KB.",
+      "logoBad": "Use a PNG or JPEG file of 64 KB or less."
+    },
+    "create": {
+      "title": "New workspace",
+      "intro": "Creates the workspace and an invite link for the client's first admin. You won't be a member.",
+      "name": "Client name",
+      "hint": "Admin's name (optional)",
+      "submit": "Create workspace"
+    },
+    "invite": {
+      "shownOnce": "Send this link to the client's admin. It is shown only once and works for 7 days."
+    },
+    "workspaces": {
+      "title": "Clients",
+      "none": "No workspaces yet.",
+      "members": "{count, plural, one {# member} other {# members}} ({active} active)",
+      "shared": "overview shared since {date}",
+      "notShared": "overview not shared",
+      "invitePending": "admin invite pending until {date}",
+      "noAdmin": "no admin yet",
+      "report": "Client report",
+      "newInvite": "New admin invite",
+      "delete": "Delete"
+    },
+    "report": {
+      "title": "Security overview: {name}",
+      "date": "As of {date}",
+      "score": "Overall score",
+      "coverage": "{coverage}% of {members, plural, one {# member} other {# members}} have a score.",
+      "trend": "Over the last 90 days: from {from} to {to}.",
+      "open": "Open issues",
+      "top": "Most common issues",
+      "footer": "This report contains only what the client's admin chose to share: totals, never names, accounts or details."
+    },
+    "band": {
+      "critical": "Critical",
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    }
   }
 }

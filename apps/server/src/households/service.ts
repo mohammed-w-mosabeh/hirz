@@ -32,6 +32,8 @@ export interface HouseholdDeps {
   week: WeekService;
   vault: VaultRepo;
   accounts: AccountsRepo;
+  /** MSP mode (ADR 0046): the provider's name while it is on, else null. */
+  mspProvider?: () => Promise<string | null>;
 }
 
 export interface Membership {
@@ -83,6 +85,8 @@ export class HouseholdService {
       hrkRotationRecommended: false,
       createdBy: user.id,
       createdAt: now,
+      mspSharedAt: null,
+      mspSharedBy: null,
     };
     await this.d.repo.insert(row);
     await this.join(row.id, user.id, 'admin', now);
@@ -167,8 +171,14 @@ export class HouseholdService {
       invites: isAdmin
         ? (await this.d.repo.pendingInvites(m.household.id, now)).map(HouseholdService.toInvite)
         : [],
+      msp: await this.mspState(m.household),
       score: HouseholdService.aggregate(members.map((x) => x.score)),
     };
+  }
+
+  private async mspState(hh: HouseholdRow): Promise<Household['msp']> {
+    const provider = (await this.d.mspProvider?.()) ?? null;
+    return provider === null ? null : { provider, sharedAt: hh.mspSharedAt ?? null };
   }
 
   /** What a household admin may see about one member (ADR 0019 table). */

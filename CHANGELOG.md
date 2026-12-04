@@ -7,6 +7,11 @@ versioning: SemVer.
 
 ### Added
 
+- Pro / MSP mode (ADR 0046, `docs/msp.md`): instance branding (name, contact, accent, PNG/JPEG logo) on
+  printed reports; client workspaces created by the operator without joining, with a first-admin invite
+  only until the client has an admin; a consented, audited, aggregate-only client overview (score, trend,
+  open issues by severity, top issue kinds) and a printable branded client report.
+
 - Community translations (ADR 0045, `docs/translating.md`): languages are listed in one registry;
   community languages may be partial and fall back to English per message; every catalog is checked for
   unknown keys, empty strings and ICU arguments; Settings shows a community language's coverage;

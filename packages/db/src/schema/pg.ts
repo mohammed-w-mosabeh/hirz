@@ -733,6 +733,9 @@ export const households = pgTable('households', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
   hrkRotationRecommended: bool('hrk_rotation_recommended').notNull(),
+  /** MSP overview sharing (ADR 0046): when a household admin turned it on, and who. */
+  mspSharedAt: ts('msp_shared_at'),
+  mspSharedBy: text('msp_shared_by'),
   createdBy: text('created_by').notNull(),
   createdAt: ts('created_at').notNull(),
 });

@@ -7,6 +7,7 @@ import { NotificationsPage } from './features/settings/NotificationsPage.tsx';
 import { DataPage } from './features/settings/DataPage.tsx';
 import { CliPage } from './features/settings/CliPage.tsx';
 import { SelfAuditPage } from './features/admin/SelfAuditPage.tsx';
+import { WorkspacesPage } from './features/msp/WorkspacesPage.tsx';
 import { AuditPage } from './features/admin/AuditPage.tsx';
 import { JobsPage } from './features/admin/JobsPage.tsx';
 import { HibpDomainsPage } from './features/admin/HibpDomainsPage.tsx';
@@ -215,6 +216,12 @@ const selfAuditRoute = createRoute({
   beforeLoad: adminOnly,
   component: SelfAuditPage,
 });
+const workspacesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/admin/workspaces',
+  beforeLoad: adminOnly,
+  component: WorkspacesPage,
+});
 
 const routeTree = rootRoute.addChildren([
   setupRoute,
@@ -232,6 +239,7 @@ const routeTree = rootRoute.addChildren([
     notificationsRoute,
     dataRoute,
     selfAuditRoute,
+    workspacesRoute,
     settingsRoute,
     privacyRoute,
     auditRoute,

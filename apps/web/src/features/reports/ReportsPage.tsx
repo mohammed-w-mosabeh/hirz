@@ -23,6 +23,7 @@ import { useMe } from '../../lib/queries.ts';
 import { ErrorMessage } from '../../components/ErrorMessage.tsx';
 import { Button } from '../../components/ui/button.tsx';
 import { FindingTitle } from '../findings/FindingText.tsx';
+import { BrandHeader } from '../msp/BrandHeader.tsx';
 
 /**
  * Printable posture report and emergency kit (PLAN §2.12, ADR 0026). Built in the browser from the
@@ -78,6 +79,7 @@ function Sheet({ title, children }: { title: string; children: React.ReactNode }
       className="space-y-6 rounded-xl border border-border bg-surface p-6 print:border-0 print:p-0"
       data-sheet
     >
+      <BrandHeader />
       <header className="border-b border-border pb-3">
         <h2 className="text-xl font-semibold">{title}</h2>
         <p className="text-sm text-fg-muted">
