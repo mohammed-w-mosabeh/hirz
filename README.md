@@ -25,6 +25,8 @@ docker compose up -d --build
 docker compose logs hirz | grep "setup code"   # one-time code for the wizard
 ```
 
+Kubernetes: see [`docs/kubernetes.md`](docs/kubernetes.md) for the Helm chart.
+
 Open <http://localhost:8080>, choose your language, enter the setup code, create the admin with a
 **passkey**, and store the **master key** the wizard shows you.
 

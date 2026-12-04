@@ -1,0 +1,9 @@
+apiVersion: v2
+name: hirz
+description: Self-hosted personal & family security posture tracker
+type: application
+version: 0.1.0
+appVersion: '0.0.1'
+license: AGPL-3.0-only
+home: https://github.com/mohammed-w-mosabeh/hirz
+keywords: [security, self-hosted, passwords, privacy]

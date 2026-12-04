@@ -1,0 +1,10 @@
+Hirz is starting at {{ .Values.publicUrl }}
+
+1. Get the one-time setup code:
+   kubectl -n {{ .Release.Namespace }} logs deploy/{{ include "hirz.fullname" . }} | grep "setup code"
+2. Open {{ .Values.publicUrl }}, enter the code, create the admin with a passkey.
+{{- if not .Values.masterKey.existingSecret }}
+3. The master key was generated in the data volume. Back it up now, outside the cluster:
+   kubectl -n {{ .Release.Namespace }} exec deploy/{{ include "hirz.fullname" . }} -- /nodejs/bin/node -e "process.stdout.write(require('fs').readFileSync('/data/master.key'))"
+   (or create a Secret and set masterKey.existingSecret).
+{{- end }}

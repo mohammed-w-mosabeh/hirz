@@ -1,0 +1,68 @@
+# Hirz Helm chart (ADR 0043). One replica only: Hirz runs its own job scheduler and, by default, SQLite.
+
+image:
+  # No image is published yet: build it (`docker build -t <registry>/hirz:<tag> .`) and push it.
+  repository: hirz
+  tag: '' # defaults to the chart's appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Required: the URL people open Hirz at. Passkeys need HTTPS (or http://localhost).
+publicUrl: ''
+
+# Behind an ingress controller Hirz must trust its X-Forwarded-* headers: true, a hop count or CIDRs.
+trustProxy: '1'
+logLevel: info
+
+masterKey:
+  # Name of an existing Secret holding the master key under `key` (recommended). Empty: Hirz generates one in
+  # the data volume on first start. Either way, back it up: losing it means losing the encrypted data.
+  existingSecret: ''
+  key: master-key
+
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClass: '' # cluster default
+  accessMode: ReadWriteOnce
+  existingClaim: ''
+
+# PostgreSQL instead of SQLite: name of a Secret holding HIRZ_DB_URL under `key`.
+database:
+  existingSecret: ''
+  key: url
+
+# Extra environment (SMTP, OIDC, backups, docker proxy…). Use secrets for passwords:
+#   env: [{ name: HIRZ_SMTP_HOST, value: smtp.example.com }]
+#   envFrom: [{ secretRef: { name: hirz-smtp } }]   # e.g. HIRZ_SMTP_PASSWORD
+env: []
+envFrom: []
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: ''
+  annotations: {}
+  host: hirz.example.com
+  tls:
+    enabled: true
+    secretName: hirz-tls
+
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { memory: 768Mi }
+
+# Restrict ingress traffic to the ingress controller's namespace. Egress stays open: providers you turn on
+# (breach checks, notifications, domain checks) need the internet.
+networkPolicy:
+  enabled: false
+  ingressNamespaceSelector:
+    kubernetes.io/metadata.name: ingress-nginx
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,98 @@
+{{- $publicUrl := required "publicUrl is required (the URL people open Hirz at)" .Values.publicUrl -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "hirz.fullname" . }}
+  labels: {{- include "hirz.labels" . | nindent 4 }}
+spec:
+  # Hirz runs its own scheduler and keeps auth backoff in memory: never more than one replica.
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: {{- include "hirz.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "hirz.selector" . | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: hirz
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - { name: http, containerPort: 8080, protocol: TCP }
+          env:
+            - { name: HIRZ_PUBLIC_URL, value: {{ $publicUrl | quote }} }
+            - { name: HIRZ_TRUST_PROXY, value: {{ .Values.trustProxy | quote }} }
+            - { name: HIRZ_LOG_LEVEL, value: {{ .Values.logLevel | quote }} }
+            {{- if .Values.masterKey.existingSecret }}
+            - { name: HIRZ_MASTER_KEY_FILE, value: /run/secrets/hirz/master-key }
+            {{- end }}
+            {{- if .Values.database.existingSecret }}
+            - name: HIRZ_DB_URL
+              valueFrom:
+                secretKeyRef: { name: {{ .Values.database.existingSecret | quote }}, key: {{ .Values.database.key | quote }} }
+            {{- end }}
+            {{- with .Values.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- with .Values.envFrom }}
+          envFrom: {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          readinessProbe:
+            httpGet: { path: /api/v1/health, port: http }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /api/v1/health, port: http }
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources: {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+            {{- if .Values.masterKey.existingSecret }}
+            - { name: master-key, mountPath: /run/secrets/hirz, readOnly: true }
+            {{- end }}
+      volumes:
+        - name: data
+          {{- if .Values.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (include "hirz.fullname" .) }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: tmp
+          emptyDir: { medium: Memory, sizeLimit: 64Mi }
+        {{- if .Values.masterKey.existingSecret }}
+        - name: master-key
+          secret:
+            secretName: {{ .Values.masterKey.existingSecret | quote }}
+            defaultMode: 0400
+            items:
+              - { key: {{ .Values.masterKey.key | quote }}, path: master-key }
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity: {{- toYaml . | nindent 8 }}
+      {{- end }}

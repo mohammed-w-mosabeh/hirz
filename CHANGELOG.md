@@ -7,6 +7,9 @@ versioning: SemVer.
 
 ### Added
 
+- Helm chart (ADR 0043, `docs/kubernetes.md`): one hardened replica with a kept PVC, master key from an
+  existing Secret, optional Ingress and NetworkPolicy, Postgres via a Secret; `helm lint` and kubeconform in CI.
+
 - Read-only MCP server (ADR 0042, `docs/mcp.md`): `POST /api/v1/mcp` (Streamable HTTP, stateless) with a
   read-scoped API token; tools `get_score`, `explain_score`, `list_findings`, `get_weekly_plan`,
   `get_checklist`, `list_accounts`, each served through the existing GET route as the caller, with titles

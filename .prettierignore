@@ -8,3 +8,4 @@ PLAN.md
 playwright-report
 test-results
 **/__golden__/
+deploy/helm/*/templates/
