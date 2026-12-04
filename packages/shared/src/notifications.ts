@@ -12,6 +12,7 @@ export const CHANNEL_TYPES = [
   'discord',
   'slack',
   'matrix',
+  'webpush',
 ] as const;
 export type ChannelType = (typeof CHANNEL_TYPES)[number];
 export const SEVERITIES = ['info', 'warning', 'critical'] as const;
@@ -134,8 +135,40 @@ export const channelConfigSchema = z.discriminatedUnion('type', [
       token: secret,
     })
     .strict(),
+  // Web Push to an installed Hirz app (ADR 0048): the browser's subscription; payloads are end-to-end
+  // encrypted (RFC 8291), so the push service only relays ciphertext.
+  z
+    .object({
+      type: z.literal('webpush'),
+      endpoint: z
+        .string()
+        .trim()
+        .max(1000)
+        .url()
+        .refine((u) => u.startsWith('https://'), 'https only'),
+      keys: z
+        .object({
+          /** Uncompressed P-256 public key, base64url (65 bytes). */
+          p256dh: z.string().regex(/^[A-Za-z0-9_-]{86,88}={0,2}$/),
+          /** Auth secret, base64url (16 bytes). */
+          auth: z.string().regex(/^[A-Za-z0-9_-]{22,24}={0,2}$/),
+        })
+        .strict(),
+      /** A label for the device, e.g. "Firefox on Android". */
+      device: z.string().trim().max(80).optional(),
+    })
+    .strict(),
 ]);
 export type ChannelConfig = z.infer<typeof channelConfigSchema>;
+
+/** The server's VAPID public key (base64url, uncompressed P-256) for `pushManager.subscribe`. */
+export const webPushKeySchema = z.object({ publicKey: z.string() });
+/** Push service hosts Hirz may deliver to (egress allowlist of the `webpush` provider). */
+export const WEB_PUSH_HOSTS = [
+  'fcm.googleapis.com',
+  'updates.push.services.mozilla.com',
+  'web.push.apple.com',
+] as const;
 
 export const channelCreateSchema = z
   .object({

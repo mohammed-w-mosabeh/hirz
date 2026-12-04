@@ -668,7 +668,7 @@ export const notificationChannels = sqliteTable(
     ownerType: text('owner_type', { enum: ['user', 'household'] }).notNull(),
     ownerId: text('owner_id').notNull(),
     type: text('type', {
-      enum: ['ntfy', 'webhook', 'telegram', 'email', 'gotify', 'discord', 'slack', 'matrix'],
+      enum: ['ntfy', 'webhook', 'telegram', 'email', 'gotify', 'discord', 'slack', 'matrix', 'webpush'],
     }).notNull(),
     name: text('name').notNull(),
     configEnc: bytes('config_enc').notNull(),

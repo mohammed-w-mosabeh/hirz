@@ -382,6 +382,11 @@
       "name": "Username exposure",
       "purpose": "Looks up your own handles on a fixed list of popular sites (adapted from the Sherlock Project), to find accounts you may have forgotten to close.",
       "sends": "Your handle, in a request to each listed site's public profile page, only when you run the check (at most once a day per handle)."
+    },
+    "webpush": {
+      "name": "Browser push",
+      "purpose": "Alerts as notifications on devices where you installed Hirz.",
+      "sends": "End-to-end encrypted alerts to your browser's push service (Google, Mozilla or Apple), which can see only when a message is sent and to which device."
     }
   },
   "identities": {
@@ -1767,7 +1772,8 @@
       "gotify": "Gotify",
       "discord": "Discord",
       "slack": "Slack",
-      "matrix": "Matrix"
+      "matrix": "Matrix",
+      "webpush": "This device (push)"
     },
     "name": "Name",
     "ntfyServer": "ntfy server",
@@ -1833,7 +1839,16 @@
     "matrixServer": "Homeserver",
     "matrixRoom": "Room ID",
     "matrixRoomHelp": "Starts with “!”, from the room’s settings (Advanced).",
-    "matrixToken": "Access token of a bot account"
+    "matrixToken": "Access token of a bot account",
+    "webpushHelp": "Alerts appear as notifications on this phone or computer, through your browser's push service. They are encrypted so that only this device can read them. Add it on each device you want alerts on.",
+    "webpushUnsupported": "This browser can't receive push notifications here. Use the installed Hirz app over https.",
+    "webpushInstall": "On iPhone and iPad, add Hirz to the home screen first (Share → Add to Home Screen), then open it from there.",
+    "webpushSubmit": "Notify this device",
+    "webpushError": {
+      "unsupported": "This browser doesn't support push notifications.",
+      "denied": "Notifications are blocked for Hirz. Allow them in the browser's site settings and try again.",
+      "no_service_worker": "The Hirz app isn't fully loaded yet. Reload the page and try again."
+    }
   },
   "data": {
     "title": "Your data",

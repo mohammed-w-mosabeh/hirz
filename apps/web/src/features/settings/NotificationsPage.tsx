@@ -14,6 +14,7 @@ import {
   type Severity,
 } from '@hirz/shared';
 import { api } from '../../lib/api.ts';
+import { deviceLabel, needsInstall, pushSupported, PushSetupError, subscribePush } from '../../lib/push.ts';
 import { useFormat } from '../../lib/format.ts';
 import { ErrorMessage } from '../../components/ErrorMessage.tsx';
 import { Alert } from '../../components/ui/alert.tsx';
@@ -154,6 +155,7 @@ function AddChannel({ available, onAdded }: { available: ChannelType[]; onAdded:
   const [detail, setDetail] = useState<'minimal' | 'full'>('minimal');
   const [f, setF] = useState<Record<string, string>>({ server: 'https://ntfy.sh' });
   const [error, setError] = useState<unknown>(null);
+  const [pushError, setPushError] = useState<string | null>(null);
   const field = (k: string) => ({
     value: f[k] ?? '',
     onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }),
@@ -162,8 +164,19 @@ function AddChannel({ available, onAdded }: { available: ChannelType[]; onAdded:
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    const config =
-      type === 'ntfy'
+    setPushError(null);
+    let push: Awaited<ReturnType<typeof subscribePush>> | null = null;
+    if (type === 'webpush') {
+      try {
+        push = await subscribePush();
+      } catch (err) {
+        if (err instanceof PushSetupError) return setPushError(err.code);
+        return setError(err);
+      }
+    }
+    const config = push
+      ? { type: 'webpush' as const, ...push, device: deviceLabel() }
+      : type === 'ntfy'
         ? { type, server: f.server || 'https://ntfy.sh', topic: f.topic, ...opt('token') }
         : type === 'webhook'
           ? { type, url: f.url, ...opt('secret') }
@@ -178,7 +191,7 @@ function AddChannel({ available, onAdded }: { available: ChannelType[]; onAdded:
                   : { type, to: f.to };
     try {
       await api.post('/notifications/channels', {
-        name: name || t(`notifications.type.${type}`),
+        name: name || (push ? deviceLabel() : t(`notifications.type.${type}`)),
         minSeverity,
         detail,
         config,
@@ -285,6 +298,13 @@ function AddChannel({ available, onAdded }: { available: ChannelType[]; onAdded:
               </Field>
             </>
           )}
+          {type === 'webpush' && (
+            <div className="space-y-2 text-sm sm:col-span-2" data-testid="webpush-help">
+              <p>{t('notifications.webpushHelp')}</p>
+              {!pushSupported() && <Alert tone="warn">{t('notifications.webpushUnsupported')}</Alert>}
+              {needsInstall() && <Alert tone="info">{t('notifications.webpushInstall')}</Alert>}
+            </div>
+          )}
           {type === 'email' && (
             <Field label={t('notifications.emailTo')}>
               <Input dir="ltr" type="email" {...field('to')} required />
@@ -307,7 +327,10 @@ function AddChannel({ available, onAdded }: { available: ChannelType[]; onAdded:
           </Field>
         </div>
         <ErrorMessage error={error} />
-        <Button type="submit">{t('notifications.addSubmit')}</Button>
+        {pushError && <Alert tone="warn">{t(`notifications.webpushError.${pushError}`)}</Alert>}
+        <Button type="submit" disabled={type === 'webpush' && !pushSupported()}>
+          {t(type === 'webpush' ? 'notifications.webpushSubmit' : 'notifications.addSubmit')}
+        </Button>
       </form>
     </Card>
   );

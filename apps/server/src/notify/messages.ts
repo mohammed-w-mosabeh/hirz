@@ -134,11 +134,11 @@ export function composeMessage(opts: {
 }
 
 export interface HttpRequest {
-  provider: 'ntfy' | 'webhook' | 'telegram' | 'gotify' | 'discord' | 'slack' | 'matrix';
+  provider: 'ntfy' | 'webhook' | 'telegram' | 'gotify' | 'discord' | 'slack' | 'matrix' | 'webpush';
   method?: 'POST' | 'PUT';
   url: string;
   headers: Record<string, string>;
-  body: string;
+  body: string | Buffer;
 }
 
 const NTFY_PRIORITY: Record<Severity, number> = { info: 2, warning: 3, critical: 5 };
@@ -147,10 +147,10 @@ const plain = (msg: Message) => `${msg.title}\n\n${msg.message}\n${msg.url}`;
 
 /** Build the outbound request for an HTTP channel; signing is done by the caller (needs crypto). */
 export function buildRequest(
-  config: Exclude<ChannelConfig, { type: 'email' }>,
+  config: Exclude<ChannelConfig, { type: 'email' | 'webpush' }>,
   msg: Message,
   now: number,
-): HttpRequest {
+): HttpRequest & { body: string } {
   switch (config.type) {
     case 'ntfy':
       // JSON publishing to the server root keeps non-ASCII titles intact.
@@ -258,5 +258,9 @@ export function targetOf(config: ChannelConfig): string {
       return 'hooks.slack.com';
     case 'matrix':
       return `${config.roomId} @ ${new URL(config.server).host}`;
+    case 'webpush':
+      return config.device
+        ? `${config.device} (${new URL(config.endpoint).host})`
+        : new URL(config.endpoint).host;
   }
 }

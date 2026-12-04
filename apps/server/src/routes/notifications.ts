@@ -10,6 +10,8 @@ import {
   HirzError,
   testResultSchema,
   DEFAULT_ROUTES,
+  WEB_PUSH_HOSTS,
+  webPushKeySchema,
   type Channel,
 } from '@hirz/shared';
 import type { AppContext } from '../context.ts';
@@ -39,6 +41,7 @@ export function notificationRoutes(app: FastifyInstance, ctx: AppContext): void 
         config.type === 'telegram' ||
         config.type === 'discord' ||
         config.type === 'slack' ||
+        config.type === 'webpush' ||
         ('token' in config && !!config.token) ||
         ('secret' in config && !!config.secret),
       quietHours: row.quietHours ?? null,
@@ -64,6 +67,15 @@ export function notificationRoutes(app: FastifyInstance, ctx: AppContext): void 
     },
   );
 
+  r.get(
+    '/api/v1/notifications/webpush-key',
+    { config: { policy: 'user' }, schema: { tags: ['notifications'], response: { 200: webPushKeySchema } } },
+    async () => {
+      if (!(await N.available()).includes('webpush')) throw new HirzError('provider_disabled');
+      return { publicKey: await N.webPushKey() };
+    },
+  );
+
   r.post(
     '/api/v1/notifications/channels',
     {
@@ -74,6 +86,14 @@ export function notificationRoutes(app: FastifyInstance, ctx: AppContext): void 
       const auth = req.auth!;
       const b = req.body;
       if (!(await N.available()).includes(b.config.type)) throw new HirzError('provider_disabled');
+      // Only the push services the `webpush` provider allows (ADR 0048); egress would refuse others anyway.
+      if (
+        b.config.type === 'webpush' &&
+        !(WEB_PUSH_HOSTS as readonly string[]).includes(new URL(b.config.endpoint).hostname)
+      )
+        throw new HirzError('validation', 'unsupported push service', [
+          { path: 'config.endpoint', message: 'push_service_unsupported' },
+        ]);
       if ((await ctx.notifications.forUser(auth.user.id)).length >= MAX_CHANNELS)
         throw new HirzError('conflict');
       const id = newId('nch');

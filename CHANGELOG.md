@@ -7,6 +7,11 @@ versioning: SemVer.
 
 ### Added
 
+- Mobile companion (ADR 0048, `docs/mobile.md`): Web Push as a notification channel for the installed
+  app on phones and desktops. VAPID (RFC 8292) and end-to-end payload encryption (RFC 8291) with
+  node:crypto only; a `webpush` provider limited to the Google, Mozilla and Apple push services, off by
+  default; a service-worker handler that shows the alert and opens Hirz on tap.
+
 - Browser extension (ADR 0047, `docs/extension.md`): Manifest V3 for Chrome/Edge and Firefox. With a
   read-only API token it downloads a digest (`GET /api/v1/extension/digest`: 2FA/passkey directories and
   the user's account domains, tiers and 2FA in use) and flags, locally, tracked accounts without 2FA or

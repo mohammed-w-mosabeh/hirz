@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { USERNAME_SITE_HOSTS } from './usernames.ts';
+import { WEB_PUSH_HOSTS } from './notifications.ts';
 import { pluginErrorSchema, pluginInfoSchema } from './plugins.ts';
 
 /**
@@ -320,6 +321,17 @@ export const PROVIDERS = [
     termsUrl:
       'https://spec.matrix.org/latest/client-server-api/#put_matrixclientv3roomsroomidsendeventtypetxnid',
     termsVerified: true,
+  },
+  {
+    // Browser push services relaying end-to-end encrypted alerts to installed apps (ADR 0048).
+    id: 'webpush',
+    category: 'notifications',
+    hosts: WEB_PUSH_HOSTS,
+    userHost: false,
+    apiKey: 'none',
+    personal: false,
+    termsUrl: 'https://www.rfc-editor.org/rfc/rfc8030',
+    termsVerified: false,
   },
   {
     id: 'telegram',

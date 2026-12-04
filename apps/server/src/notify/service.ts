@@ -14,6 +14,7 @@ import {
   type NotifyEvent,
 } from '@hirz/shared';
 import { EgressError, type Egress } from '../egress/egress.ts';
+import { encryptPayload, pushPayload, vapidHeader, type Vapid } from './webpush.ts';
 import { toJobError } from '../breaches/providers.ts';
 import type { JobQueue, JobRow } from '../jobs/queue.ts';
 import { JobError, type JobHandler } from '../jobs/worker.ts';
@@ -30,6 +31,7 @@ import {
   meetsSeverity,
   quietDelayMs,
   type EventData,
+  type HttpRequest,
   type Message,
 } from './messages.ts';
 
@@ -82,6 +84,8 @@ export interface NotifyDeps {
   mailer?: Mailer;
   encryptFor(user: User, value: string, aad: ReturnType<typeof channelAad>): Promise<Buffer>;
   decryptFor(user: User, blob: Uint8Array, aad: ReturnType<typeof channelAad>): Promise<string>;
+  /** The instance's VAPID keys for Web Push (ADR 0048), created on first use. */
+  vapid?: () => Promise<Vapid>;
 }
 
 /** Notification channels and delivery (PLAN §2.11, ADR 0016). */
@@ -202,7 +206,10 @@ export class NotifyService {
       await this.sendEmail(config.to, msg.title, `${msg.message}\n\n${msg.url}\n`);
       return;
     }
-    const req = buildRequest(config, msg, now);
+    const req =
+      config.type === 'webpush'
+        ? await this.webPushRequest(config, msg, now)
+        : buildRequest(config, msg, now);
     const headers = { ...req.headers };
     if (config.type === 'webhook' && config.secret)
       headers['x-hirz-signature'] =
@@ -229,6 +236,41 @@ export class NotifyService {
       });
     }
     throw new JobError(`http_${status}`, { permanent: status >= 400 && status < 500 });
+  }
+
+  /** VAPID-signed, end-to-end encrypted push message (ADR 0048). */
+  private async webPushRequest(
+    config: Extract<ChannelConfig, { type: 'webpush' }>,
+    msg: Message,
+    now: number,
+  ): Promise<HttpRequest> {
+    if (!this.d.vapid) throw new JobError('provider_disabled', { permanent: true });
+    const v = await this.d.vapid();
+    const subject = this.d.publicUrl.startsWith('https://') ? this.d.publicUrl : 'mailto:hirz@localhost';
+    let body: Buffer;
+    try {
+      body = encryptPayload(pushPayload(msg), config.keys);
+    } catch {
+      throw new JobError('bad_subscription', { permanent: true });
+    }
+    return {
+      provider: 'webpush',
+      url: config.endpoint,
+      headers: {
+        authorization: vapidHeader(v, config.endpoint, subject, now),
+        'content-encoding': 'aes128gcm',
+        'content-type': 'application/octet-stream',
+        ttl: String(24 * 3600),
+        urgency: 'high',
+      },
+      body,
+    };
+  }
+
+  /** The VAPID public key the browser subscribes with. */
+  async webPushKey(): Promise<string> {
+    if (!this.d.vapid) throw new JobError('provider_disabled', { permanent: true });
+    return (await this.d.vapid()).publicKey;
   }
 
   private async record(ch: ChannelRow, event: NotifyEvent, error: string | null, now: number) {

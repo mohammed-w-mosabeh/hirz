@@ -81,6 +81,7 @@ import { META, MetaRepo } from './repos/meta.ts';
 import { ProvidersRepo } from './repos/providers.ts';
 import { PluginRegistry } from './provider-plugins/registry.ts';
 import { MspService } from './msp/service.ts';
+import { loadVapid, type Vapid } from './notify/webpush.ts';
 import { SessionsRepo } from './repos/sessions.ts';
 import { UsersRepo, type UserRow } from './repos/users.ts';
 import { VaultRepo } from './repos/vault.ts';
@@ -238,6 +239,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
     const tiers = loadTierTable();
     let setupCompleteCache = (await meta.get(META.setupComplete)) === 'true';
 
+    let vapid: Promise<Vapid> | undefined;
     const ctx: AppContext = {
       config,
       h,
@@ -435,6 +437,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       mailer: opts.mailer ?? (config.smtp ? smtpMailer(config.smtp) : undefined),
       encryptFor: (u, v, a) => ctx.encryptFor(u, v, a),
       decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
+      vapid: () => (vapid ??= loadVapid(meta, keys.settings)),
     });
     ctx.digest = new DigestService({
       channels: ctx.notifications,

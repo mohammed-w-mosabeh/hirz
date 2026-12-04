@@ -77,6 +77,7 @@ Living document; extended every phase as features add assets and boundaries.
 |                            | Household admin oversteps during an assist session             | Member consent on their own device each time; 2-hour limit; tasks and checklist only; every call re-checks session and both memberships; each change audited with the admin as actor (ADR 0041, P2)                                                                         |
 |                            | MSP operator learns more about client workspaces than agreed   | Operator never joins; can invite only the first admin; overview is aggregate-only, needs the client admin's consent (fresh sign-in, visible to all members), every read audited; no delete with members; one instance per client when separation is required (ADR 0046, P4) |
 |                            | Browser extension leaks browsing history or the account list   | Matching is local, page addresses never sent; read-only, expiring, revocable token; host access to the one Hirz origin only; no content scripts; digest holds no labels, notes or recovery data (ADR 0047, P4)                                                              |
+|                            | Push service reads or links alerts                             | Payload end-to-end encrypted to the device (RFC 8291); only the three browser push services allowed, provider off by default and disclosed; VAPID key encrypted at rest; push services see timing and device only (ADR 0048, P4)                                            |
 
 ## Abuse cases to revisit
 
