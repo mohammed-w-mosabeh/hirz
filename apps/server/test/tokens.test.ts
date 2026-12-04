@@ -63,6 +63,23 @@ describe('personal API tokens', () => {
     expect(
       (await c.get('/api/v1/accounts')).json().accounts.map((a: { domain: string }) => a.domain),
     ).toContain('example.com');
+
+    // Like curl: no Origin header, no cookie.
+    const bare = await h.app.inject({
+      method: 'POST',
+      url: '/api/v1/accounts',
+      headers: { authorization: `Bearer ${write}` },
+      payload: { domain: 'curl.example' },
+    });
+    expect(bare.statusCode, bare.body).toBe(200);
+    // With a cookie as well, the Origin check applies as for any browser request.
+    const mixed = await h.app.inject({
+      method: 'POST',
+      url: '/api/v1/accounts',
+      headers: { authorization: `Bearer ${write}`, cookie: 'x=1' },
+      payload: { domain: 'mixed.example' },
+    });
+    expect(mixed.json().code).toBe('origin_invalid');
   });
 
   it('never reaches key material, re-auth routes, legacy, admin routes or the tokens themselves', async () => {

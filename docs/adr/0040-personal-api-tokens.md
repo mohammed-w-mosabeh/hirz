@@ -16,7 +16,8 @@ findings, and for simple scripts that add accounts or tick checklist items.
 
 **Format and storage.** `hirz_pat_` + 32 random bytes (base64url, 43 characters), shown once at creation.
 Only the SHA-256 hash is stored, as for CLI device tokens. It's sent as `Authorization: Bearer …`; there's no
-cookie, so no CSRF token.
+cookie, so no CSRF token, and like CLI device tokens it needs no `Origin` header when the request carries no
+cookie (ADR 0002 layer 1), so `curl` works.
 
 **Scopes.** `read` (GET) and `write` (POST, PUT, PATCH, DELETE). A token holds one or both. A request
 outside its scopes gets `forbidden`.
