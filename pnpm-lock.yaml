@@ -93,6 +93,9 @@ importers:
       '@hirz/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@hirz/importers':
+        specifier: workspace:*
+        version: link:../../packages/importers
       '@hirz/scoring':
         specifier: workspace:*
         version: link:../../packages/scoring
@@ -139,9 +142,6 @@ importers:
       '@hirz/analysis':
         specifier: workspace:*
         version: link:../../packages/analysis
-      '@hirz/importers':
-        specifier: workspace:*
-        version: link:../../packages/importers
       '@types/nodemailer':
         specifier: 8.0.2
         version: 8.0.2

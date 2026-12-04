@@ -75,6 +75,9 @@ COPY packages/findings/package.json ./packages/findings/
 COPY packages/findings/src ./packages/findings/src
 COPY packages/i18n/package.json ./packages/i18n/
 COPY packages/i18n/src ./packages/i18n/src
+# The broker registry parser reuses the CSV reader (ADR 0033); no runtime dependencies of its own.
+COPY packages/importers/package.json ./packages/importers/
+COPY packages/importers/src ./packages/importers/src
 COPY apps/server/package.json ./apps/server/
 COPY apps/server/src ./apps/server/src
 # Bundled data read at startup (breach playbooks ADR 0011, critical domains ADR 0013, network lists ADR 0024,

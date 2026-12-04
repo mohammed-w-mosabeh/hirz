@@ -17,6 +17,7 @@
     "@hirz/db": "workspace:*",
     "@hirz/findings": "workspace:*",
     "@hirz/i18n": "workspace:*",
+    "@hirz/importers": "workspace:*",
     "@hirz/scoring": "workspace:*",
     "@hirz/shared": "workspace:*",
     "@simplewebauthn/server": "14.1.0",
@@ -34,7 +35,6 @@
   },
   "devDependencies": {
     "@hirz/analysis": "workspace:*",
-    "@hirz/importers": "workspace:*",
     "@types/nodemailer": "8.0.2"
   }
 }
