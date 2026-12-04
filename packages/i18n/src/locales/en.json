@@ -240,6 +240,8 @@
     "saveKey": "Save key",
     "removeKey": "Remove key",
     "termsUnverified": "Hirz couldn’t verify this provider’s terms of use. Read them before turning it on.",
+    "pluginErrors": "Some provider plugins couldn’t be loaded. Fix the manifest and restart Hirz.",
+    "pluginBadge": "Plugin",
     "sharedKey": "Uses the API key of {provider}.",
     "sharedKeyMissing": "Set the API key of {provider} first."
   },

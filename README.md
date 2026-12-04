@@ -14,7 +14,7 @@ home network and domains are — and what to fix next.
 > profiles, household mode with assist sessions, the home-network agent and device check-ins, domains with
 > lookalike monitoring, self-hosted services, connected apps, data broker letters, notifications on eight
 > channel types, printable reports and emergency kit, digital legacy, personal API tokens
-> ([`docs/api.md`](docs/api.md)) and a read-only MCP server for AI assistants ([`docs/mcp.md`](docs/mcp.md)), encrypted backups, a self-audit page and a read-only demo mode. Next:
+> ([`docs/api.md`](docs/api.md)) and a read-only MCP server for AI assistants ([`docs/mcp.md`](docs/mcp.md)), provider plugins for extra breach services ([`docs/plugins.md`](docs/plugins.md)), encrypted backups, a self-audit page and a read-only demo mode. Next:
 > Phase 4 (ecosystem). See [`PLAN.md`](PLAN.md) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Quick start
@@ -44,6 +44,7 @@ Open <http://localhost:8080>, choose your language, enter the setup code, create
 | ---------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------- |
 | `HIRZ_PUBLIC_URL`                                                | — (required)                   | Origin users open, e.g. `https://hirz.example.com`. WebAuthn RP ID is derived from it.   |
 | `HIRZ_DATA_DIR`                                                  | `/data`                        | SQLite DB, generated master key, pre-migration backups.                                  |
+| `HIRZ_PLUGIN_DIR`                                                | `$DATA_DIR/plugins`            | Provider plugin manifests (`docs/plugins.md`).                                           |
 | `HIRZ_DB_URL`                                                    | `sqlite:$DATA_DIR/hirz.sqlite` | Or `postgres://…` (see `docker/compose.postgres.yml`).                                   |
 | `HIRZ_MASTER_KEY` / `HIRZ_MASTER_KEY_FILE`                       | generated                      | 32 bytes, base64. Docker secrets work via `_FILE`.                                       |
 | `HIRZ_PORT` / `HIRZ_HOST`                                        | `8080` / `0.0.0.0`             |                                                                                          |

@@ -17,7 +17,6 @@ const DENIED = [
   /^\/api\/v1\/legacy(\/|$)/,
   /^\/api\/v1\/household\/me\/box-key$/,
   /^\/api\/v1\/household\/assist(\/|$)/,
-  /^\/api\/v1\/household\/assist(\/|$)/,
   /^\/api\/v1\/household\/members\/:id\/hrk$/,
 ];
 

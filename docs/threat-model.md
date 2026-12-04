@@ -20,6 +20,9 @@ Living document; extended every phase as features add assets and boundaries.
 1. Browser ↔ server (HTTPS via reverse proxy, or localhost).
 2. Server ↔ database file / Postgres.
 3. Server ↔ external providers (single egress module, per-provider host allowlist, off by default; ADR 0009).
+   Provider plugins (ADR 0044) are JSON manifests, never code: they add a provider with its own public-host
+   allowlist behind the same gates, can only send an email address, and are installed on the file system, not
+   through the UI.
 4. Server ↔ agent / CLI (Phase 2).
 5. Household admin ↔ member data (Phase 2).
 

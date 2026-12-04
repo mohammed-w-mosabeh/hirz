@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { USERNAME_SITE_HOSTS } from './usernames.ts';
+import { pluginErrorSchema, pluginInfoSchema } from './plugins.ts';
 
 /**
  * Every external service Hirz can talk to (ADR 0009). The Privacy page renders this list and the egress
@@ -340,7 +341,8 @@ export function providerDef(id: string): ProviderDef | undefined {
 }
 
 export const providerStatusSchema = z.object({
-  id: z.enum(PROVIDER_IDS),
+  /** A built-in id, or `plugin:<id>` (ADR 0044). */
+  id: z.string(),
   category: z.enum(PROVIDER_CATEGORIES),
   hosts: z.array(z.string()),
   userHost: z.boolean(),
@@ -354,6 +356,8 @@ export const providerStatusSchema = z.object({
   hasKey: z.boolean(),
   lastUsedAt: z.number().nullable(),
   lastError: z.string().nullable(),
+  /** Set for a plugin provider: its own strings, since the catalog has none (ADR 0044). */
+  plugin: pluginInfoSchema.nullable(),
 });
 export type ProviderStatus = z.infer<typeof providerStatusSchema>;
 
@@ -363,6 +367,8 @@ export const providerListSchema = z.object({
   egressEnabled: z.boolean(),
   /** An admin has reviewed the provider choices (onboarding step, PLAN §12). */
   reviewed: z.boolean(),
+  /** Plugin manifests that failed to load; admins only (ADR 0044). */
+  pluginErrors: z.array(pluginErrorSchema).optional(),
 });
 export type ProviderList = z.infer<typeof providerListSchema>;
 

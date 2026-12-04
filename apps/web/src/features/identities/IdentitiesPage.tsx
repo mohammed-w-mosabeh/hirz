@@ -16,10 +16,12 @@ import { Input } from '../../components/ui/input.tsx';
 import { Select } from '../../components/ui/select.tsx';
 import { InfostealerSection } from './InfostealerSection.tsx';
 import { HandleExposure } from './HandleExposure.tsx';
+import { useProviderText } from '../../lib/providers.ts';
 
 /** Identities & breaches (PLAN §2.2). */
 export function IdentitiesPage() {
   const { t } = useTranslation();
+  const providerText = useProviderText();
   const qc = useQueryClient();
   const [showResolved, setShowResolved] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -75,7 +77,7 @@ export function IdentitiesPage() {
       )}
       {identities.data?.checkProvider && (
         <p className="text-sm text-fg-muted">
-          {t('identities.providerNotice', { provider: t(`providers.${identities.data.checkProvider}.name`) })}
+          {t('identities.providerNotice', { provider: providerText(identities.data.checkProvider) })}
         </p>
       )}
       <ErrorMessage error={error ?? identities.error ?? breaches.error} />
@@ -295,6 +297,7 @@ function BreachCard({
   onStatus: (s: BreachStatus) => void;
 }) {
   const { t } = useTranslation();
+  const providerText = useProviderText();
   const fmt = useFormat();
   const { breach } = b;
   const tone =
@@ -411,7 +414,7 @@ function BreachCard({
                 {fmt.dateTime(h.at)} — {t(`breaches.status.${h.status}`)}
               </li>
             ))}
-            <li>{t('breaches.foundVia', { provider: t(`providers.${b.provider}.name`) })}</li>
+            <li>{t('breaches.foundVia', { provider: providerText(b.provider) })}</li>
           </ul>
         </details>
       </div>

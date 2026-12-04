@@ -66,6 +66,10 @@ async function main(): Promise<void> {
 
   if (ctx.migration.backupPath)
     app.log.info({ path: ctx.migration.backupPath }, 'pre-migration backup written');
+  for (const p of ctx.plugins.list())
+    app.log.info({ plugin: p.id, hosts: p.def.hosts }, 'provider plugin loaded');
+  for (const e of ctx.plugins.errors)
+    app.log.warn({ file: e.file, error: e.error }, 'provider plugin skipped');
   if (config.db.dialect === 'pg') app.log.warn('Postgres: take pg_dump backups before upgrades');
   if (ctx.masterKey.generatedFile) {
     app.log.warn(

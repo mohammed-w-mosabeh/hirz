@@ -3,7 +3,7 @@ import type { ZodTypeProvider } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import {
   HirzError,
-  PROVIDER_IDS,
+  providerDef,
   PROVIDERS,
   providerListSchema,
   providerUpdateSchema,
@@ -13,9 +13,9 @@ import type { AppContext } from '../context.ts';
 import { assertRecentReauth } from '../plugins/auth.ts';
 import { META } from '../repos/meta.ts';
 
-async function list(ctx: AppContext) {
+async function list(ctx: AppContext, isAdmin: boolean) {
   const settings = await ctx.providers.all();
-  const providers: ProviderStatus[] = PROVIDERS.map((def) => {
+  const builtins: ProviderStatus[] = PROVIDERS.map((def) => {
     const s = settings.get(def.id);
     const keyFrom = 'keyFrom' in def ? def.keyFrom : null;
     return {
@@ -27,12 +27,28 @@ async function list(ctx: AppContext) {
       hasKey: !!(keyFrom ? settings.get(keyFrom) : s)?.apiKeyEnc,
       lastUsedAt: s?.lastUsedAt ?? null,
       lastError: s?.lastError ?? null,
+      plugin: null,
+    };
+  });
+  // Plugins (ADR 0044) after the built-ins; their strings come from the manifest.
+  const plugins: ProviderStatus[] = ctx.plugins.list().map(({ def, manifest: m }) => {
+    const s = settings.get(def.id);
+    return {
+      ...def,
+      hosts: [...def.hosts],
+      keyFrom: null,
+      enabled: s?.enabled ?? false,
+      hasKey: !!s?.apiKeyEnc,
+      lastUsedAt: s?.lastUsedAt ?? null,
+      lastError: s?.lastError ?? null,
+      plugin: { kind: m.kind, name: m.name, purpose: m.purpose, sends: m.sends },
     };
   });
   return {
-    providers,
+    providers: [...builtins, ...plugins],
     egressEnabled: ctx.egress.enabled,
     reviewed: (await ctx.meta.get(META.providersReviewed)) !== undefined,
+    ...(isAdmin && ctx.plugins.errors.length ? { pluginErrors: ctx.plugins.errors } : {}),
   };
 }
 
@@ -46,7 +62,7 @@ export function providerRoutes(app: FastifyInstance, ctx: AppContext): void {
   r.get(
     '/api/v1/providers',
     { config: { policy: 'user' }, schema: { tags: ['privacy'], response: { 200: providerListSchema } } },
-    async () => list(ctx),
+    async (req) => list(ctx, req.auth!.user.role === 'admin'),
   );
 
   r.put(
@@ -55,7 +71,8 @@ export function providerRoutes(app: FastifyInstance, ctx: AppContext): void {
       config: { policy: 'admin' },
       schema: {
         tags: ['admin', 'privacy'],
-        params: z.object({ id: z.enum(PROVIDER_IDS) }),
+        // A built-in id or a loaded plugin's `plugin:<id>`; checked below.
+        params: z.object({ id: z.string().max(64) }),
         body: providerUpdateSchema,
         response: { 200: providerListSchema },
       },
@@ -66,14 +83,15 @@ export function providerRoutes(app: FastifyInstance, ctx: AppContext): void {
       const { enabled, apiKey } = req.body;
       // Setting or removing a key is a credential change: require a fresh re-auth.
       if (apiKey !== undefined) assertRecentReauth(auth);
-      const def = PROVIDERS.find((p) => p.id === id)!;
+      const def = providerDef(id) ?? ctx.plugins.def(id);
+      if (!def) throw new HirzError('validation');
       const current = await ctx.providers.get(id);
       const willHaveKey = apiKey === undefined ? !!current?.apiKeyEnc : apiKey !== null;
       const willBeEnabled = enabled ?? current?.enabled ?? false;
       if (def.apiKey === 'required' && willBeEnabled && !willHaveKey) {
         throw new HirzError('provider_key_required');
       }
-      if ('keyFrom' in def) {
+      if (def.keyFrom) {
         if (apiKey !== undefined) throw new HirzError('validation'); // set the key on the source provider
         if (willBeEnabled && !(await ctx.providers.get(def.keyFrom))?.apiKeyEnc)
           throw new HirzError('provider_key_required');
@@ -90,7 +108,7 @@ export function providerRoutes(app: FastifyInstance, ctx: AppContext): void {
         },
         ipHash: await ctx.ipHash(req.ip),
       });
-      return list(ctx);
+      return list(ctx, true);
     },
   );
 
@@ -105,7 +123,7 @@ export function providerRoutes(app: FastifyInstance, ctx: AppContext): void {
         await ctx.meta.set(META.providersReviewed, String(Date.now()));
         await ctx.audit.append({ action: 'provider.reviewed', actor: req.auth!.user.id });
       }
-      return list(ctx);
+      return list(ctx, true);
     },
   );
 }

@@ -14,6 +14,7 @@ export const configSchema = z
     HIRZ_MASTER_KEY: z.string().min(1).optional(),
     HIRZ_MASTER_KEY_FILE: z.string().min(1).optional(),
     HIRZ_DATA_DIR: z.string().min(1).default('/data'),
+    HIRZ_PLUGIN_DIR: z.string().min(1).optional(),
     HIRZ_DB_URL: z
       .string()
       .refine((v) => v.startsWith('sqlite:') || /^postgres(ql)?:\/\//.test(v), {
@@ -106,6 +107,8 @@ export interface HirzConfig {
   masterKey?: string;
   masterKeyFile?: string;
   dataDir: string;
+  /** Provider plugin manifests (ADR 0044). */
+  pluginDir: string;
   db: { dialect: 'sqlite'; path: string } | { dialect: 'pg'; url: string };
   host: string;
   port: number;
@@ -192,6 +195,7 @@ export function loadConfig(env: Record<string, string | undefined>): HirzConfig 
     masterKey: c.HIRZ_MASTER_KEY,
     masterKeyFile: c.HIRZ_MASTER_KEY_FILE,
     dataDir: c.HIRZ_DATA_DIR,
+    pluginDir: c.HIRZ_PLUGIN_DIR ?? `${c.HIRZ_DATA_DIR.replace(/\/+$/, '')}/plugins`,
     db,
     host: c.HIRZ_HOST,
     port: c.HIRZ_PORT,

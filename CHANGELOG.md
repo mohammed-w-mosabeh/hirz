@@ -7,6 +7,11 @@ versioning: SemVer.
 
 ### Added
 
+- Provider plugins (ADR 0044, `docs/plugins.md`): a breach lookup service described by a JSON manifest in
+  `HIRZ_PLUGIN_DIR` becomes provider `plugin:<id>`, off by default, egress-limited to the hosts it declares
+  (https, public names only), with its key stored like any other. Data only, never code; bad manifests are
+  skipped and shown to admins on the Privacy page.
+
 - Helm chart (ADR 0043, `docs/kubernetes.md`): one hardened replica with a kept PVC, master key from an
   existing Secret, optional Ingress and NetworkPolicy, Postgres via a Secret; `helm lint` and kubeconform in CI.
 

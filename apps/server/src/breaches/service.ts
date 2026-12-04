@@ -8,6 +8,8 @@ import { identityAad, type IdentitiesRepo } from '../repos/identities.ts';
 import type { MetaRepo } from '../repos/meta.ts';
 import type { ProvidersRepo } from '../repos/providers.ts';
 import type { UserRow, UsersRepo } from '../repos/users.ts';
+import type { PluginRegistry } from '../provider-plugins/registry.ts';
+import { PluginBreachProvider } from '../provider-plugins/breach.ts';
 import {
   matchServiceBreaches,
   type AccountDomain,
@@ -20,6 +22,7 @@ import {
   RateGate,
   XposedOrNotProvider,
   type AccountBreachProvider,
+  type BuiltinCheckProviderId,
   type CatalogProvider,
   type CheckProviderId,
 } from './providers.ts';
@@ -49,6 +52,8 @@ export interface BreachServiceDeps {
   onServiceBreached?: (matches: ServiceBreachMatch[], added: NewBreach[]) => Promise<void>;
   /** Called with new identity-breach link ids after a check. */
   onNewBreaches?: (identityId: string, linkIds: string[]) => Promise<void>;
+  /** Provider plugins (ADR 0044); breach_account ones become check providers. */
+  plugins?: PluginRegistry;
   /** Overrides for tests. */
   checkProviders?: Partial<Record<CheckProviderId, AccountBreachProvider>>;
   catalog?: CatalogProvider;
@@ -64,7 +69,10 @@ const dayKey = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 /** Identity breach checks and catalog sync (ADR 0011). */
 export class BreachService {
   private readonly d: BreachServiceDeps;
-  private readonly checkers: Record<CheckProviderId, AccountBreachProvider>;
+  private readonly checkers: Record<BuiltinCheckProviderId, AccountBreachProvider> &
+    Partial<Record<CheckProviderId, AccountBreachProvider>>;
+  /** Plugin check providers, in registry (id) order. */
+  private readonly pluginIds: CheckProviderId[] = [];
   private readonly catalog: CatalogProvider;
 
   constructor(deps: BreachServiceDeps) {
@@ -77,16 +85,30 @@ export class BreachService {
         deps.checkProviders?.xposedornot ??
         new XposedOrNotProvider(deps.egress, new RateGate(deps.rateGateMs?.xposedornot ?? 1_000)),
     };
+    for (const p of deps.plugins?.list() ?? []) {
+      if (p.manifest.kind !== 'breach_account') continue;
+      this.checkers[p.id] =
+        deps.checkProviders?.[p.id] ?? new PluginBreachProvider(p.id, p.manifest, deps.egress);
+      this.pluginIds.push(p.id);
+    }
     this.catalog = deps.catalog ?? new HibpCatalogProvider(deps.egress);
   }
 
-  /** HIBP when enabled with a key, else XposedOrNot when enabled, else none. */
+  /**
+   * HIBP when enabled with a key, else XposedOrNot when enabled, else the first enabled breach plugin
+   * (by id, with its key if it needs one; ADR 0044), else none.
+   */
   async checkProvider(): Promise<CheckProviderId | null> {
     if (!this.d.egress.enabled) return null;
     const s = await this.d.providers.all();
     const hibp = s.get('hibp_account');
     if (hibp?.enabled && hibp.apiKeyEnc) return 'hibp_account';
     if (s.get('xposedornot')?.enabled) return 'xposedornot';
+    for (const id of this.pluginIds) {
+      const row = s.get(id);
+      const needsKey = this.d.plugins?.get(id)?.manifest.apiKey === 'required';
+      if (row?.enabled && (!needsKey || row.apiKeyEnc)) return id;
+    }
     return null;
   }
 
@@ -124,7 +146,9 @@ export class BreachService {
     const email = await this.d.decryptFor(user, identity.valueEnc, identityAad(identity.id));
     let names: string[];
     try {
-      names = await this.checkers[providerId].breachesFor(email);
+      const checker = this.checkers[providerId];
+      if (!checker) throw new JobError('provider_unknown', { permanent: true });
+      names = await checker.breachesFor(email);
     } catch (e) {
       const code = e instanceof JobError ? e.code : 'internal';
       await this.d.identities.update(identity.id, { lastCheckError: code, lastCheckProvider: providerId });
@@ -132,7 +156,8 @@ export class BreachService {
     }
     const ids = await this.d.breaches.resolveNames(
       names,
-      providerId === 'hibp_account' ? 'hibp' : 'xposedornot',
+      // Names a provider reports that the HIBP catalog lacks become stubs under that provider.
+      providerId === 'hibp_account' ? 'hibp' : providerId,
       now,
     );
     const added = await this.d.identities.linkBreaches(identity.id, ids, providerId, now);

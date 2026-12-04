@@ -41,7 +41,8 @@ export class BreachesRepo {
    */
   async resolveNames(
     names: string[],
-    stubProvider: 'hibp' | 'xposedornot',
+    /** 'hibp', 'xposedornot' or a plugin provider id (ADR 0044). */
+    stubProvider: string,
     now = Date.now(),
   ): Promise<string[]> {
     if (names.length === 0) return [];

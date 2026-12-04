@@ -1,5 +1,11 @@
 import { isIP } from 'node:net';
-import { isPublicV4, providerDef, type ProviderId } from '@hirz/shared';
+import {
+  isPublicV4,
+  providerDef,
+  type PluginProviderId,
+  type ProviderDef,
+  type ProviderId,
+} from '@hirz/shared';
 import type { ProvidersRepo } from '../repos/providers.ts';
 import { systemDns, type DnsAnswer, type DnsBackend, type DnsType } from './dns.ts';
 import { tcpProbe, type TcpProbe } from './tcp-probe.ts';
@@ -39,7 +45,12 @@ export interface EgressOptions {
   /** Docker proxy transport (tests replace it). */
   docker?: DockerTransport;
   log?: EgressLogger;
+  /** Provider plugins (ADR 0044): looked up after the built-in registry. */
+  plugins?: { def(id: string): ProviderDef | undefined };
 }
+
+/** A built-in provider, or `plugin:<id>`. */
+export type EgressProviderId = ProviderId | PluginProviderId;
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_MAX_BYTES = 2 * 1024 * 1024;
@@ -59,6 +70,7 @@ export class Egress {
   private readonly dockerBackend: DockerTransport | undefined;
   /** Set by buildApp to the Fastify logger (which redacts secrets). */
   log: EgressLogger | undefined;
+  private readonly plugins: EgressOptions['plugins'];
 
   constructor(opts: EgressOptions) {
     this.enabled = opts.enabled;
@@ -71,6 +83,11 @@ export class Egress {
       ? (opts.docker ?? dockerTransport(opts.dockerProxyUrl))
       : undefined;
     this.log = opts.log;
+    this.plugins = opts.plugins;
+  }
+
+  private def(provider: string): ProviderDef | undefined {
+    return providerDef(provider) ?? this.plugins?.def(provider);
   }
 
   /**
@@ -136,7 +153,7 @@ export class Egress {
   }
 
   /** Throws EgressError if the request may not be made; resolves with the parsed URL otherwise. */
-  async authorize(provider: ProviderId, target: string | URL): Promise<URL> {
+  async authorize(provider: EgressProviderId, target: string | URL): Promise<URL> {
     let url: URL;
     try {
       url = new URL(target);
@@ -145,7 +162,7 @@ export class Egress {
     }
     const host = url.hostname.replace(/^\[|\]$/g, '').toLowerCase();
     if (!this.enabled) throw new EgressError('egress_disabled', provider, host);
-    const def = providerDef(provider);
+    const def = this.def(provider);
     if (!def) throw new EgressError('provider_unknown', provider, host);
     const setting = await this.providers.get(provider);
     if (!setting?.enabled) throw new EgressError('provider_disabled', provider, host);
@@ -165,7 +182,7 @@ export class Egress {
   }
 
   async request(
-    provider: ProviderId,
+    provider: EgressProviderId,
     target: string | URL,
     req: EgressRequest = {},
   ): Promise<TransportResponse> {
@@ -194,7 +211,7 @@ export class Egress {
 
   /** Convenience: request + JSON parse. Non-2xx statuses are returned, not thrown. */
   async json<T = unknown>(
-    provider: ProviderId,
+    provider: EgressProviderId,
     target: string | URL,
     req: EgressRequest = {},
   ): Promise<{ status: number; headers: Record<string, string>; data: T | undefined }> {
@@ -214,8 +231,8 @@ export class Egress {
   }
 
   /** The provider's API key, or the key of the provider it shares one with (ADR 0023). */
-  apiKey(provider: ProviderId): Promise<string | undefined> {
-    const def = providerDef(provider);
+  apiKey(provider: EgressProviderId): Promise<string | undefined> {
+    const def = this.def(provider);
     return this.providers.apiKey(def && 'keyFrom' in def && def.keyFrom ? def.keyFrom : provider);
   }
 }

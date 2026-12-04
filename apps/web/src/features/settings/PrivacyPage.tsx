@@ -6,6 +6,7 @@ import { PROVIDER_CATEGORIES, type ProviderList, type ProviderStatus } from '@hi
 import { api, ApiError } from '../../lib/api.ts';
 import { useFormat } from '../../lib/format.ts';
 import { keys, providersQuery, useMe } from '../../lib/queries.ts';
+import { useProviderText } from '../../lib/providers.ts';
 import { ErrorMessage } from '../../components/ErrorMessage.tsx';
 import { Alert } from '../../components/ui/alert.tsx';
 import { Button } from '../../components/ui/button.tsx';
@@ -27,7 +28,10 @@ export function PrivacyPage() {
   const update = async (id: string, body: { enabled?: boolean; apiKey?: string | null }) => {
     setError(null);
     try {
-      qc.setQueryData(keys.providers, await api.put<ProviderList>(`/admin/providers/${id}`, body));
+      qc.setQueryData(
+        keys.providers,
+        await api.put<ProviderList>(`/admin/providers/${encodeURIComponent(id)}`, body),
+      );
       return true;
     } catch (e) {
       if (e instanceof ApiError && e.code === 'reauth_required') setNeedReauth(true);
@@ -46,7 +50,7 @@ export function PrivacyPage() {
   };
 
   if (!list.data || !me.data) return <ErrorMessage error={list.error} />;
-  const { providers, egressEnabled, reviewed } = list.data;
+  const { providers, egressEnabled, reviewed, pluginErrors } = list.data;
 
   return (
     <div className="space-y-6">
@@ -76,6 +80,18 @@ export function PrivacyPage() {
         />
       )}
       <ErrorMessage error={error} />
+      {isAdmin && pluginErrors && pluginErrors.length > 0 && (
+        <Alert tone="warn" data-testid="plugin-errors">
+          <strong className="block">{t('privacy.pluginErrors')}</strong>
+          <ul className="mt-1 list-disc ps-5 text-sm">
+            {pluginErrors.map((e) => (
+              <li key={e.file} dir="ltr">
+                {e.file}: {e.error}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
 
       {PROVIDER_CATEGORIES.map((cat) => (
         <Card key={cat} className="space-y-4">
@@ -104,6 +120,7 @@ function ProviderRow({
 }) {
   const { t } = useTranslation();
   const fmt = useFormat();
+  const text = useProviderText();
   const [keyInput, setKeyInput] = useState('');
   const needsKey = p.apiKey === 'required';
   // Shares another provider's key (ADR 0023): can't be switched on until that key is set.
@@ -120,9 +137,14 @@ function ProviderRow({
       <div className="flex flex-wrap items-start gap-3">
         <div className="min-w-0 flex-1 space-y-1">
           <label htmlFor={switchId} className="font-medium">
-            {t(`providers.${p.id}.name`)}
+            {text(p)}
           </label>
-          <CardDescription>{t(`providers.${p.id}.purpose`)}</CardDescription>
+          {p.plugin && (
+            <span className="ms-2 rounded bg-surface-muted px-1.5 py-0.5 text-xs text-fg-muted">
+              {t('privacy.pluginBadge')}
+            </span>
+          )}
+          <CardDescription>{text(p, 'purpose')}</CardDescription>
         </div>
         <input
           id={switchId}
@@ -141,7 +163,7 @@ function ProviderRow({
       >
         {p.personal && <ShieldAlert aria-hidden className="mt-0.5 size-4 shrink-0" />}
         <span>
-          <strong>{t('privacy.sends')}</strong> {t(`providers.${p.id}.sends`)}
+          <strong>{t('privacy.sends')}</strong> {text(p, 'sends')}
         </span>
       </p>
       {!p.termsVerified && (
@@ -153,7 +175,7 @@ function ProviderRow({
       {p.keyFrom && (
         <p className="text-sm text-fg-muted">
           {t(p.hasKey ? 'privacy.sharedKey' : 'privacy.sharedKeyMissing', {
-            provider: t(`providers.${p.keyFrom}.name`),
+            provider: text(p.keyFrom),
           })}
         </p>
       )}

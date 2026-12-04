@@ -105,7 +105,7 @@ export type UserBreach = z.infer<typeof userBreachSchema>;
 export const identityListSchema = z.object({
   identities: z.array(identitySchema),
   /** Which provider checks would use now; null = none enabled. */
-  checkProvider: z.enum(['hibp_account', 'xposedornot']).nullable(),
+  checkProvider: z.string().nullable(),
   /** An infostealer provider is on (which one depends on the address, ADR 0023). */
   stealerCheck: z.boolean(),
 });

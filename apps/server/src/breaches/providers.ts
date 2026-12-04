@@ -1,3 +1,4 @@
+import type { PluginProviderId } from '@hirz/shared';
 import type { Egress } from '../egress/egress.ts';
 import { EgressError } from '../egress/egress.ts';
 import { JobError } from '../jobs/worker.ts';
@@ -10,7 +11,9 @@ import {
 } from './parse.ts';
 
 /** Breach providers behind one interface (PLAN §18.3, ADR 0011). */
-export type CheckProviderId = 'hibp_account' | 'xposedornot';
+export type BuiltinCheckProviderId = 'hibp_account' | 'xposedornot';
+/** Built-ins, or a breach plugin (ADR 0044). */
+export type CheckProviderId = BuiltinCheckProviderId | PluginProviderId;
 
 export interface AccountBreachProvider {
   readonly id: CheckProviderId;
@@ -42,7 +45,7 @@ export function toJobError(e: unknown): JobError {
   return new JobError('internal');
 }
 
-function httpError(status: number, headers: Record<string, string>, now: number): JobError {
+export function httpError(status: number, headers: Record<string, string>, now: number): JobError {
   if (status === 429) {
     const s = Number(headers['retry-after']);
     return new JobError('rate_limited', { retryAt: now + (Number.isFinite(s) && s > 0 ? s * 1000 : 60_000) });

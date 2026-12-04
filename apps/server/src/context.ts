@@ -79,6 +79,7 @@ import { CredentialsRepo } from './repos/credentials.ts';
 import { IdentitiesRepo } from './repos/identities.ts';
 import { META, MetaRepo } from './repos/meta.ts';
 import { ProvidersRepo } from './repos/providers.ts';
+import { PluginRegistry } from './provider-plugins/registry.ts';
 import { SessionsRepo } from './repos/sessions.ts';
 import { UsersRepo, type UserRow } from './repos/users.ts';
 import { VaultRepo } from './repos/vault.ts';
@@ -97,6 +98,8 @@ export interface AppContext {
   challenges: ChallengesRepo;
   credentials: CredentialsRepo;
   providers: ProvidersRepo;
+  /** Provider plugins loaded at startup (ADR 0044). */
+  plugins: PluginRegistry;
   egress: Egress;
   identities: IdentitiesRepo;
   vault: VaultRepo;
@@ -187,6 +190,8 @@ export interface ContextOptions {
   docker?: DockerTransport;
   /** OIDC provider transport (tests: a fake identity provider). */
   oidcSend?: OidcSend;
+  /** Provider plugins (tests); otherwise loaded from HIRZ_PLUGIN_DIR. */
+  plugins?: PluginRegistry;
 }
 
 export async function createContext(config: HirzConfig, opts: ContextOptions = {}): Promise<AppContext> {
@@ -208,8 +213,10 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
     const users = new UsersRepo(h);
     const credentials = new CredentialsRepo(h);
     const providers = new ProvidersRepo(h, keys.settings);
+    const plugins = opts.plugins ?? (await PluginRegistry.load(config.pluginDir));
     const egress = new Egress({
       providers,
+      plugins,
       enabled: !config.demoMode,
       transport: opts.transport,
       tcpProbe: opts.outsideProbe,
@@ -243,6 +250,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       challenges: new ChallengesRepo(h),
       credentials,
       providers,
+      plugins,
       egress,
       identities,
       vault,
@@ -430,6 +438,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       meta,
       queue: jobs,
       egress,
+      plugins,
       decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
       rateGateMs: opts.rateGateMs,
       onNewBreaches: async (identityId, linkIds) => {
