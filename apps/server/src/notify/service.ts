@@ -64,6 +64,7 @@ export type NotifyRefs =
   | { findingId: string }
   | { identityId: string; linkIds: string[] }
   | { digest: { score: number | null; delta: number | null; open: number; fresh: number } }
+  | { legacy: { days: number } }
   | Record<string, never>;
 
 export interface NotifyDeps {
@@ -151,6 +152,7 @@ export class NotifyService {
     }
     // The digest carries counts only (ADR 0016 amendment).
     if (event === 'digest') return 'digest' in refs ? { digest: refs.digest } : null;
+    if (event === 'legacy_warning') return 'legacy' in refs ? { days: refs.legacy.days } : {};
     // Never names sites, devices or the address, whatever the channel's detail level (ADR 0023).
     if (
       event === 'infostealer_hit' ||
@@ -169,6 +171,14 @@ export class NotifyService {
       return { breaches: links.map((l) => l.breach.title) };
     }
     return {};
+  }
+
+  /** Why email can't be sent right now, or null when it can (legacy needs it, ADR 0039). */
+  async emailBlocker(): Promise<'demo' | 'smtp' | 'email_provider' | null> {
+    if (this.d.demoMode) return 'demo';
+    if (!this.d.mailer || !this.d.smtpFrom) return 'smtp';
+    if (!(await this.d.providers.get('email'))?.enabled) return 'email_provider';
+    return null;
   }
 
   /** Send one email through SMTP (email provider must be on). Throws JobError. */

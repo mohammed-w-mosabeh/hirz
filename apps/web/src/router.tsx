@@ -18,6 +18,7 @@ import { ConnectedAppsPage } from './features/connected/ConnectedAppsPage.tsx';
 import { BrokersPage } from './features/brokers/BrokersPage.tsx';
 import { ProgramsPage } from './features/programs/ProgramsPage.tsx';
 import { AchievementsPage } from './features/achievements/AchievementsPage.tsx';
+import { LegacyPage } from './features/legacy/LegacyPage.tsx';
 import { ReportsPage } from './features/reports/ReportsPage.tsx';
 import { IdentitiesPage } from './features/identities/IdentitiesPage.tsx';
 import { PasswordsPage } from './features/passwords/PasswordsPage.tsx';
@@ -182,6 +183,11 @@ const achievementsRoute = createRoute({
   path: '/achievements',
   component: AchievementsPage,
 });
+const legacyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/legacy',
+  component: LegacyPage,
+});
 const brokersRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/brokers',
@@ -236,6 +242,7 @@ const routeTree = rootRoute.addChildren([
     brokersRoute,
     programsRoute,
     achievementsRoute,
+    legacyRoute,
     networkRoute,
     domainsRoute,
     devicesRoute,

@@ -225,6 +225,13 @@
       "when": 1796151458740,
       "tag": "0031_redundant_white_tiger",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796321959943,
+      "tag": "0032_perpetual_spencer_smythe",
+      "breakpoints": true
     }
   ]
 }

@@ -56,6 +56,9 @@ import { loadPrograms, ProgramService } from './programs/service.ts';
 import { programChecks } from './programs/checks.ts';
 import { AchievementService } from './achievements/service.ts';
 import { OidcService } from './oidc/service.ts';
+import { LegacyService } from './legacy/service.ts';
+import { listSecurityKeys } from './accounts/keys.ts';
+import { identityAad } from './repos/identities.ts';
 import { oidcFetch, type OidcSend } from './egress/oidc.ts';
 import { loadCurated } from './brokers/registry.ts';
 import { EndpointsRepo } from './repos/endpoints.ts';
@@ -115,6 +118,7 @@ export interface AppContext {
   programs: ProgramService;
   achievements: AchievementService;
   oidc: OidcService;
+  legacy: LegacyService;
   lookalikes: LookalikeService;
   oui: OuiService;
   drillService: DrillService;
@@ -256,6 +260,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
       handles: undefined as unknown as HandleService,
       programs: undefined as unknown as ProgramService,
       achievements: undefined as unknown as AchievementService,
+      legacy: undefined as unknown as LegacyService,
       oidc: new OidcService({
         h,
         config: config.oidc,
@@ -572,6 +577,36 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         };
       },
     });
+    ctx.legacy = new LegacyService({
+      h,
+      queue: jobs,
+      users,
+      emailBlocker: () => ctx.notify.emailBlocker(),
+      sendEmail: (to, subject, text) => ctx.notify.sendEmail(to, subject, text),
+      enabledChannels: async (userId) =>
+        (await ctx.notifications.forUser(userId)).filter((c) => c.enabled).length,
+      notify: (userId, event, refs, key) => ctx.notify.notify(userId, event, refs, key),
+      kitData: async (user, now) => {
+        const ids = await ctx.identities.forUser(user.id);
+        return {
+          accounts: (await ctx.accountService.list(user)).accounts,
+          keys: await listSecurityKeys(ctx, user),
+          identities: new Map(
+            await Promise.all(
+              ids.map(
+                async (i) =>
+                  [i.id, await ctx.decryptFor(user, i.valueEnc, identityAad(i.id))] as [string, string],
+              ),
+            ),
+          ),
+          drills: (await ctx.drillService.list(user, now)).history,
+        };
+      },
+      audit: async (action, actor, target, meta) =>
+        void (await ctx.audit.append({ action, actor, target, ...(meta ? { meta } : {}) })),
+      encryptFor: (u, v, a) => ctx.encryptFor(u, v, a),
+      decryptFor: (u, b, a) => ctx.decryptFor(u, b, a),
+    });
     ctx.programs = new ProgramService({
       h,
       defs: programDefs,
@@ -601,6 +636,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.drillService.handlers,
         ...ctx.householdService.handlers,
         ...ctx.achievements.handlers,
+        ...ctx.legacy.handlers,
         ...ctx.notify.handlers,
         ...ctx.digest.handlers,
         ...ctx.backups.handlers,
@@ -622,6 +658,7 @@ export async function createContext(config: HirzConfig, opts: ContextOptions = {
         ...ctx.drillService.schedules,
         ...ctx.householdService.schedules,
         ...ctx.achievements.schedules,
+        ...ctx.legacy.schedules,
         ...ctx.backups.schedules,
         // Demo data resets nightly (ADR 0018).
         ...(config.demoMode

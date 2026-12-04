@@ -145,7 +145,15 @@ export function registerAuth(app: FastifyInstance, ctx: AppContext): void {
       const session = await ctx.sessions.resolve(sid);
       if (session) {
         const user = await ctx.users.byId(session.userId);
-        if (user) req.auth = { user, session };
+        if (user) {
+          req.auth = { user, session };
+          // Browser use counts as activity for the legacy switch (ADR 0039); CLI/agent tokens don't.
+          const now = Date.now();
+          if (!user.lastActiveAt || now - user.lastActiveAt > ACTIVE_EVERY_MS) {
+            await ctx.users.update(user.id, { lastActiveAt: now });
+            user.lastActiveAt = now;
+          }
+        }
       }
     }
 
@@ -168,6 +176,7 @@ export function registerAuth(app: FastifyInstance, ctx: AppContext): void {
 }
 
 const SEEN_EVERY_MS = 60_000;
+const ACTIVE_EVERY_MS = 3_600_000;
 
 /** Resolve `Bearer hirz_dev_<token>` to a user and a synthetic, never-re-authenticated session. */
 async function deviceAuth(ctx: AppContext, header: string, ipHash: string): Promise<AuthState | null> {

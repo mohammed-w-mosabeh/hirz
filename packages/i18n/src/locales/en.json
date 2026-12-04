@@ -52,7 +52,8 @@
     "connectedApps": "Connected apps",
     "brokers": "Data brokers",
     "programs": "Programs",
-    "achievements": "Achievements"
+    "achievements": "Achievements",
+    "legacy": "Legacy"
   },
   "errors": {
     "title": "Something went wrong",
@@ -1709,6 +1710,16 @@
       "titleFull": "Hirz: your network agent is offline",
       "body": "It hasn’t reported for over 24 hours. Check the computer it runs on."
     },
+    "legacy_warning": {
+      "title": "Hirz: are you still there?",
+      "titleFull": "Hirz: are you still there?",
+      "body": "Hirz hasn’t seen you for a while. In about {days} day(s) your trusted contacts will get your emergency kit. Sign in to Hirz to cancel."
+    },
+    "legacy_released": {
+      "title": "Hirz: your emergency kit was sent",
+      "titleFull": "Hirz: your emergency kit was sent",
+      "body": "Hirz didn’t see you for the whole period, so your trusted contacts were emailed your emergency kit. Sign in to re-arm it."
+    },
     "test": {
       "title": "Hirz: test notification",
       "titleFull": "Hirz: test notification",
@@ -2861,6 +2872,90 @@
       "expired": "That sign-in took too long or was already used. Start again.",
       "unlinked": "That {name} account isn't linked to a Hirz user. Sign in another way, then link it in Settings.",
       "unavailable": "{name} isn't reachable right now. Sign in another way or try again later."
+    }
+  },
+  "legacy": {
+    "title": "Legacy",
+    "intro": "If something happens to you, the people you trust get your emergency kit: where your security keys and recovery codes are kept and how to recover your critical accounts. Never passwords or codes.",
+    "how": "If Hirz doesn’t see you for the period you choose, it warns you 14, 7 and 1 day before. Signing in at any point cancels it. If you don’t, each verified contact gets the kit by email.",
+    "mailNote": "The kit is sent as a normal email, so it passes through mail providers and stays in your contacts’ inboxes. That way it still arrives if this server is offline.",
+    "blockersTitle": "Before you can turn it on",
+    "blocker": {
+      "demo": "Not available in demo mode.",
+      "smtp": "Email isn’t set up on this server (HIRZ_SMTP_*). Ask your administrator.",
+      "email_provider": "Email is turned off on the Privacy page. An administrator can turn it on.",
+      "no_verified_contact": "Add a trusted contact and enter the code they received.",
+      "no_channel": "Add a notification channel, so Hirz can warn you before anything is sent."
+    },
+    "status": {
+      "off": "Off",
+      "armed": "On",
+      "released": "Sent"
+    },
+    "armed": "If Hirz doesn’t see you before {date}, your verified contacts get the kit.",
+    "lastActive": "Hirz last saw you {date}.",
+    "warnAt": "{days, plural, one {# day} other {# days}} before: {date}",
+    "warnSent": "sent {date}",
+    "released": "Your emergency kit was sent on {date}. Re-arm it to start again.",
+    "rearm": "Re-arm",
+    "enable": "Turn on",
+    "disable": "Turn off",
+    "period": "Inactivity period (days)",
+    "periodHelp": "Between 30 and 730 days.",
+    "note": "Note for your contacts (optional)",
+    "noteHelp": "Sent with the kit. Don’t put passwords or codes here.",
+    "save": "Save",
+    "saved": "Saved.",
+    "lang": {
+      "en": "English",
+      "ar": "العربية"
+    },
+    "contacts": {
+      "title": "Trusted contacts",
+      "intro": "Up to 5 people. Each gets an email with a code: ask them to read it to you and enter it here. Only verified contacts receive the kit.",
+      "name": "Name",
+      "email": "Email",
+      "language": "Language of their emails",
+      "add": "Add and send code",
+      "verified": "Verified {date}",
+      "pending": "Waiting for the code",
+      "unverified": "Not verified",
+      "code": "Code",
+      "verify": "Verify",
+      "resend": "Send a new code",
+      "remove": "Remove",
+      "wrongCode": "That code isn’t right.",
+      "notEmailed": "Added, but the email couldn’t be sent. Check the email settings, then send a new code.",
+      "empty": "No trusted contacts yet.",
+      "limit": "You can have up to 5 contacts."
+    },
+    "codeEmail": {
+      "subject": "{owner} named you as a trusted contact in Hirz",
+      "body": "Hello {name},\n\n{owner} uses Hirz, a self-hosted security dashboard, and named you as a trusted contact. If they stop using it for a long time and don’t respond to its warnings, Hirz will email you their emergency kit: where their security keys and recovery codes are kept and how to recover their important accounts. It never contains passwords or codes.\n\nIf you agree, tell {owner} this code: {code}\n\nThe code is valid for 7 days. If you don’t know {owner} or don’t agree, ignore this email: nothing else will be sent to you."
+    },
+    "kitEmail": {
+      "subject": "{owner}: emergency kit from Hirz",
+      "intro": "{owner} asked Hirz to send you this if they stopped using it for {days} days. Hirz last saw them on {date}. They may simply be away: try to reach them before you act on anything here.",
+      "note": "A note from {owner}:",
+      "keys": "Security keys and where they are kept",
+      "noKeys": "No security keys were recorded.",
+      "keyLine": "{key}: kept at {location}",
+      "unknownLocation": "location not recorded",
+      "critical": "Critical accounts and how to recover them",
+      "noCritical": "No critical accounts were recorded.",
+      "methods": "Sign-in protection: {methods}",
+      "none": "none",
+      "drill": "Last recovery drill: {date} ({status})",
+      "step": {
+        "page": "Account recovery page: {url}",
+        "pageGeneric": "Go to {site} and choose “Forgot password” or “Can’t sign in”.",
+        "key": "Their security key: {keys}.",
+        "codes": "Their recovery codes are kept: {location}.",
+        "email": "A reset link can go to their recovery email: {value}.",
+        "phone": "An SMS code can go to their recovery phone: {value}.",
+        "support": "Otherwise use the provider’s account-recovery form. Many providers have a process for the family of someone who has died or can’t act for themselves."
+      },
+      "footer": "Hirz built this from what {owner} recorded. It contains no passwords, codes or secrets. Keep it somewhere safe."
     }
   }
 }

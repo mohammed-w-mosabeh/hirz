@@ -40,6 +40,7 @@ export const keys = {
   achievements: ['achievements'] as const,
   profile: ['profile'] as const,
   oidc: ['oidc'] as const,
+  legacy: ['legacy'] as const,
   findings: ['findings'] as const,
   checklist: ['checklist'] as const,
   score: ['score'] as const,

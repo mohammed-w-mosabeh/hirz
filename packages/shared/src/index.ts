@@ -24,4 +24,5 @@ export * from './programs.ts';
 export * from './achievements.ts';
 export * from './profiles.ts';
 export * from './oidc.ts';
+export * from './legacy.ts';
 export * from './apprise.ts';

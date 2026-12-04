@@ -10,6 +10,8 @@ export interface EventData {
   breaches?: string[];
   /** Weekly digest numbers (any detail level). */
   digest?: { score: number | null; delta: number | null; open: number; fresh: number };
+  /** Days until the legacy release (ADR 0039). */
+  days?: number;
 }
 
 export interface Message {
@@ -31,6 +33,8 @@ export const EVENT_SEVERITY: Record<NotifyEvent, Severity> = {
   cert_expiry: 'warning',
   lookalike_found: 'warning',
   digest: 'info',
+  legacy_warning: 'critical',
+  legacy_released: 'critical',
   test: 'info',
 };
 export const EVENT_PATH: Record<NotifyEvent, string> = {
@@ -44,6 +48,8 @@ export const EVENT_PATH: Record<NotifyEvent, string> = {
   cert_expiry: '/domains',
   lookalike_found: '/domains',
   digest: '/',
+  legacy_warning: '/legacy',
+  legacy_released: '/legacy',
   test: '/settings/notifications',
 };
 const RANK: Record<Severity, number> = { info: 0, warning: 1, critical: 2 };
@@ -116,6 +122,7 @@ export function composeMessage(opts: {
     delta: g?.delta === null || g?.delta === undefined ? '±0' : g.delta > 0 ? `+${g.delta}` : String(g.delta),
     open: String(g?.open ?? 0),
     fresh: String(g?.fresh ?? 0),
+    days: String(opts.data?.days ?? ''),
   };
   return {
     event: opts.event,

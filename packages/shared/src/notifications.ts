@@ -28,6 +28,8 @@ export const NOTIFY_EVENTS = [
   'cert_expiry',
   'lookalike_found',
   'digest',
+  'legacy_warning',
+  'legacy_released',
   'test',
 ] as const;
 export type NotifyEvent = (typeof NOTIFY_EVENTS)[number];
@@ -47,6 +49,9 @@ export const EVENT_GROUP: Record<NotifyEvent, RouteGroup | null> = {
   cert_expiry: 'domains',
   lookalike_found: 'domains',
   digest: 'digest',
+  // Legacy messages reach every enabled channel, whatever its routing (ADR 0039).
+  legacy_warning: null,
+  legacy_released: null,
   test: null,
 };
 /** Routing of channels that never chose: every alert group, no digest (it's opt-in). */

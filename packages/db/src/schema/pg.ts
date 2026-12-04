@@ -948,3 +948,36 @@ export const oidcIdentities = pgTable(
     uniqueIndex('oidc_identities_user_issuer_idx').on(t.userId, t.issuer),
   ],
 );
+
+/** Dead man's switch settings (PLAN §9, ADR 0039). `warnings` = the current cycle and stages sent. */
+export const legacySettings = pgTable('legacy_settings', {
+  userId: text('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  enabled: bool('enabled').notNull(),
+  inactivityDays: int('inactivity_days').notNull(),
+  noteEnc: bytes('note_enc'),
+  warnings: json<{ cycle: number; sent: { stage: number; at: number }[] } | null>('warnings'),
+  releasedAt: ts('released_at'),
+  updatedAt: ts('updated_at').notNull(),
+});
+
+/** Trusted contacts who receive the emergency kit on release (ADR 0039). Code stored hashed. */
+export const legacyContacts = pgTable(
+  'legacy_contacts',
+  {
+    id: text('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    emailEnc: bytes('email_enc').notNull(),
+    locale: text('locale').notNull(),
+    verifiedAt: ts('verified_at'),
+    codeHash: text('code_hash'),
+    codeExpiresAt: ts('code_expires_at'),
+    codeAttempts: int('code_attempts').notNull(),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [index('legacy_contacts_user_idx').on(t.userId)],
+);

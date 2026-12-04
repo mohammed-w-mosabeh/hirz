@@ -34,6 +34,7 @@ import { brokerRoutes } from './routes/brokers.ts';
 import { handleRoutes } from './routes/handles.ts';
 import { programRoutes } from './routes/programs.ts';
 import { achievementRoutes } from './routes/achievements.ts';
+import { legacyRoutes } from './routes/legacy.ts';
 import { profileRoutes } from './routes/profile.ts';
 import { oidcRoutes } from './routes/oidc.ts';
 import { findingRoutes } from './routes/findings.ts';
@@ -128,6 +129,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   handleRoutes(app, ctx);
   programRoutes(app, ctx);
   achievementRoutes(app, ctx);
+  legacyRoutes(app, ctx);
   profileRoutes(app, ctx);
   oidcRoutes(app, ctx);
   findingRoutes(app, ctx);
