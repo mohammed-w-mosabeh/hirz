@@ -73,6 +73,19 @@ your Hirz server), `--dry-run` to analyse without sending, and `--json` for mach
 Exit codes: `0` ok · `1` usage · `2` enrolment/auth (revoked device, wrong passphrase, stale key) · `3`
 password manager CLI (locked vault, missing binary) · `4` server.
 
+## Scan a domain
+
+```bash
+hirz scan domain example.org
+hirz scan domain example.org --json
+```
+
+Adds the domain to your list if it isn't there yet, runs the same checks as the Domains page right now (DNS,
+SPF/DKIM/DMARC, MTA-STS, CAA, DNSSEC, dangling CNAMEs, and RDAP/TLS/HTTPS when those providers are on) and
+prints the result. The checks run on the Hirz server, not on this computer. An administrator has to turn on
+**Domain checks** on the Privacy page first; otherwise the command says so and exits `4`. Findings and expiry
+alerts follow as usual.
+
 ## Schedule it
 
 ### systemd (user timer)

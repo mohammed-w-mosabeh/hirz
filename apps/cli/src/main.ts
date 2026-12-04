@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
-import { importFile, login, logout, score, sync, type Flags } from './commands.ts';
+import { importFile, login, logout, scan, score, sync, type Flags } from './commands.ts';
 import type { Deps } from './deps.ts';
 import { CliError, EXIT } from './errors.ts';
 
@@ -13,6 +13,7 @@ export const USAGE = `hirz — Hirz command line (your vault is analysed on this
   hirz sync bitwarden|keepassxc|1password [--dry-run] [--no-pwned] [--passphrase-file <file>]
            keepassxc: --database <file.kdbx> [--key-file <file>] [--no-password] [--password-file <file>]
   hirz score [--json]
+  hirz scan domain <name> [--json]
   hirz logout
 
 Exit codes: 0 ok · 1 usage · 2 enrolment/auth · 3 password manager CLI · 4 server.
@@ -45,7 +46,7 @@ export async function main(argv: string[], deps: Deps): Promise<number> {
     deps.err(USAGE);
     return EXIT.usage;
   }
-  const [cmd, arg] = parsed.positionals;
+  const [cmd, arg, arg2] = parsed.positionals;
   const f = parsed.values as Flags & { help?: boolean };
   if (!cmd || f.help || cmd === 'help') {
     deps.out(USAGE);
@@ -57,6 +58,7 @@ export async function main(argv: string[], deps: Deps): Promise<number> {
     else if (cmd === 'import') await importFile(deps, arg, f);
     else if (cmd === 'sync') await sync(deps, arg, f);
     else if (cmd === 'score') await score(deps, f);
+    else if (cmd === 'scan') await scan(deps, arg, arg2, f);
     else {
       deps.err(`Unknown command: ${cmd}`);
       deps.err(USAGE);

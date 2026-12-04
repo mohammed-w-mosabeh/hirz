@@ -2,7 +2,15 @@ import { readFile } from 'node:fs/promises';
 import { parseExport, parseMappingArg, ImportError, type SourceType } from '@hirz/importers';
 import { unwrapClientSecret, deviceWrappingKey } from '@hirz/analysis';
 import { fromBase64Url } from '@hirz/crypto';
-import { DIFF_FLAGS, type CliEnrolled, type CliMe, type ImportDiff, type Score } from '@hirz/shared';
+import {
+  DIFF_FLAGS,
+  type CliEnrolled,
+  type CliMe,
+  type Domain,
+  type DomainList,
+  type ImportDiff,
+  type Score,
+} from '@hirz/shared';
 import { Api } from './api.ts';
 import { checkServerUrl, deleteDevice, devicePath, loadDevice, saveDevice, type Device } from './config.ts';
 import type { Deps } from './deps.ts';
@@ -214,4 +222,62 @@ export async function score(deps: Deps, f: Flags): Promise<void> {
   );
   for (const p of s.pillars)
     if (p.score !== null) deps.out(`  ${p.pillar.padEnd(10)} ${Math.round(p.score)}`);
+}
+
+/** One domain's checks as plain lines (pure; tests). */
+export function domainLines(d: Domain): string[] {
+  const c = d.checks;
+  if (!c) return [`${d.name}: not checked yet.`];
+  const yn = (v: boolean | null | undefined) =>
+    v === null || v === undefined ? 'unknown' : v ? 'yes' : 'no';
+  const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  const out = [`${d.name} — checked ${new Date(c.at).toISOString().replace('T', ' ').slice(0, 16)} UTC`];
+  if (!c.resolves) out.push('  Not delegated: no NS records.');
+  out.push(`  SPF        ${c.spf.status}`);
+  out.push(`  DMARC      ${c.dmarc.status}`);
+  out.push(`  DKIM       ${c.dkim.found.length ? `found: ${c.dkim.found.join(', ')}` : 'none found'}`);
+  out.push(`  MTA-STS ${yn(c.mtaSts)} · TLS-RPT ${yn(c.tlsRpt)} · CAA ${yn(c.caa)} · DNSSEC ${yn(c.dnssec)}`);
+  out.push(`  Dangling   ${c.dangling.length ? c.dangling.join(', ') : 'none'}`);
+  const w = c.web;
+  if (w?.rdap)
+    out.push(
+      `  Expires    ${w.rdap.expiresAt ? day(w.rdap.expiresAt) : 'unknown'} · transfer lock ${yn(w.rdap.transferLock)}`,
+    );
+  for (const t of w?.tls ?? [])
+    out.push(
+      `  TLS        ${t.host}: ${t.valid ? `valid until ${t.validTo ? day(t.validTo) : '?'}${t.protocol ? ` (${t.protocol})` : ''}` : `invalid (${t.error ?? 'error'})`}`,
+    );
+  if (w) out.push(`  HSTS ${yn(w.hsts)} · security.txt ${yn(w.securityTxt)}`);
+  if (c.errors.length) out.push(`  Lookups that failed (unknown, not failed): ${c.errors.join(', ')}`);
+  return out;
+}
+
+/** `hirz scan domain <name>`: add it if needed, check it now, print the result (ADR 0020 amendment). */
+export async function scan(
+  deps: Deps,
+  what: string | undefined,
+  name: string | undefined,
+  f: Flags,
+): Promise<void> {
+  if (what !== 'domain' || !name)
+    throw new CliError('usage', EXIT.usage, 'Usage: hirz scan domain <name> [--json]');
+  const wanted = name.trim().toLowerCase().replace(/\.$/, '');
+  const { api } = await session(deps);
+  let list = await api.json<DomainList>('GET', '/domains');
+  if (!list.checksEnabled)
+    throw new CliError(
+      'provider_disabled',
+      EXIT.server,
+      'Domain checks are turned off on this server (Privacy page, "Domain checks").',
+    );
+  let d = list.domains.find((x) => x.name === wanted);
+  if (!d) {
+    list = await api.json<DomainList>('POST', '/domains', { name: wanted });
+    d = list.domains.find((x) => x.name === wanted);
+    if (!d) throw new CliError('internal', EXIT.server, 'The server did not add the domain.');
+  }
+  list = await api.json<DomainList>('POST', `/domains/${encodeURIComponent(d.id)}/check`);
+  d = list.domains.find((x) => x.id === d!.id) ?? d;
+  if (f.json) return deps.out(JSON.stringify(d));
+  for (const line of domainLines(d)) deps.out(line);
 }

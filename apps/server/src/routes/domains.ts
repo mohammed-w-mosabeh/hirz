@@ -22,14 +22,18 @@ export function domainRoutes(app: FastifyInstance, ctx: AppContext): void {
 
   r.get(
     '/api/v1/domains',
-    { config: { policy: 'user' }, schema: { tags: ['domains'], response: { 200: domainListSchema } } },
+    {
+      config: { policy: 'user', cli: true },
+      schema: { tags: ['domains'], response: { 200: domainListSchema } },
+    },
     async (req) => S.list(req.auth!.user.id),
   );
 
   r.post(
     '/api/v1/domains',
     {
-      config: { policy: 'user', rateLimit: { max: 20, timeWindow: '1 minute' } },
+      // `hirz scan domain` (ADR 0020 amendment).
+      config: { policy: 'user', cli: true, rateLimit: { max: 20, timeWindow: '1 minute' } },
       schema: { tags: ['domains'], body: domainCreateSchema, response: { 200: domainListSchema } },
     },
     async (req) => {
@@ -73,7 +77,7 @@ export function domainRoutes(app: FastifyInstance, ctx: AppContext): void {
   r.post(
     '/api/v1/domains/:id/check',
     {
-      config: { policy: 'user', rateLimit: { max: 6, timeWindow: '1 minute' } },
+      config: { policy: 'user', cli: true, rateLimit: { max: 6, timeWindow: '1 minute' } },
       schema: { tags: ['domains'], params: idParams, response: { 200: domainListSchema } },
     },
     async (req) => {
