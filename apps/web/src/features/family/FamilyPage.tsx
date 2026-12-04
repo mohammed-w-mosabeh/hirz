@@ -24,6 +24,7 @@ import { ReauthPanel } from '../settings/ReauthPanel.tsx';
 import { MemberSummaryPanel } from './MemberSummary.tsx';
 import { fingerprint } from './householdSync.ts';
 import { SharedAccounts } from './SharedAccounts.tsx';
+import { AssistControls } from './assist.tsx';
 
 /** Run an action; on `reauth_required` show the re-auth panel and retry once confirmed. */
 function useGuarded() {
@@ -256,6 +257,7 @@ function MemberRow({
           >
             {t('family.members.remove')}
           </Button>
+          {m.active && <AssistControls memberId={m.userId} name={m.displayName} run={run} />}
         </>
       )}
     </div>

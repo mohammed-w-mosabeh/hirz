@@ -26,7 +26,8 @@ outside its scopes gets `forbidden`.
 - routes that need a recent re-auth (export, delete, key, member and network management, legacy changes):
   a token never re-authenticates;
 - `/api/v1/me/…` (the Client Secret and its wraps, the tokens themselves), `/api/v1/auth/…`,
-  `/api/v1/cli/…`, `/api/v1/household/me/box-key` and `/api/v1/household/members/:id/hrk` (key material);
+  `/api/v1/cli/…`, `/api/v1/household/me/box-key` and `/api/v1/household/members/:id/hrk` (key material), and
+  `/api/v1/household/assist…` (ADR 0041);
 - `/api/v1/legacy…` (contacts' addresses and the owner's note).
 
 Admin, agent, posture and session routes never accept one. One function decides (`tokenAllows`); the

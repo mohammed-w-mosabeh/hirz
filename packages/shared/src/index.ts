@@ -26,4 +26,5 @@ export * from './profiles.ts';
 export * from './oidc.ts';
 export * from './legacy.ts';
 export * from './tokens.ts';
+export * from './assist.ts';
 export * from './apprise.ts';

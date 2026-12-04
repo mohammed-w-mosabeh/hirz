@@ -35,6 +35,7 @@ import { api, setCsrfToken } from '../lib/api.ts';
 import { changeLocale } from '../lib/i18n.ts';
 import { applyTheme } from '../lib/theme.ts';
 import { keys, useMe, useStatus } from '../lib/queries.ts';
+import { AssistBanner } from '../features/family/assist.tsx';
 import { BrandMark } from './BrandMark.tsx';
 import { PreferencesBar } from './PreferencesBar.tsx';
 import { Alert } from './ui/alert.tsx';
@@ -171,6 +172,7 @@ export function AppShell() {
             <Alert tone="warn">{t('common.offline')}</Alert>
           </div>
         )}
+        {!demoMode && <AssistBanner />}
         <main id="main" className="mx-auto max-w-5xl p-4 lg:p-8 print:max-w-none print:p-0">
           <Outlet />
         </main>

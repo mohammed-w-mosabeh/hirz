@@ -214,7 +214,7 @@ describe('authz matrix', () => {
         failures.push(`${route.method} ${route.url} as token: unexpectedly denied (${pcode})`);
     }
     expect(failures).toEqual([]);
-  });
+  }, 60_000); // ~6 requests per route (4 roles, device, API token)
 });
 
 /**
@@ -263,6 +263,12 @@ describe('household authz matrix', () => {
 
   const ADMIN_ONLY = { member: 'forbidden', dependent: 'forbidden', outsider: 'not_found' } as const;
   const MEMBERS = { outsider: 'not_found' } as const;
+  const NONE = {
+    hadmin: 'not_found',
+    member: 'not_found',
+    dependent: 'not_found',
+    outsider: 'not_found',
+  } as const;
   const cases: [string, string, object | undefined, Partial<Record<HRole, string>>][] = [
     ['GET', '/api/v1/household', undefined, {}],
     ['PATCH', '/api/v1/household', { name: 'Home' }, ADMIN_ONLY],
@@ -287,10 +293,28 @@ describe('household authz matrix', () => {
     ['POST', '/api/v1/household/accounts', { domain: 'x.example', ownerId: 'usr_nope' }, ADMIN_ONLY],
     ['PATCH', '/api/v1/household/accounts/x', { ownerId: 'usr_nope' }, ADMIN_ONLY],
     ['DELETE', '/api/v1/household/accounts/x', {}, MEMBERS],
+    // Assist sessions (ADR 0041): asking is admin-only (asking yourself is a conflict); an unknown or
+    // someone else's session is not_found for everyone.
+    ['GET', '/api/v1/household/assist', undefined, {}],
+    ['POST', '/api/v1/household/members/ADMIN/assist', {}, ADMIN_ONLY],
+    ['POST', '/api/v1/household/assist/x/accept', {}, NONE],
+    ['POST', '/api/v1/household/assist/x/end', {}, NONE],
+    ['GET', '/api/v1/household/assist/x', undefined, NONE],
+    ['PUT', '/api/v1/household/assist/x/checklist/k', { state: 'done' }, NONE],
+    ['PATCH', '/api/v1/household/assist/x/tasks/t', { status: 'done' }, NONE],
   ];
 
   it('covers every household route', () => {
-    const covered = new Set(cases.map(([m, u]) => `${m} ${u.replace('/x', '/:id').replace('ADMIN', ':id')}`));
+    const covered = new Set(
+      cases.map(
+        ([m, u]) =>
+          `${m} ${u
+            .replace('/x', '/:id')
+            .replace('ADMIN', ':id')
+            .replace('/checklist/k', '/checklist/:itemKey')
+            .replace('/tasks/t', '/tasks/:taskId')}`,
+      ),
+    );
     const routes = hh.app.hirzRoutes
       .filter((r) => r.url.startsWith('/api/v1/household'))
       .filter((r) => !(r.method === 'POST' && r.url === '/api/v1/household')) // instance-admin policy

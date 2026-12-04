@@ -42,6 +42,7 @@ export const keys = {
   oidc: ['oidc'] as const,
   legacy: ['legacy'] as const,
   apiTokens: ['api-tokens'] as const,
+  assist: ['assist'] as const,
   findings: ['findings'] as const,
   checklist: ['checklist'] as const,
   score: ['score'] as const,

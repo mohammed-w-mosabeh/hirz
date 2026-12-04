@@ -981,3 +981,29 @@ export const legacyContacts = pgTable(
   },
   (t) => [index('legacy_contacts_user_idx').on(t.userId)],
 );
+
+/** Household assist sessions (ADR 0041): a member lets an admin help with tasks and the checklist. */
+export const assistSessions = pgTable(
+  'assist_sessions',
+  {
+    id: text('id').primaryKey(),
+    householdId: text('household_id')
+      .notNull()
+      .references(() => households.id, { onDelete: 'cascade' }),
+    adminId: text('admin_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    memberId: text('member_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    status: text('status').$type<'requested' | 'active' | 'ended'>().notNull(),
+    createdAt: ts('created_at').notNull(),
+    acceptedAt: ts('accepted_at'),
+    expiresAt: ts('expires_at').notNull(),
+    endedAt: ts('ended_at'),
+  },
+  (t) => [
+    index('assist_sessions_member_idx').on(t.memberId),
+    index('assist_sessions_admin_idx').on(t.adminId),
+  ],
+);

@@ -2983,5 +2983,29 @@
     "lastUsed": "last used {date}",
     "neverUsed": "never used",
     "revoke": "Revoke"
+  },
+  "assist": {
+    "offer": "Help with their checklist",
+    "waiting": "Waiting for {name} to allow it on their own device. The request lapses after 15 minutes.",
+    "cancel": "Cancel",
+    "end": "End",
+    "helping": "You’re helping {name} until {time}. Ticking an item or a task records it for them.",
+    "tasks": "This week’s tasks",
+    "noTasks": "No tasks this week.",
+    "done": "Done",
+    "skip": "Skip",
+    "status": {
+      "done": "done",
+      "skipped": "skipped",
+      "open": "open"
+    },
+    "checklist": "Checklist items still to do ({count})",
+    "request": {
+      "title": "{name} would like to help you",
+      "body": "For the next 2 hours {name} will see your weekly tasks and the checklist items you haven’t done yet, and can tick them for you. They won’t see your accounts, passwords, identities or settings. You can end it at any time.",
+      "allow": "Allow for 2 hours",
+      "decline": "Decline"
+    },
+    "active": "{name} is helping you with your checklist until {time}."
   }
 }

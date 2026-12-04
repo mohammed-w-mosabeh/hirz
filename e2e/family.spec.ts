@@ -179,3 +179,52 @@ test('household key is shared through browsers and cross-member reuse is found (
   expect(violations).toEqual([]);
   expect(memberViolations).toEqual([]);
 });
+
+test('assist session: the member allows it, the admin ticks a checklist item for them (ADR 0041)', async ({
+  page,
+  browser,
+}) => {
+  const violations = watchViolations(page);
+  await setupAdmin(page);
+  await page.getByRole('link', { name: 'Family' }).click();
+  await page.getByLabel('Household name').fill('Our home');
+  await page.getByRole('button', { name: 'Create household' }).click();
+  await page.getByRole('button', { name: 'Create invite link' }).click();
+  const link = (await page.getByTestId('invite-link').textContent())!.trim();
+  const gran = await joinAs(browser, link, 'gran');
+  const granViolations = watchViolations(gran);
+
+  await page.reload();
+  const row = page.locator('li', { hasText: 'gran' });
+  await row.getByRole('button', { name: 'Help with their checklist' }).click();
+  await expect(row.getByTestId('assist-waiting')).toContainText('Waiting for gran');
+
+  // The member sees the request on any page and allows it.
+  await gran.getByRole('link', { name: 'Dashboard' }).click();
+  await gran.reload();
+  const banner = gran.getByTestId('assist-banner');
+  await expect(banner).toContainText('would like to help you');
+  await expect(banner).toContainText('won’t see your accounts, passwords');
+  await banner.getByRole('button', { name: 'Allow for 2 hours' }).click();
+  await expect(banner).toContainText('is helping you with your checklist');
+
+  // The admin works through the list.
+  await page.reload();
+  const panel = page.getByTestId('assist-panel');
+  await expect(panel).toContainText('You’re helping gran');
+  const first = panel.locator('[data-assist-item]').first();
+  const key = (await first.getAttribute('data-assist-item'))!;
+  await first.getByRole('checkbox').check();
+  await expect(panel.locator(`[data-assist-item="${key}"]`)).toHaveCount(0);
+
+  // It's done in the member's own checklist; the member ends the session.
+  await gran.getByRole('link', { name: 'Checklist' }).click();
+  await expect(gran.locator(`[data-item="${key}"]`)).toHaveAttribute('data-state', 'done');
+  await gran.getByTestId('assist-banner').getByRole('button', { name: 'End' }).click();
+  await expect(gran.getByTestId('assist-banner')).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('assist-panel')).toHaveCount(0);
+  await expect(row.getByRole('button', { name: 'Help with their checklist' })).toBeVisible();
+  expect(violations).toEqual([]);
+  expect(granViolations).toEqual([]);
+});
