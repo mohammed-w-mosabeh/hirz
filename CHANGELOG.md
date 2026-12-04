@@ -120,6 +120,9 @@ versioning: SemVer.
 
 ### Fixed
 
+- The Docker image failed to start since data brokers: `@hirz/importers` was missing at runtime. A packaging
+  test now checks the server's workspace imports against `package.json` and the Dockerfile.
+
 - Personal API tokens now work without an `Origin` header when no cookie is sent, so `curl` writes
   succeed (ADR 0002 layer 1, as for CLI device tokens).
 
