@@ -109,6 +109,12 @@ jobs:
     name: Docker image (multi-arch), SBOM, Trivy
     runs-on: ubuntu-latest
     needs: check
+    # BuildKit provenance embeds the whole GitHub event payload, pusher's email included (ADR 0058):
+    # no provenance, no build-record artifact or summary, no provenance in the logged metadata.
+    env:
+      BUILDX_METADATA_PROVENANCE: disabled
+      DOCKER_BUILD_RECORD_UPLOAD: 'false'
+      DOCKER_BUILD_SUMMARY: 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -120,6 +126,7 @@ jobs:
           context: .
           platforms: linux/amd64,linux/arm64
           push: false
+          provenance: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
       - name: Load amd64 image for scanning
@@ -128,6 +135,7 @@ jobs:
           context: .
           platforms: linux/amd64
           load: true
+          provenance: false
           tags: hirz:ci
           cache-from: type=gha
       - name: Smoke test (docker compose up on a fresh volume)
