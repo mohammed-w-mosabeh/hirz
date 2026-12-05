@@ -19,12 +19,15 @@ home network and domains are — and what to fix next.
 ## Quick start
 
 ```bash
-git clone <this repo> hirz && cd hirz
+git clone https://github.com/mohammed-w-mosabeh/hirz && cd hirz
 docker compose up -d --build
 docker compose logs hirz | grep "setup code"   # one-time code for the wizard
 ```
 
-Kubernetes: see [`docs/kubernetes.md`](docs/kubernetes.md) for the Helm chart.
+Platform guides: [Raspberry Pi](docs/install/raspberry-pi.md), [Unraid](docs/install/unraid.md),
+[Proxmox LXC](docs/install/proxmox-lxc.md), [TrueNAS SCALE](docs/install/truenas.md),
+[Kubernetes / Helm](docs/kubernetes.md), and [behind Caddy, Traefik or Nginx Proxy Manager](docs/install/reverse-proxy.md).
+Breach providers: [HIBP and XposedOrNot setup](docs/providers.md). Questions: [FAQ](docs/faq.md).
 
 Open <http://localhost:8080>, choose your language, enter the setup code, create the admin with a
 **passkey**, and store the **master key** the wizard shows you.
@@ -87,14 +90,15 @@ deployments should use `pg_dump`.
 
 ## Why trust Hirz with my vault?
 
-- Vault exports will be parsed **in your browser**; only derived facts (strength, k-anonymous breach
+- Vault exports are parsed **in your browser**; only derived facts (strength, k-anonymous breach
   matches, HMAC reuse tags) reach the server. Plaintext passwords never leave your device.
-- Sensitive columns are encrypted with per-user keys (XChaCha20-Poly1305), wrapped by a master key
-  only you hold.
+- Sensitive columns are encrypted at rest with per-user keys (XChaCha20-Poly1305), wrapped by the
+  instance master key. That protects a stolen database or backup, not a compromised running server.
 - Strict CSP + Trusted Types, no third-party requests, no telemetry.
 - Every sign-in and security change goes into a hash-chained, append-only audit log.
 
-Details: [`docs/threat-model.md`](docs/threat-model.md), decisions in [`docs/adr/`](docs/adr).
+The full answer, including the known limits: [`docs/why-trust.md`](docs/why-trust.md). Also
+[`docs/threat-model.md`](docs/threat-model.md), with decisions in [`docs/adr/`](docs/adr).
 
 ## Development
 
@@ -111,6 +115,10 @@ pnpm e2e                               # Playwright (needs a web build)
 ```
 
 The server runs TypeScript directly via Node's type stripping (Node ≥ 22.18; ADR 0006).
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
