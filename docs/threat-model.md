@@ -88,6 +88,15 @@ Living document; extended every phase as features add assets and boundaries.
   LAN notification targets (refused today; possible admin CIDR allowlist), SSRF via user-supplied domains (P2), legacy contact abuse (P3: a contact who changed address after
   verification still receives the kit; the Legacy page shows verification dates so the owner can re-check).
 
+- Household password guessing by a member (ADR 0053, M1): every member's client holds the HRK, so a member
+  can compute reuse tags for guessed passwords and upload a fabricated import; a cross-member
+  `pw_household_reused` finding confirms a guess. Insider in the same household; needs a product decision
+  (per-household opt-out, a cap on distinct tags per member over time).
+- HRK sealed to a replaced member key (ADR 0053, L1): a stolen CLI device token can publish a new box key for
+  its user; the admin's client seals the HRK to it on next unlock.
+- Login backoff has no per-account component (ADR 0053, L3); an invitee who never adds a credential can be
+  replaced by anyone holding the still-valid invite link (L4).
+
 ## Known limitations (P0)
 
 - Backoff state is in-memory (resets on restart).

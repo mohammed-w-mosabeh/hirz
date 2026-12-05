@@ -7,7 +7,7 @@ import { generate } from 'otplib';
 import { generateKey, wrapKey } from '@hirz/crypto';
 import { newId } from '@hirz/db';
 import { loadConfig } from '@hirz/shared';
-import { buildApp, REDACT_PATHS } from '../src/app.ts';
+import { buildApp, LOG_SERIALIZERS, REDACT_PATHS } from '../src/app.ts';
 import { createContext, type AppContext, type ContextOptions } from '../src/context.ts';
 import { Backoff } from '../src/plugins/backoff.ts';
 import { SoftAuthenticator } from './authenticator.ts';
@@ -46,7 +46,12 @@ export async function makeHarness(
     },
   });
   const app = await buildApp(ctx, {
-    logger: { level: 'trace', stream, redact: { paths: REDACT_PATHS, censor: '[redacted]' } },
+    logger: {
+      level: 'trace',
+      stream,
+      redact: { paths: REDACT_PATHS, censor: '[redacted]' },
+      serializers: LOG_SERIALIZERS,
+    },
     backoff: new Backoff(),
   });
   await app.ready();

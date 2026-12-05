@@ -72,6 +72,28 @@ export const REDACT_PATHS = [
   ...SECRET_KEYS.map((k) => `*.${k}`),
 ];
 
+/**
+ * The request URL as logged: path segments that are secrets (invite tokens, Pwned Passwords prefixes)
+ * masked, and the query string dropped (the OIDC callback carries `code` and `state`). ADR 0053.
+ */
+export function logUrl(url: string): string {
+  const path = url.split('?')[0]!.split('#')[0]!;
+  const masked = path
+    .replace(/^(\/api\/v1\/invites\/)[^/]+/, '$1[redacted]')
+    .replace(/^(\/join\/)[^/]+/, '$1[redacted]')
+    .replace(/^(\/api\/v1\/pwned\/range\/)[^/]+/, '$1[redacted]');
+  return path.length < url.length ? `${masked}?[redacted]` : masked;
+}
+
+export const LOG_SERIALIZERS = {
+  req: (req: { method: string; url: string; hostname?: string; ip?: string }) => ({
+    method: req.method,
+    url: logUrl(req.url),
+    host: req.hostname,
+    remoteAddress: req.ip,
+  }),
+};
+
 export interface BuildOptions {
   logger?: FastifyServerOptions['logger'];
   backoff?: Backoff;
@@ -82,6 +104,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
     logger: opts.logger ?? {
       level: ctx.config.logLevel,
       redact: { paths: REDACT_PATHS, censor: '[redacted]' },
+      serializers: LOG_SERIALIZERS,
     },
     trustProxy: ctx.config.trustProxy,
     bodyLimit: 256 * 1024,

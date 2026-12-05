@@ -79,9 +79,17 @@ export async function startSession(
     userAgent: req.headers['user-agent'],
     reauth: opts.reauth ?? true,
   };
-  const { id, row } = req.auth
-    ? await ctx.sessions.rotate(req.auth.session, meta)
-    : await ctx.sessions.create(userId, meta);
+  // Rotate only when the same user signs in again. Signing in as someone else while carrying another
+  // user's cookie must never hand back a (fresh-re-auth) session for the cookie's owner: end that
+  // session and start one for the user who actually authenticated (ADR 0053).
+  let next: { id: string; row: SessionRow };
+  if (req.auth && req.auth.user.id === userId) {
+    next = await ctx.sessions.rotate(req.auth.session, meta);
+  } else {
+    if (req.auth) await ctx.sessions.destroy(req.auth.session.idHash);
+    next = await ctx.sessions.create(userId, meta);
+  }
+  const { id, row } = next;
   void reply.setCookie(SESSION_COOKIE, id, sessionCookieOptions(ctx));
   return row;
 }
