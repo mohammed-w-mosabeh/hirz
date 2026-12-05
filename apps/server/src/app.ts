@@ -121,7 +121,7 @@ export async function buildApp(ctx: AppContext, opts: BuildOptions = {}): Promis
   });
   await app.register(swagger, {
     openapi: {
-      info: { title: 'Hirz API', version: '0.0.1', license: { name: 'AGPL-3.0' } },
+      info: { title: 'Hirz API', version: '0.1.0', license: { name: 'AGPL-3.0' } },
       servers: [{ url: ctx.config.publicUrl }],
       // Personal API tokens (ADR 0040); the browser uses a session cookie + CSRF header.
       components: {

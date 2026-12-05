@@ -23,7 +23,7 @@ import {
 export type BackupRow = typeof sqliteSchema.backups.$inferSelect;
 export const JOB_BACKUP = 'backup';
 export const JOB_RESTORE_TEST = 'restore-test';
-export const APP_VERSION = '0.1.0-dev';
+export const APP_VERSION = '0.1.0';
 const DAY = 86_400_000;
 const FILE_RE = /^hirz-\d{8}T\d{6}Z(-\d+)?\.hirzbak\.age$/;
 

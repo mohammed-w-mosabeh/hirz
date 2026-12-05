@@ -4,11 +4,17 @@ The chart lives in `deploy/helm/hirz` (ADR 0043). Hirz runs as **one** pod with 
 
 ## 1. Image
 
-No image is published yet. Build it and push it to a registry your cluster can pull from:
+The chart defaults to the signed release image `ghcr.io/mohammed-w-mosabeh/hirz` at the chart's
+`appVersion`. To pin it, set `image.digest` (digests are listed in
+[install/README.md](install/README.md#published-images)). Verify the signature first
+([SECURITY.md](../SECURITY.md#verifying-release-images)).
+
+To use your own build instead, push it to a registry your cluster can pull from and set
+`image.repository` / `image.tag`:
 
 ```sh
-docker build -t registry.example.com/hirz:0.0.1 .
-docker push registry.example.com/hirz:0.0.1
+docker build -t registry.example.com/hirz:0.1.0 .
+docker push registry.example.com/hirz:0.1.0
 ```
 
 ## 2. Master key (recommended)
@@ -26,7 +32,6 @@ out. Losing the key means losing the encrypted data.
 
 ```sh
 helm install hirz deploy/helm/hirz -n hirz \
-  --set image.repository=registry.example.com/hirz --set image.tag=0.0.1 \
   --set publicUrl=https://hirz.example.com \
   --set masterKey.existingSecret=hirz-master-key \
   --set ingress.enabled=true --set ingress.className=nginx --set ingress.host=hirz.example.com
