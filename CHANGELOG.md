@@ -7,6 +7,20 @@ versioning: SemVer.
 
 ### Added
 
+- Project docs: CONTRIBUTING, Code of Conduct, issue and PR templates, an expanded SECURITY policy
+  (private reporting, timelines, image verification), install guides for Raspberry Pi, Unraid, Proxmox
+  LXC and TrueNAS SCALE plus a reverse-proxy guide (Caddy, Traefik, Nginx Proxy Manager)
+  (`docs/install/`), breach provider setup (`docs/providers.md`), an FAQ, and "Why trust Hirz with my
+  vault?" (`docs/why-trust.md`).
+
+### Security
+
+- Runtime images on distroless Debian 13; nodemailer 10.1.4; minimum versions for vulnerable transitive
+  dev dependencies (ADR 0057).
+- CI and release builds no longer emit BuildKit provenance, which embedded the GitHub event payload
+  including the pusher's email address. Releases use GitHub build-provenance attestations instead
+  (ADR 0058).
+
 - Mobile companion (ADR 0048, `docs/mobile.md`): Web Push as a notification channel for the installed
   app on phones and desktops. VAPID (RFC 8292) and end-to-end payload encryption (RFC 8291) with
   node:crypto only; a `webpush` provider limited to the Google, Mozilla and Apple push services, off by
