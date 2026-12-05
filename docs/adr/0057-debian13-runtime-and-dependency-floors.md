@@ -49,4 +49,3 @@ store and metadata cache mounts filled by the earlier install. Cache mounts aren
 exported to GitHub Actions. On a code-only change, the install layer came from cache while `prod-deps`
 reran against empty mounts, and failed (`ERR_PNPM_NO_OFFLINE_META`). The production tree is now installed
 in the same `RUN` as the online install (into `/prod`), so both are cached, or rebuilt, together.
-
