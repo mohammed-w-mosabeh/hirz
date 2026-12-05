@@ -31,7 +31,7 @@ sudo chown -R 65532:65532 /srv/hirz/data   # the container's non-root user
 # /srv/hirz/compose.yml
 services:
   hirz:
-    image: ghcr.io/mohammed-w-mosabeh/hirz:latest
+    image: ghcr.io/mohammed-w-mosabeh/hirz:0.1.0@sha256:51fa8b7ce83b5da6cb3ac4fbffd4287013bdc3e07afa5baef929eefa6de800b7
     container_name: hirz
     restart: unless-stopped
     environment:
@@ -52,11 +52,12 @@ docker logs hirz 2>&1 | grep -i "setup code"
 Open `HIRZ_PUBLIC_URL` and follow the wizard. On plain HTTP, choose **password + authenticator app**:
 passkeys need HTTPS ([reverse-proxy.md](reverse-proxy.md)).
 
-Before the first tagged release there's no published image. Build on the Pi instead (slow: allow
-15–30 minutes on a Pi 4):
+The image is pinned by digest ([Published images](README.md#published-images)). To build it on the
+Pi instead (slow: allow 15–30 minutes on a Pi 4):
 
 ```sh
-git clone https://github.com/mohammed-w-mosabeh/hirz && cd hirz && docker compose up -d --build
+git clone https://github.com/mohammed-w-mosabeh/hirz && cd hirz && git checkout v0.1.0
+docker compose up -d --build
 ```
 
 ## The agent on the same Pi

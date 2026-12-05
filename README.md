@@ -21,10 +21,20 @@ home network and domains are — and what to fix next.
 
 ## Quick start
 
+Use the signed image from GHCR, pinned by digest. Save the
+[minimal compose file](docs/install/README.md#a-minimal-compose-file) as `compose.yml`, then:
+
 ```bash
-git clone https://github.com/mohammed-w-mosabeh/hirz && cd hirz
-docker compose up -d --build
+docker compose up -d
 docker compose logs hirz | grep "setup code"   # one-time code for the wizard
+```
+
+The current image references and verification commands are in
+[Published images](docs/install/README.md#published-images). To build from source instead:
+
+```bash
+git clone https://github.com/mohammed-w-mosabeh/hirz && cd hirz && git checkout v0.1.0
+docker compose up -d --build
 ```
 
 Platform guides: [Raspberry Pi](docs/install/raspberry-pi.md), [Unraid](docs/install/unraid.md),

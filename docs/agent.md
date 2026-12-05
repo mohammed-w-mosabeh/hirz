@@ -35,12 +35,16 @@ Then **Add agent** and copy the one-time enrolment code (valid 30 minutes).
 
 ## 2a. Run with Docker (recommended)
 
+The image is signed and pinned by digest; verify it as in
+[SECURITY.md](../SECURITY.md#verifying-release-images) (use `hirz-agent` in place of `hirz`).
+
 ```yaml
 # compose.agent.yml — host networking so the agent sees your LAN
 services:
   hirz-agent:
-    build: ./agent
-    image: hirz-agent:local
+    image: ghcr.io/mohammed-w-mosabeh/hirz-agent:0.1.0@sha256:8e38236830df2eff9a188ed6d8a873c8accf22ed5bf8936834ba7599a900adfe
+    # or build it yourself from a checkout of the repository:
+    # build: ./agent
     network_mode: host
     restart: unless-stopped
     read_only: true

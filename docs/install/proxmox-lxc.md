@@ -38,7 +38,7 @@ mkdir -p /opt/hirz && cd /opt/hirz
 cat > compose.yml <<'YAML'
 services:
   hirz:
-    image: ghcr.io/mohammed-w-mosabeh/hirz:latest
+    image: ghcr.io/mohammed-w-mosabeh/hirz:0.1.0@sha256:51fa8b7ce83b5da6cb3ac4fbffd4287013bdc3e07afa5baef929eefa6de800b7
     container_name: hirz
     restart: unless-stopped
     environment:

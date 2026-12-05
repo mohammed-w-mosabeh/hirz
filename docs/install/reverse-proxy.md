@@ -44,7 +44,7 @@ root certificate on your devices, or use a DNS-challenge certificate for a real 
 ```yaml
 services:
   hirz:
-    image: ghcr.io/mohammed-w-mosabeh/hirz:latest
+    image: ghcr.io/mohammed-w-mosabeh/hirz:0.1.0@sha256:51fa8b7ce83b5da6cb3ac4fbffd4287013bdc3e07afa5baef929eefa6de800b7
     restart: unless-stopped
     environment:
       HIRZ_PUBLIC_URL: https://hirz.example.com
