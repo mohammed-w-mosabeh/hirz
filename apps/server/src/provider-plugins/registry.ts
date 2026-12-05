@@ -1,4 +1,5 @@
-import { lstat, readdir, readFile } from 'node:fs/promises';
+import { constants } from 'node:fs';
+import { type FileHandle, open, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   PLUGIN_MAX_BYTES,
@@ -70,18 +71,37 @@ export class PluginRegistry {
     for (const file of names) {
       const fail = (error: string) => reg.errors.push({ file, error });
       const path = join(dir, file);
-      const st = await lstat(path);
-      if (!st.isFile()) {
-        fail('not a regular file');
+      // One descriptor for every check and the read, so the file can't be swapped in between.
+      // O_NOFOLLOW refuses symlinks (ELOOP).
+      let text: string;
+      let fh: FileHandle | undefined;
+      try {
+        fh = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+        const st = await fh.stat();
+        if (!st.isFile()) {
+          fail('not a regular file');
+          continue;
+        }
+        if (st.size > PLUGIN_MAX_BYTES) {
+          fail(`larger than ${PLUGIN_MAX_BYTES} bytes`);
+          continue;
+        }
+        const buf = await fh.readFile();
+        if (buf.length > PLUGIN_MAX_BYTES) {
+          fail(`larger than ${PLUGIN_MAX_BYTES} bytes`);
+          continue;
+        }
+        text = buf.toString('utf8');
+      } catch (e) {
+        const code = (e as NodeJS.ErrnoException).code;
+        fail(code === 'ELOOP' || code === 'EISDIR' ? 'not a regular file' : 'unreadable');
         continue;
-      }
-      if (st.size > PLUGIN_MAX_BYTES) {
-        fail(`larger than ${PLUGIN_MAX_BYTES} bytes`);
-        continue;
+      } finally {
+        await fh?.close();
       }
       let raw: unknown;
       try {
-        raw = JSON.parse(await readFile(path, 'utf8'));
+        raw = JSON.parse(text);
       } catch {
         fail('not valid JSON');
         continue;

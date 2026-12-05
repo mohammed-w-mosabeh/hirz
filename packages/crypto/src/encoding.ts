@@ -4,10 +4,17 @@ const dec = new TextDecoder('utf-8', { fatal: true });
 export const utf8 = (s: string): Uint8Array => enc.encode(s);
 export const fromUtf8 = (b: Uint8Array): string => dec.decode(b);
 
+/** Drops trailing '=' in linear time (a `/=+$/` regex is quadratic on long runs of '='). */
+function stripPadding(s: string): string {
+  let end = s.length;
+  while (end > 0 && s.charCodeAt(end - 1) === 61) end--;
+  return s.slice(0, end);
+}
+
 export function toBase64Url(b: Uint8Array): string {
   let s = '';
   for (const byte of b) s += String.fromCharCode(byte);
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return stripPadding(btoa(s).replace(/\+/g, '-').replace(/\//g, '_'));
 }
 
 export function fromBase64Url(s: string): Uint8Array {
@@ -21,7 +28,7 @@ export function fromBase64Url(s: string): Uint8Array {
 
 /** Accepts standard or URL-safe base64, with or without padding. */
 export function fromBase64Any(s: string): Uint8Array {
-  return fromBase64Url(s.trim().replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+  return fromBase64Url(stripPadding(s.trim().replace(/\+/g, '-').replace(/\//g, '_')));
 }
 
 export function toHex(b: Uint8Array): string {

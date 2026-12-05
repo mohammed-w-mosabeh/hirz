@@ -43,6 +43,13 @@ describe('encoding', () => {
     expect(() => fromBase64Url('a+b')).toThrow();
     expect(() => fromHex('abc')).toThrow();
   });
+
+  it('strips base64 padding in linear time (CodeQL js/polynomial-redos)', () => {
+    expect(fromBase64Any('AAE=')).toEqual(new Uint8Array([0, 1]));
+    const t = performance.now();
+    expect(() => fromBase64Any(`${'='.repeat(200_000)}x`)).toThrow();
+    expect(performance.now() - t).toBeLessThan(500);
+  });
 });
 
 describe('known-answer vectors', () => {

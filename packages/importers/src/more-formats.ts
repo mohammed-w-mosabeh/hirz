@@ -7,8 +7,26 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 // ---- KeePass 2.x XML ----
 
-export const isKeePassXml = (text: string) =>
-  /^(<\?xml[^>]*\?>\s*)?(<!--[\s\S]*?-->\s*)*<KeePassFile[\s>]/.test(text);
+/** `<?xml …?>`, then any comments, then `<KeePassFile`. A linear scan: the equivalent regex backtracks. */
+export const isKeePassXml = (text: string): boolean => {
+  let i = 0;
+  const skipSpace = () => {
+    while (i < text.length && /\s/.test(text[i]!)) i++;
+  };
+  if (text.startsWith('<?xml', 0)) {
+    const end = text.indexOf('?>', 5);
+    if (end === -1 || text.slice(0, end).includes('>')) return false;
+    i = end + 2;
+    skipSpace();
+  }
+  while (text.startsWith('<!--', i)) {
+    const end = text.indexOf('-->', i + 4);
+    if (end === -1) return false;
+    i = end + 3;
+    skipSpace();
+  }
+  return text.startsWith('<KeePassFile', i) && /[\s>]/.test(text[i + 12] ?? '');
+};
 
 /**
  * KeePassFile > Root > Group (> Group…) > Entry > String{Key,Value}. Only an Entry's direct
