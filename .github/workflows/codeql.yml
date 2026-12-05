@@ -10,6 +10,7 @@ on:
 permissions:
   contents: read
   security-events: write
+  actions: read # CodeQL reads its own workflow run
 
 jobs:
   analyze:

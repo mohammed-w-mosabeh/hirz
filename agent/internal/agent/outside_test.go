@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -61,9 +62,13 @@ func TestOutsideFlow(t *testing.T) {
 		w.WriteHeader(200)
 	}))
 	defer srv.Close()
+	// OutsideProbe dials ports concurrently: guard the record of dialled addresses.
+	var mu sync.Mutex
 	var dialled []string
 	dial := func(ctx context.Context, network, addr string) (net.Conn, error) {
+		mu.Lock()
 		dialled = append(dialled, addr)
+		mu.Unlock()
 		if addr == "81.2.69.160:22" {
 			a, b := net.Pipe()
 			go b.Close()
