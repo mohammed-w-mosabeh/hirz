@@ -43,7 +43,7 @@ export interface Problem {
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json';
 
 export function problemType(code: ErrorCode): string {
-  return `https://hirz.dev/problems/${code.replace(/_/g, '-')}`;
+  return `https://github.com/mohammed-w-mosabeh/hirz/blob/main/docs/problems.md#${code.replace(/_/g, '-')}`;
 }
 
 export class HirzError extends Error {

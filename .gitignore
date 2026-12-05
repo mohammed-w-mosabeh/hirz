@@ -13,3 +13,29 @@ coverage/
 master.key
 playwright-report/
 test-results/
+
+# Local tooling, agent and editor state — never commit (ADR 0055)
+.claude/
+.cursor/
+.aider*
+graphify-out/
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+# Secrets and keys
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.bundle
+# Test and debug artefacts
+*.har
+trace.zip
+*.webm
+blob-report/
+/coverage-*/

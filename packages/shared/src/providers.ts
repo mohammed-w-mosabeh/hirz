@@ -164,7 +164,7 @@ export const PROVIDERS = [
     userHost: false,
     apiKey: 'none',
     personal: false,
-    termsUrl: 'https://hirz.dev/docs/agent#check-from-outside',
+    termsUrl: 'https://github.com/mohammed-w-mosabeh/hirz/blob/main/docs/agent.md#check-from-outside',
     termsVerified: true,
   },
   {
@@ -210,7 +210,7 @@ export const PROVIDERS = [
     userHost: false,
     apiKey: 'none',
     personal: false,
-    termsUrl: 'https://hirz.dev/docs/services',
+    termsUrl: 'https://github.com/mohammed-w-mosabeh/hirz/blob/main/docs/services.md',
     termsVerified: true,
   },
   {
@@ -222,7 +222,7 @@ export const PROVIDERS = [
     userHost: true,
     apiKey: 'none',
     personal: false,
-    termsUrl: 'https://hirz.dev/docs/domains',
+    termsUrl: 'https://github.com/mohammed-w-mosabeh/hirz/blob/main/docs/domains.md',
     termsVerified: true,
   },
   {
@@ -245,7 +245,7 @@ export const PROVIDERS = [
     userHost: false,
     apiKey: 'none',
     personal: false,
-    termsUrl: 'https://hirz.dev/docs/domains#lookalikes',
+    termsUrl: 'https://github.com/mohammed-w-mosabeh/hirz/blob/main/docs/domains.md#lookalikes',
     termsVerified: true,
   },
   {
@@ -265,7 +265,7 @@ export const PROVIDERS = [
     userHost: true,
     apiKey: 'none',
     personal: false,
-    termsUrl: 'https://hirz.dev/docs/notifications#webhook',
+    termsUrl: 'https://github.com/mohammed-w-mosabeh/hirz/blob/main/docs/notifications.md#webhook',
     termsVerified: true,
   },
   {
@@ -276,7 +276,7 @@ export const PROVIDERS = [
     userHost: false,
     apiKey: 'none',
     personal: false,
-    termsUrl: 'https://hirz.dev/docs/notifications#email',
+    termsUrl: 'https://github.com/mohammed-w-mosabeh/hirz/blob/main/docs/notifications.md#email',
     termsVerified: true,
   },
   {

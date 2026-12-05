@@ -1,0 +1,18 @@
+# Reviewed false positives (pre-launch privacy audit, ADR 0055): RFC 8291 test vectors, test markers,
+# and a public Ed25519 verification key in an agent test fixture. Nothing here is a real secret.
+a629c3b7e25122a5ee3a617d345022a135629bd8:apps/web/src/lib/push.test.ts:generic-api-key:5
+5ad57063e2c7772bc7831d7eab304e1c269a0041:apps/server/test/webpush-vectors.test.ts:generic-api-key:35
+a28fedd70b5235d5b0e1367ff8b561091c008bc4:agent/internal/agent/testdata/server-signed-config.json:generic-api-key:2
+bc4e1db84acebc4453c55ec5c49369926a512ce1:apps/server/test/infostealer.test.ts:generic-api-key:16
+42059163b4923132ac14be0c270d3e7148424a75:apps/cli/test/unit.test.ts:generic-api-key:37
+614e69907e1574ba2afd442aa66d79e7d7a74dbe:apps/server/test/breaches.test.ts:generic-api-key:15
+92df9cd97bacfcc3892752fe24c352dc9937fb1e:apps/server/test/providers.test.ts:generic-api-key:6
+92df9cd97bacfcc3892752fe24c352dc9937fb1e:apps/server/test/egress.test.ts:generic-api-key:191
+apps/cli/test/unit.test.ts:generic-api-key:38
+agent/internal/agent/testdata/server-signed-config.json:generic-api-key:2
+apps/server/test/breaches.test.ts:generic-api-key:15
+apps/server/test/egress.test.ts:generic-api-key:191
+apps/server/test/providers.test.ts:generic-api-key:6
+apps/server/test/infostealer.test.ts:generic-api-key:16
+apps/server/test/webpush-vectors.test.ts:generic-api-key:35
+apps/web/src/lib/push.test.ts:generic-api-key:5
