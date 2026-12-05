@@ -1,0 +1,6 @@
+# Accepted Trivy findings (ADR 0057). Each entry expires so CI fails again if it is still present.
+# libssl3t64 3.5.9 in distroless nodejs22-debian13 (fix 3.5.10 not yet published there). QUIC-only DoS.
+# Nothing in the image loads the system libssl: node has OpenSSL statically linked, the better-sqlite3
+# addon does not link it, and Node 22 has no QUIC (node:quic is not a builtin).
+CVE-2026-107494 exp:2027-01-15
+CVE-2026-124709 exp:2027-01-15

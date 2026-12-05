@@ -31,3 +31,13 @@ workbox-build, drizzle-kit, vite).
 - Overriding workbox-build's glob (11 → 14) and drizzle-kit's esbuild (0.18 → 0.25) crosses major
   versions. CI's `pnpm -r build` exercises workbox-build. drizzle-kit isn't run in CI, so it was checked
   by hand: `pnpm --filter @hirz/db generate` runs cleanly and reports no schema changes.
+
+## Amendment (same day): two accepted findings
+
+The debian13 image still had `libssl3t64` 3.5.9, and two HIGH QUIC denial-of-service CVEs
+(CVE-2026-107494, CVE-2026-124709) are fixed only in 3.5.10, which distroless had not yet shipped.
+These were checked against the built image: the `node` binary has no dynamic libssl/libcrypto
+dependency (it statically links its own OpenSSL), the better-sqlite3 prebuild does not link it either,
+and `require('node:quic')` fails with `ERR_UNKNOWN_BUILTIN_MODULE` on Node 22.23.5. So nothing can reach
+the vulnerable code. `.trivyignore` lists exactly these two CVEs, with an expiry of 2027-01-15: if the
+base image hasn't caught up by then, CI fails again. Renovate's digest bump should land before that.
