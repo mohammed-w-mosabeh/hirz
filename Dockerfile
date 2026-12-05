@@ -28,21 +28,23 @@ COPY packages/scoring/package.json packages/scoring/
 COPY packages/findings/package.json packages/findings/
 # pnpm 11 fetches registry metadata for every lockfile entry (supply-chain policy check) even with a
 # frozen lockfile; caching it means a retry after a slow or flaky registry doesn't start from zero.
+# The production tree (server + its workspace packages) is installed in the same step, offline from the
+# store just filled: cache mounts aren't part of exported layer caches, so a later step can't rely on them
+# (a code-only change with a cached install layer would find the metadata cache empty, ADR 0057).
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     --mount=type=cache,id=pnpm-meta,target=/root/.cache/pnpm \
-    pnpm install --frozen-lockfile
+    pnpm install --frozen-lockfile \
+ && mkdir /prod && cp -a package.json pnpm-lock.yaml pnpm-workspace.yaml apps packages /prod/ \
+ && cd /prod && rm -rf node_modules apps/*/node_modules packages/*/node_modules \
+ && pnpm install --frozen-lockfile --prod --offline --filter "@hirz/server..."
 COPY tsconfig.base.json ./
 COPY packages packages
 COPY apps apps
 RUN pnpm --filter @hirz/web build
 
-# ---- production dependencies only (server and its workspace packages) ----
-# Derived from `build` so it runs after the single online install and reuses its store offline.
-FROM build AS prod-deps
-RUN rm -rf node_modules apps/*/node_modules packages/*/node_modules
-RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
-    --mount=type=cache,id=pnpm-meta,target=/root/.cache/pnpm \
-    pnpm install --frozen-lockfile --prod --offline --filter "@hirz/server..."
+# ---- production dependencies only (server and its workspace packages), made in the install step ----
+FROM base AS prod-deps
+COPY --from=build /prod /app
 RUN mkdir -p /data-skel
 
 # ---- runtime: distroless, non-root, no shell ----

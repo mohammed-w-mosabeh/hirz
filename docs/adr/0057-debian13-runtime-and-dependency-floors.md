@@ -41,3 +41,12 @@ dependency (it statically links its own OpenSSL), the better-sqlite3 prebuild do
 and `require('node:quic')` fails with `ERR_UNKNOWN_BUILTIN_MODULE` on Node 22.23.5. So nothing can reach
 the vulnerable code. `.trivyignore` lists exactly these two CVEs, with an expiry of 2027-01-15: if the
 base image hasn't caught up by then, CI fails again. Renovate's digest bump should land before that.
+
+## Amendment: production dependencies built in the install step
+
+The `prod-deps` stage reinstalled the server's production tree with `--offline`, relying on the pnpm
+store and metadata cache mounts filled by the earlier install. Cache mounts aren't part of the layer cache
+exported to GitHub Actions. On a code-only change, the install layer came from cache while `prod-deps`
+reran against empty mounts, and failed (`ERR_PNPM_NO_OFFLINE_META`). The production tree is now installed
+in the same `RUN` as the online install (into `/prod`), so both are cached, or rebuilt, together.
+
