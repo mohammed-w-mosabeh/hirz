@@ -82,17 +82,28 @@ export function encryptPayload(
   const salt = rand.salt ?? randomBytes(16);
   const keyInfo = Buffer.concat([Buffer.from('WebPush: info\0'), uaPublic, asPublic]);
   const ikm = Buffer.from(hkdfSync('sha256', shared, authSecret, keyInfo, 32));
+  return aes128gcm(ikm, salt, asPublic, payload);
+}
+
+/**
+ * One-record `aes128gcm` content coding (RFC 8188 §2): derive CEK and nonce from `ikm` and `salt`,
+ * append the last-record delimiter (0x02), seal, and prefix the header (salt ‖ rs ‖ idlen ‖ keyid).
+ */
+export function aes128gcm(ikm: Buffer, salt: Buffer, keyid: Buffer, plaintext: Buffer): Buffer {
+  if (salt.length !== 16 || keyid.length > 255) throw new Error('bad header');
+  // One record holds the plaintext, its delimiter and the tag (rs counts those, not the header).
+  if (plaintext.length + 17 > RECORD_SIZE) throw new Error('payload too large');
   const cek = Buffer.from(hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: aes128gcm\0'), 16));
   const nonce = Buffer.from(hkdfSync('sha256', ikm, salt, Buffer.from('Content-Encoding: nonce\0'), 12));
   const cipher = createCipheriv('aes-128-gcm', cek, nonce);
   const body = Buffer.concat([
-    cipher.update(Buffer.concat([payload, Buffer.from([2])])),
+    cipher.update(Buffer.concat([plaintext, Buffer.from([2])])),
     cipher.final(),
     cipher.getAuthTag(),
   ]);
   const rs = Buffer.alloc(4);
   rs.writeUInt32BE(RECORD_SIZE);
-  return Buffer.concat([salt, rs, Buffer.from([asPublic.length]), asPublic, body]);
+  return Buffer.concat([salt, rs, Buffer.from([keyid.length]), keyid, body]);
 }
 
 /** The notification the service worker shows: title, text and where a tap leads. */
