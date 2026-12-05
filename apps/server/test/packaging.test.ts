@@ -32,4 +32,21 @@ describe('packaging', () => {
     }
     expect(imported.size).toBeGreaterThanOrEqual(6);
   });
+
+  it("no workflow build emits BuildKit provenance, which embeds the pusher's email (ADR 0058)", () => {
+    const dir = join(ROOT, '.github/workflows');
+    for (const name of readdirSync(dir).filter((n) => n.endsWith('.yml'))) {
+      const text = readFileSync(join(dir, name), 'utf8');
+      // Each build-push-action step's `with:` block runs until the next step (`- `) or the file's end.
+      const steps = text
+        .split(/\n\s*- (?=name:|uses:|run:)/)
+        .filter((s) => s.includes('docker/build-push-action@'));
+      for (const step of steps)
+        expect(step, `${name}: build-push-action without provenance: false`).toMatch(/\bprovenance: false\b/);
+      if (steps.length > 0) {
+        expect(text, `${name}: DOCKER_BUILD_RECORD_UPLOAD`).toMatch(/DOCKER_BUILD_RECORD_UPLOAD: 'false'/);
+        expect(text, `${name}: BUILDX_METADATA_PROVENANCE`).toMatch(/BUILDX_METADATA_PROVENANCE: disabled/);
+      }
+    }
+  });
 });
