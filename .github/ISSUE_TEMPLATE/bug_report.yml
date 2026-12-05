@@ -1,0 +1,61 @@
+name: Bug report
+description: Something in Hirz doesn't work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security issue?** Don't file it here. Use [private vulnerability reporting](https://github.com/mohammed-w-mosabeh/hirz/security/advisories/new).
+
+        **Redact before posting.** Remove email addresses, domains, IP addresses, hostnames, breach results, tokens and keys from logs and screenshots.
+  - type: input
+    id: version
+    attributes:
+      label: Hirz version
+      description: Image tag or commit (Admin → Self-audit shows it).
+      placeholder: 0.1.0 / sha-abc1234
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        [
+          Server / web app,
+          Import (vault export),
+          CLI,
+          Home-network agent,
+          Browser extension,
+          Helm chart,
+          Docker image / compose,
+          Other,
+        ]
+    validations:
+      required: true
+  - type: input
+    id: deploy
+    attributes:
+      label: How do you run it?
+      placeholder: docker compose on a Raspberry Pi 5, behind Traefik; SQLite
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. …
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (redacted)
+      description: '`docker compose logs hirz` around the problem. Hirz redacts secrets in logs, but check anyway.'
+      render: text

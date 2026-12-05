@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest an improvement or a new check.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Describe the situation, not only the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Data and privacy
+      description: Would this send anything new out of the browser or the server (to Hirz or to a third party)? Which provider, and under what terms?
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
