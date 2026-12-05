@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fromBase64Any, MASTER_KEY_BYTES, randomBytes, toBase64Url } from '@hirz/crypto';
 import type { HirzConfig } from '@hirz/shared';
@@ -25,16 +25,24 @@ function decode(raw: string, where: string): Uint8Array {
 export async function resolveMasterKey(config: HirzConfig): Promise<MasterKey> {
   if (config.masterKey) return { key: decode(config.masterKey, 'HIRZ_MASTER_KEY'), source: 'env' };
   if (config.masterKeyFile) {
-    if (!existsSync(config.masterKeyFile)) throw new Error('HIRZ_MASTER_KEY_FILE: file does not exist');
-    return {
-      key: decode(readFileSync(config.masterKeyFile, 'utf8'), 'HIRZ_MASTER_KEY_FILE'),
-      source: 'file',
-    };
+    let raw: string;
+    try {
+      raw = readFileSync(config.masterKeyFile, 'utf8');
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT')
+        throw new Error('HIRZ_MASTER_KEY_FILE: file does not exist', { cause: e });
+      throw e;
+    }
+    return { key: decode(raw, 'HIRZ_MASTER_KEY_FILE'), source: 'file' };
   }
   const path = join(config.dataDir, 'master.key');
-  if (existsSync(path)) {
-    return { key: decode(readFileSync(path, 'utf8'), path), generatedFile: path, source: 'data-dir' };
+  let existing: string | undefined;
+  try {
+    existing = readFileSync(path, 'utf8');
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'ENOENT') throw e;
   }
+  if (existing !== undefined) return { key: decode(existing, path), generatedFile: path, source: 'data-dir' };
   mkdirSync(dirname(path), { recursive: true });
   const key = await randomBytes(MASTER_KEY_BYTES);
   writeFileSync(path, `${toBase64Url(key)}\n`, { mode: 0o600, flag: 'wx' });

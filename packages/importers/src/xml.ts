@@ -67,7 +67,13 @@ export function parseXml(src: string): XmlNode {
         src.slice(lt, lt + 4096),
       );
       if (!m) fail();
-      const node: XmlNode = { name: m![1]!, attrs: {}, children: [], text: '' };
+      // No prototype: attribute names come from the file (`__proto__`, `constructor`).
+      const node: XmlNode = {
+        name: m![1]!,
+        attrs: Object.create(null) as Record<string, string>,
+        children: [],
+        text: '',
+      };
       for (const a of m![2]!.matchAll(/([\w.:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g))
         node.attrs[a[1]!] = decodeEntities(a[2] ?? a[3] ?? '');
       top.children.push(node);

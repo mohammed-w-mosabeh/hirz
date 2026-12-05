@@ -108,6 +108,17 @@ describe('format detection and parsing (synthetic fixtures)', () => {
   });
 });
 
+describe('XML parser', () => {
+  it('keeps attribute names from the file off the prototype chain', () => {
+    const doc = parseXml('<a __proto__="x" constructor="y" toString="z"/>');
+    const attrs = doc.attrs;
+    expect(Object.getPrototypeOf(attrs)).toBeNull();
+    expect(attrs['__proto__']).toBe('x');
+    expect(attrs['constructor']).toBe('y');
+    expect(({} as Record<string, unknown>)['x']).toBeUndefined();
+  });
+});
+
 describe('CSV parser properties', () => {
   // Any table of strings, serialised per RFC 4180, parses back to itself.
   const cell = fc.string({ unit: fc.constantFrom('a', 'Z', '1', ' ', ',', '"', '\n', '\r', 'ع', 'é', ';') });
