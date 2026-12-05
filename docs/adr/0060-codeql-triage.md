@@ -26,7 +26,7 @@ Code scanning became available when the repository went public (ADR 0059). The f
 **Dismissed as false positives (reason recorded on each alert):**
 
 - `js/user-controlled-bypass` (auth hook, re-auth, provider and MSP-share routes): the branches select
-  *which* check applies. Every branch authenticates or rejects. API tokens can only reach `user`-policy
+  _which_ check applies. Every branch authenticates or rejects. API tokens can only reach `user`-policy
   routes that don't need re-auth (`tokenAllows`), which the route-walking tests of ADR 0052 confirm.
 - `js/remote-property-injection` in routes and services: keys are constrained by Zod enums, a catalogue
   lookup or an allow-set before use. Fastify also rejects `__proto__` in JSON bodies.
