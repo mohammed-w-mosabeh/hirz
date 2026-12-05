@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Hirz server + web in one image. Base images pinned by digest (PLAN §5.3); Renovate keeps them fresh.
 ARG BUILD_IMAGE=node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
-ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs22-debian12:nonroot@sha256:13593b7570658e8477de39e2f4a1dd25db2f836d68a0ba771251572d23bb4f8e
+ARG RUNTIME_IMAGE=gcr.io/distroless/nodejs22-debian13:nonroot@sha256:c73ddeb03e1dc2d579aa111c83d6699c6b8b487e35c0c631d4a3a20229fc25ee
 
 FROM ${BUILD_IMAGE} AS base
 # pnpm 11 reads only pnpm_config_* from the environment (npm_config_* is ignored).

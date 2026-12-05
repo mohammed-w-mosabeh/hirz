@@ -1,0 +1,33 @@
+# 0057 — Debian 13 runtime images and security floors for transitive dependencies
+
+- **Status:** accepted
+- **Date:** 2026-12-05
+
+## Context
+
+The first CI run on GitHub-hosted runners failed only at the Trivy gate (ADR 0056). It found one
+critical and six high OpenSSL CVEs (`libssl3` 3.0.18) in `gcr.io/distroless/nodejs22-debian12`. The
+digest we pinned was already the newest one for that tag: distroless now ships fixes for Debian 13
+first, so moving to a newer Debian 12 digest was not an option.
+
+Dependabot also opened alerts against the lockfile: nodemailer below 10.1.4 (a runtime dependency), and
+cross-spawn, glob, minimatch, terser and esbuild, which reach us only through dev tooling (eslint,
+workbox-build, drizzle-kit, vite).
+
+## Decision
+
+- Runtime images move to `gcr.io/distroless/nodejs22-debian13:nonroot` (server) and
+  `gcr.io/distroless/static-debian13:nonroot` (agent), still pinned by digest. Node stays on 22. The
+  build stage stays on bookworm: the better-sqlite3 prebuilds and the Go static binary need a glibc no
+  newer than the runtime's (bookworm has 2.36, trixie 2.41), so the image still works.
+- nodemailer goes to 10.1.4.
+- `pnpm-workspace.yaml` gets `overrides` that set a minimum version for each vulnerable transitive
+  package (cross-spawn ≥ 7.1.1, glob ≥ 14.0.6, minimatch ≥ 11.0.10 for 7.x–11.x consumers, terser ≥ 5.51.3,
+  esbuild ≥ 0.25). Each entry comes out once its parent package ships the fix on its own.
+
+## Consequences
+
+- The image passes the Trivy HIGH/CRITICAL gate again. Renovate keeps the debian13 digests up to date.
+- Overriding workbox-build's glob (11 → 14) and drizzle-kit's esbuild (0.18 → 0.25) crosses major
+  versions. CI's `pnpm -r build` exercises workbox-build. drizzle-kit isn't run in CI, so it was checked
+  by hand: `pnpm --filter @hirz/db generate` runs cleanly and reports no schema changes.

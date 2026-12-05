@@ -11,3 +11,11 @@ minimumReleaseAgeExclude:
   - '@types/react@19.3.2'
   - i18next@27.2.9
   - lucide-react@1.80.0
+# Security floors for transitive dependencies (Dependabot alerts, 2026-12-05). All reach us only through
+# dev tooling (eslint, workbox-build, drizzle-kit, vite); drop an entry once its parent ships the fix.
+overrides:
+  cross-spawn@<7.1.1: ^7.1.1
+  glob@<14.0.6: ^14.0.6
+  minimatch@>=7.0.0 <11.0.10: ^11.0.10
+  terser@<5.51.3: ^5.51.3
+  esbuild@<0.25.0: ^0.25.12
