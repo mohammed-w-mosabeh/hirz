@@ -1,9 +1,11 @@
 # Hirz Helm chart (ADR 0043). One replica only: Hirz runs its own job scheduler and, by default, SQLite.
 
 image:
-  # No image is published yet: build it (`docker build -t <registry>/hirz:<tag> .`) and push it.
-  repository: hirz
+  # Signed release images (SECURITY.md). For a self-built image, set your registry here.
+  repository: ghcr.io/mohammed-w-mosabeh/hirz
   tag: '' # defaults to the chart's appVersion
+  # Optional: pin by digest (sha256:…), which wins over the tag. See docs/install/README.md for digests.
+  digest: ''
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 

@@ -5,6 +5,10 @@ versioning: SemVer.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-05 (pre-release)
+
+First public release: Phases 0–4 of `PLAN.md`. Early software, not yet externally security-audited.
+
 ### Added
 
 - Project docs: CONTRIBUTING, Code of Conduct, issue and PR templates, an expanded SECURITY policy

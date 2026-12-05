@@ -246,7 +246,7 @@ export async function handleMcp(body: unknown, get: GetJson, locale: Locale): Pr
       return ok(msg.id, {
         protocolVersion: (MCP_VERSIONS as readonly string[]).includes(asked) ? asked : MCP_VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: 'hirz', title: 'Hirz', version: '0.0.1' },
+        serverInfo: { name: 'hirz', title: 'Hirz', version: '0.1.0' },
         instructions:
           'Read-only access to the user’s Hirz security posture: score, findings, weekly plan, checklist and accounts. Use it to explain the posture and suggest what to fix next; Hirz never acts on tool output.',
       });

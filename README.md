@@ -6,6 +6,9 @@ Hirz is a self-hosted, open-source personal & family security posture tracker: o
 your data stays on your server, and over time it shows how secure your accounts, passwords, identities,
 home network and domains are — and what to fix next.
 
+> **Early release (v0.1.0, pre-release).** Hirz has not yet had an external security audit. Try it, report
+> what you find, but don't rely on it as your only security tool yet.
+
 > **Status: Phases 0–4 complete.** Passkey / password + TOTP / optional OIDC sign-in, English + Arabic
 > (RTL) with room for community translations ([`docs/translating.md`](docs/translating.md)), a tamper-evident audit log, zero-knowledge vault import from 12 password managers (plus any CSV) and the `hirz` CLI
 > (scheduled Bitwarden / KeePassXC / 1Password sync, `hirz scan domain`), breach, infostealer and username
