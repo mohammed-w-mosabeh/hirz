@@ -6,7 +6,8 @@ The chart lives in `deploy/helm/hirz` (ADR 0043). Hirz runs as **one** pod with 
 
 The chart defaults to the signed release image `ghcr.io/mohammed-w-mosabeh/hirz` at the chart's
 `appVersion`. To pin it, set `image.digest` (digests are listed in
-[install/README.md](install/README.md#published-images)). Verify the signature first
+[install/README.md](install/README.md#published-images)), for 0.1.0:
+`--set image.digest=sha256:51fa8b7ce83b5da6cb3ac4fbffd4287013bdc3e07afa5baef929eefa6de800b7`. Verify the signature first
 ([SECURITY.md](../SECURITY.md#verifying-release-images)).
 
 To use your own build instead, push it to a registry your cluster can pull from and set
