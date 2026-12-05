@@ -13,7 +13,7 @@ vi.mock('@simplewebauthn/browser', () => ({
   startAuthentication: (o: unknown) => startAuthentication(o),
 }));
 vi.mock('./api.ts', async () => {
-  const real = await vi.importActual<typeof import('./api.ts')>('./api.ts');
+  const real = await vi.importActual<Record<string, unknown>>('./api.ts');
   return {
     ...real,
     api: {

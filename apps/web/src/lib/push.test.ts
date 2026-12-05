@@ -57,7 +57,7 @@ describe('push helpers', () => {
       endpoint: 'https://fcm.googleapis.com/x',
       keys: { p256dh: 'p', auth: 'a' },
     });
-    const opts = subscribe.mock.calls[0]![0] as {
+    const opts = (subscribe.mock.calls as unknown as unknown[][])[0]![0] as {
       userVisibleOnly: boolean;
       applicationServerKey: Uint8Array;
     };

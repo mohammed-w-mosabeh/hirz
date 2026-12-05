@@ -13,10 +13,11 @@ class FakeWorker {
   onmessage: ((ev: MessageEvent<WorkerResponse>) => void) | null = null;
   sent: { msg: WorkerRequest; transfer: Transferable[] }[] = [];
   terminated = false;
-  constructor(
-    readonly url: URL,
-    readonly opts: WorkerOptions,
-  ) {
+  readonly url: URL;
+  readonly opts: WorkerOptions;
+  constructor(url: URL, opts: WorkerOptions) {
+    this.url = url;
+    this.opts = opts;
     FakeWorker.last = this;
     FakeWorker.created++;
   }

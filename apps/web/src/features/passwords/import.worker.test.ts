@@ -30,7 +30,7 @@ let fetches: string[] = [];
 let onmessage: (ev: { data: WorkerRequest }) => Promise<void>;
 let nextId = 1;
 
-async function call(req: Omit<WorkerRequest, 'id'> & Record<string, unknown>): Promise<Posted> {
+async function call(req: Record<string, unknown>): Promise<Posted> {
   const id = nextId++;
   await onmessage({ data: { ...req, id } as WorkerRequest });
   const final = posted.filter((p) => p.id === id && !p.progress);
@@ -87,7 +87,7 @@ describe('import worker', () => {
       { op: 'createHrk' },
       { op: 'sealFor', members: [] },
     ]) {
-      expect((await call(req)).error, req.op).toBe('locked');
+      expect((await call(req)).error, String(req.op)).toBe('locked');
     }
   });
 
