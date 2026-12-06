@@ -649,7 +649,7 @@
     "reusedTitle": "Same password used on several sites",
     "reusedGroup": "Group {n}:",
     "noDomain": "(no website)",
-    "findingsSoon": "Detailed findings, fixes and your score arrive in the next release.",
+    "findingsHint": "Each weak, reused or breached password is also listed under Findings, with how to fix it, and counts towards your score.",
     "deleteImport": "Delete this import",
     "methodsTitle": "Ways to unlock",
     "methodsBody": "Add a second passkey or a passphrase so you can still unlock if you lose one.",

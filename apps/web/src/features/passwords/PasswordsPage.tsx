@@ -617,7 +617,7 @@ function OverviewCard({ o }: { o: VaultOverview }) {
           </ul>
         </div>
       )}
-      <p className="text-xs text-fg-muted">{t('passwords.findingsSoon')}</p>
+      <p className="text-xs text-fg-muted">{t('passwords.findingsHint')}</p>
     </Card>
   );
 }
