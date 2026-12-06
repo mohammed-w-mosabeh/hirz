@@ -5,6 +5,17 @@ versioning: SemVer.
 
 ## [Unreleased]
 
+### Added
+
+- README: a 30-second pitch, screenshots from demo mode (`scripts/screenshots.ts` regenerates them) and a
+  comparison with Aura, Mozilla Monitor, Bitwarden reports, 1Password Watchtower and HIBP.
+- `ROADMAP.md`: what is next, what waits on outside providers, and what is not planned.
+
+### Fixed
+
+- The passwords page no longer says findings and the score "arrive in the next release"; it points to
+  Findings instead.
+
 ## [0.1.0] - 2026-12-05 (pre-release)
 
 First public release: Phases 0–4 of `PLAN.md`. Early software, not yet externally security-audited.

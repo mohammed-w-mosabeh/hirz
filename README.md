@@ -6,6 +6,30 @@ Hirz is a self-hosted, open-source personal & family security posture tracker: o
 your data stays on your server, and over time it shows how secure your accounts, passwords, identities,
 home network and domains are — and what to fix next.
 
+**In 30 seconds:** import your password manager export (it is analysed in your browser; passwords never
+leave it), add your email addresses, and Hirz gives you a 0–100 score and a short weekly plan: the five
+fixes that raise it most, each with why it matters and how to do it. It keeps watching — new breaches,
+infostealer logs, new devices on your home network, expiring domains — and tells you on the channel you
+choose. One household can share it, in English or Arabic.
+
+<p align="center">
+  <img src="docs/images/dashboard.png" alt="Dashboard: Hirz score 39 out of 100 with category bars, and this week's plan of five fixes" width="49%">
+  <img src="docs/images/dashboard-ar.png" alt="The same dashboard in Arabic, right to left" width="49%">
+</p>
+
+<details>
+<summary>More screenshots (demo mode, fictional data)</summary>
+
+| Findings                                                                             | Accounts                                                                        |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| ![Findings, biggest impact first, each with how to fix it](docs/images/findings.png) | ![Critical accounts with sign-in and recovery checks](docs/images/accounts.png) |
+| **Passwords**                                                                        | **Identities & breaches**                                                       |
+| ![Password health: weak, breached and reused counts](docs/images/passwords.png)      | ![Monitored email address and its breaches](docs/images/identities.png)         |
+
+Regenerate with `pnpm --filter @hirz/web build && node scripts/screenshots.ts`.
+
+</details>
+
 > **Early release (v0.1.0, pre-release).** Hirz has not yet had an external security audit. Try it, report
 > what you find, but don't rely on it as your only security tool yet.
 
@@ -17,7 +41,7 @@ home network and domains are — and what to fix next.
 > profiles, household mode with assist sessions, the home-network agent and device check-ins, domains with
 > lookalike monitoring, self-hosted services, connected apps, data broker letters, notifications on nine
 > channel types, printable reports and emergency kit, digital legacy, personal API tokens
-> ([`docs/api.md`](docs/api.md)) and a read-only MCP server for AI assistants ([`docs/mcp.md`](docs/mcp.md)), provider plugins for extra breach services ([`docs/plugins.md`](docs/plugins.md)), Pro / MSP workspaces with branded reports ([`docs/msp.md`](docs/msp.md)), a browser extension ([`docs/extension.md`](docs/extension.md)), push notifications to the installed app on phones ([`docs/mobile.md`](docs/mobile.md)), encrypted backups, a self-audit page and a read-only demo mode. See [`PLAN.md`](PLAN.md) and [`CHANGELOG.md`](CHANGELOG.md).
+> ([`docs/api.md`](docs/api.md)) and a read-only MCP server for AI assistants ([`docs/mcp.md`](docs/mcp.md)), provider plugins for extra breach services ([`docs/plugins.md`](docs/plugins.md)), Pro / MSP workspaces with branded reports ([`docs/msp.md`](docs/msp.md)), a browser extension ([`docs/extension.md`](docs/extension.md)), push notifications to the installed app on phones ([`docs/mobile.md`](docs/mobile.md)), encrypted backups, a self-audit page and a read-only demo mode. See [`PLAN.md`](PLAN.md), [`ROADMAP.md`](ROADMAP.md) and [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Quick start
 
@@ -100,6 +124,27 @@ docker compose start hirz
 
 Backups can also be decrypted with the standard `age` CLI (`age -d file.hirzbak.age`). Postgres
 deployments should use `pg_dump`.
+
+## How Hirz compares
+
+|                                                       | Hirz                   | Aura                    | Mozilla Monitor         | Bitwarden reports | 1Password Watchtower | HIBP             |
+| ----------------------------------------------------- | ---------------------- | ----------------------- | ----------------------- | ----------------- | -------------------- | ---------------- |
+| Runs on your own server                               | ✅                     | —                       | —                       | ✅ (self-hosted)  | —                    | —                |
+| Open source                                           | ✅ AGPL-3.0            | —                       | ✅                      | ✅                | —                    | —                |
+| Free                                                  | ✅                     | —                       | ✅                      | Premium           | —                    | ✅ (individuals) |
+| Email breach alerts                                   | ✅ (HIBP/XposedOrNot)¹ | ✅                      | ✅                      | On demand         | ✅                   | ✅               |
+| Weak / reused / breached password audit               | ✅                     | In its password manager | —                       | ✅                | ✅                   | Pwned Passwords  |
+| Works across password managers                        | ✅ 12 formats + CSV    | —                       | —                       | Own vault         | Own vault            | —                |
+| Per-account 2FA, passkey and recovery coverage        | ✅                     | —                       | —                       | 2FA only          | 2FA, passkeys        | —                |
+| Score and weekly fix plan                             | ✅                     | —                       | —                       | —                 | Score                | —                |
+| Home network devices and exposed services             | ✅ (agent)             | —                       | —                       | —                 | —                    | —                |
+| Your domains: email security, DNS, expiry, lookalikes | ✅                     | —                       | —                       | —                 | —                    | Domain breaches  |
+| Household view                                        | ✅                     | ✅                      | —                       | Families plan     | Families plan        | —                |
+| Data broker removal                                   | Letters (GDPR/CCPA)    | ✅                      | — (Monitor Plus closed) | —                 | —                    | —                |
+| Credit monitoring, insurance                          | — (non-goal)           | ✅                      | —                       | —                 | —                    | —                |
+
+Based on each product's public pages as of December 2026; corrections welcome in an issue. ¹ Breach data
+comes from the provider you enable; Hirz has no breach database of its own.
 
 ## Why trust Hirz with my vault?
 
